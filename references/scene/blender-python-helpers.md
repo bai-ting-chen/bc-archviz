@@ -151,7 +151,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `impact_foam`: `foam` — Foot foam; water impact fields and geometry.
 - `impact_locations`: `impacts` — Foot impacts; water impact fields and geometry.
 - `impact_splash`: `splash` — Foot splash; water impact fields and geometry.
-- `mesh_builders`: `from_arrays`, `film_sheet`, `tubes`, `revolve`, `ring_tubes`, `face_outward`, `spheroids` — Water meshes: closed sheets, string tubes, drop spheroids and bubble domes.
+- `mesh_builders`: `from_arrays`, `film_sheet`, `tubes`, `revolve`, `ring_tubes`, `spheroids` — Water meshes: closed sheets, string tubes, drop spheroids and bubble domes.
 - `motion_blur`: `fall_speed`, `set_velocity`, `film_velocity`, `falling_velocity`, `enable_motion_blur` — Motion blur for still water: a per-vertex `velocity` attribute (m/s) read by Cycles deformation motion blur (references/materials/water/water-free-falling-film.md §4.9).
 - `pool_material`: `pool_water`, `thin_wall_copy` — Pool volume materials and thin-wall copies for open water shells.
 - `pool_ripples`: `RippleParams`, `grid`, `height_field`, `slope_stats` — Pool-surface height field around falling water: craters, crowns, rings, wall-parallel fronts, chop (references/materials/water/water-ripple.md).

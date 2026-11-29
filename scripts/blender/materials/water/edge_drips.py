@@ -78,7 +78,6 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
             drops.append(drip_drops.drop_record(origin, start_depth_m + TERMINAL_DROP_GAP_SHARE * diameter_m, diameter_m,
                                                 launch_m_s, params, rng, 'terminal', np.zeros(2)))
     streams = mesh_builders.ring_tubes(name + '-streams', ring_sets, material, collection)
-    mesh_builders.face_outward(streams)
     motion_blur.set_velocity(streams, np.concatenate(velocities))
     drops += drip_drops.scatter(detach.tip, detach.outward, ground_height_m, round(len(drops) * params.scatter_fraction), params)
     drip_drops.assign_shapes(drops, params)

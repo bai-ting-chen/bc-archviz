@@ -74,7 +74,7 @@ class SurfaceProjector:
         return hits, normals, distances
 
     def _nearest(self, points):
-        face_ids = np.array([self.tree.find_nearest(Vector(point - self.origin))[2] for point in points])
+        face_ids = np.array([self.tree.find_nearest(point)[2] for point in (points - self.origin).tolist()])
         triangles = self.triangles[face_ids]
         first = triangles[:, :, 0]
         edge_a, edge_b = triangles[:, :, 1] - first, triangles[:, :, 2] - first

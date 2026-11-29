@@ -1,4 +1,6 @@
 """Water meshes: closed sheets, string tubes, drop spheroids and bubble domes."""
+from itertools import chain
+
 import bpy
 import numpy as np
 
@@ -6,8 +8,8 @@ import numpy as np
 def _finish(me, material, smooth=True):
     if material is not None:
         me.materials.append(material)
-    if smooth and len(me.polygons):
-        me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), dtype=bool))
+    if len(me.polygons):
+        me.polygons.foreach_set('use_smooth', np.full(len(me.polygons), smooth, dtype=bool))
     me.update()
     return me
 
@@ -18,12 +20,68 @@ def _link(name, me, collection):
     return ob
 
 
-def from_arrays(name, verts, faces, material=None, collection=None, smooth=True):
-    """Object from vertices (N, 3) and a face list (any polygon sizes)."""
+def _mesh_from_loops(name, verts, loops, sizes):
+    """Mesh data from vertices (N, 3), the face corners in order (loops) and each face's corner count."""
     me = bpy.data.meshes.new(name)
-    faces = faces.tolist() if isinstance(faces, np.ndarray) else [list(map(int, f)) for f in faces]
-    me.from_pydata(np.asarray(verts, float).tolist(), [], faces)
-    return _link(name, _finish(me, material, smooth), collection)
+    me.vertices.add(len(verts))
+    me.vertices.foreach_set('co', np.asarray(verts, np.float32).ravel())
+    me.loops.add(len(loops))
+    me.loops.foreach_set('vertex_index', np.asarray(loops, np.int32))
+    me.polygons.add(len(sizes))
+    me.polygons.foreach_set('loop_start', (np.cumsum(sizes) - sizes).astype(np.int32))
+    me.polygons.foreach_set('loop_total', np.asarray(sizes, np.int32))
+    me.update(calc_edges=True)
+    return me
+
+
+def _outward_loops(verts, loops, sizes):
+    """Face corners with every closed island wound outward, by its signed volume.
+
+    Islands are vertex sets joined by faces (label propagation with pointer jumping). Each island's volume
+    is taken relative to one of its own vertices, to avoid cancellation at large world coordinates. The
+    faces of an island must already be wound consistently with each other.
+    """
+    verts = np.asarray(verts, float)
+    starts = np.cumsum(sizes) - sizes
+    face_of_loop = np.repeat(np.arange(len(sizes)), sizes)
+    label = np.arange(len(verts))
+    while True:
+        face_label = np.minimum.reduceat(label[loops], starts)
+        joined = label.copy()
+        np.minimum.at(joined, loops, face_label[face_of_loop])
+        while not np.array_equal(joined, joined[joined]):
+            joined = joined[joined]
+        if np.array_equal(joined, label):
+            break
+        label = joined
+    fan_face = np.repeat(np.arange(len(sizes)), sizes - 2)
+    fan_corner = np.arange(len(fan_face)) - np.repeat(np.cumsum(sizes - 2) - (sizes - 2), sizes - 2) + 1
+    first = loops[starts[fan_face]]
+    second, third = loops[starts[fan_face] + fan_corner], loops[starts[fan_face] + fan_corner + 1]
+    island = label[first]
+    origin = verts[island]
+    volume = np.einsum('ij,ij->i', verts[first] - origin, np.cross(verts[second] - origin, verts[third] - origin))
+    inside_out = np.bincount(island, weights=volume, minlength=len(verts)) < 0
+    flip = inside_out[label[loops[starts]]]
+    corner = np.arange(len(loops)) - starts[face_of_loop]
+    corner = np.where(flip[face_of_loop], sizes[face_of_loop] - 1 - corner, corner)
+    return loops[starts[face_of_loop] + corner]
+
+
+def from_arrays(name, verts, faces, material=None, collection=None, smooth=True, outward=False):
+    """Object from vertices (N, 3) and faces: an (M, k) array or a list of any polygon sizes.
+
+    outward: wind every closed island so its normals point out (water bodies: an inside-out body puts the
+    camera inside an unbounded volume and refracts the wrong way).
+    """
+    if isinstance(faces, np.ndarray) and faces.ndim == 2:
+        loops, sizes = faces.ravel().astype(np.int64), np.full(len(faces), faces.shape[1])
+    else:
+        sizes = np.fromiter((len(face) for face in faces), np.int64, len(faces))
+        loops = np.fromiter(chain.from_iterable(faces), np.int64, int(sizes.sum()))
+    if outward and len(sizes):
+        loops = _outward_loops(verts, loops, sizes)
+    return _link(name, _finish(_mesh_from_loops(name, verts, loops, sizes), material, smooth), collection)
 
 
 def _grid_quads(n_rows, n_cols):
@@ -59,15 +117,8 @@ def film_sheet(name, front, back, keep, material=None, collection=None):
         sides = sides[:, ::-1]
     loops = np.r_[quads.ravel(), (quads[:, ::-1] + n).ravel(), sides.ravel()]
     count = 2 * len(quads) + len(sides)
-    coords = np.r_[front.reshape(-1, 3), back.reshape(-1, 3)].astype(np.float32)
-    me = bpy.data.meshes.new(name)
-    me.vertices.add(len(coords))
-    me.vertices.foreach_set('co', coords.ravel())
-    me.loops.add(len(loops))
-    me.loops.foreach_set('vertex_index', loops)
-    me.polygons.add(count)
-    me.polygons.foreach_set('loop_start', np.arange(count, dtype=np.int32) * 4)
-    me.polygons.foreach_set('loop_total', np.full(count, 4, dtype=np.int32))
+    coords = np.r_[front.reshape(-1, 3), back.reshape(-1, 3)]
+    me = _mesh_from_loops(name, coords, loops, np.full(count, 4))
     return _link(name, _finish(me, material), collection)
 
 
@@ -135,39 +186,8 @@ def ring_tubes(name, ring_sets, material=None, collection=None):
         faces.append(index[0][::-1].tolist())
         faces.append(index[-1].tolist())
         base += m * sides
-    return from_arrays(name, np.concatenate(verts) if verts else np.zeros((0, 3)), faces, material, collection)
-
-
-def face_outward(obj):
-    """Wind every closed island of a water mesh outward, by its signed volume.
-
-    An inside-out water body puts the camera inside an unbounded volume and refracts the wrong way;
-    consistent winding alone is not enough, so each island is checked. Coordinates are taken relative to
-    the island to avoid cancellation at large world coordinates.
-    """
-    import bmesh
-    mesh = bmesh.new()
-    mesh.from_mesh(obj.data)
-    bmesh.ops.recalc_face_normals(mesh, faces=list(mesh.faces))
-    remaining = set(mesh.faces)
-    while remaining:
-        first = remaining.pop()
-        island, pending = [first], [first]
-        while pending:
-            for edge in pending.pop().edges:
-                for neighbour in edge.link_faces:
-                    if neighbour in remaining:
-                        remaining.remove(neighbour)
-                        island.append(neighbour)
-                        pending.append(neighbour)
-        origin = np.asarray(first.verts[0].co[:])
-        triangles = np.asarray([[np.asarray(face.verts[0].co[:]) - origin, np.asarray(face.verts[i].co[:]) - origin,
-                                 np.asarray(face.verts[i + 1].co[:]) - origin]
-                                for face in island for i in range(1, len(face.verts) - 1)])
-        if np.sum(triangles[:, 0] * np.cross(triangles[:, 1], triangles[:, 2])) < 0:
-            bmesh.ops.reverse_faces(mesh, faces=island)
-    mesh.to_mesh(obj.data)
-    mesh.free()
+    return from_arrays(name, np.concatenate(verts) if verts else np.zeros((0, 3)), faces, material, collection,
+                       outward=True)
 
 
 def _unit_sphere():

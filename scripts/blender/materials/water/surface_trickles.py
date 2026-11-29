@@ -119,8 +119,7 @@ def surface_trickles(sites, detach, projector, material, params, name='edge-drip
                          for j in range(LENS_SIDES))
         faces.append(ring(len(rings) - 1))
         offset += len(rings) * LENS_SIDES
-    obj = mesh_builders.from_arrays(name, np.concatenate(vertices), faces, material, collection)
+    obj = mesh_builders.from_arrays(name, np.concatenate(vertices), faces, material, collection, outward=True)
     attribute = obj.data.attributes.new(surface_contact.CLEARNESS_ATTRIBUTE, 'FLOAT', 'POINT')
     attribute.data.foreach_set('value', np.concatenate(clearness).astype(np.float32))
-    mesh_builders.face_outward(obj)
     return obj

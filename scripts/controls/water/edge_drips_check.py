@@ -41,9 +41,7 @@ def swept_band(name, profile):
     faces = [[i * width + j, i * width + (j + 1) % width, (i + 1) * width + (j + 1) % width, (i + 1) * width + j]
              for i in range(len(outer) - 1) for j in range(width)]
     faces += [list(range(width - 1, -1, -1)), list(range((len(outer) - 1) * width, len(vertices)))]
-    band = mesh_builders.from_arrays(name, vertices, faces, smooth=False)
-    mesh_builders.face_outward(band)
-    return band
+    return mesh_builders.from_arrays(name, vertices, faces, smooth=False, outward=True)
 
 
 def kinked_profile():
@@ -89,6 +87,23 @@ def check_profile(kind, band, results):
         shares = np.array([counts[region] for region in drip_detachment.REGIONS]) / len(sites)
         rule(results, 'smooth: region shares', np.all(abs(shares - np.array(detach.shares)) <= 1.5 / len(sites)),
              shares=shares.round(3).tolist(), target=list(detach.shares))
+    # Every water body is wound consistently and outward: an inside-out body refracts the wrong way.
+    for key in ('streams', 'trickles', 'drops'):
+        mesh = objects[key].data
+        verts = np.empty(len(mesh.vertices) * 3)
+        mesh.vertices.foreach_get('co', verts)
+        loops = np.empty(len(mesh.loops), dtype=np.int64)
+        mesh.loops.foreach_get('vertex_index', loops)
+        sizes = np.empty(len(mesh.polygons), dtype=np.int64)
+        mesh.polygons.foreach_get('loop_total', sizes)
+        starts = np.cumsum(sizes) - sizes
+        following = np.arange(len(loops)) + 1
+        following[starts + sizes - 1] = starts
+        directed = loops * len(mesh.vertices) + loops[following]
+        repeated = len(directed) - len(np.unique(directed))
+        flipped = int(np.sum(mesh_builders._outward_loops(verts.reshape(-1, 3), loops, sizes) != loops))
+        rule(results, f'{kind}: {key} wound outward', repeated == 0 and flipped == 0,
+             repeated_directed_edges=repeated, corners_to_flip=flipped)
     # Water never inside the surface; trickles are clear underneath (cones keep a full-water back).
     for key in ('streams', 'trickles'):
         mesh = objects[key].data
