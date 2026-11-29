@@ -86,6 +86,7 @@ Water comes in three build methods: choose the method by the shot, then the file
 
 | Water (kind) | File |
 |---|---|
+| Rain dripping off an edge: trickles, cones, streams, drops, wet areas (procedural still) | [water-edge-drips.md](water/water-edge-drips.md); `materials.water.edge_drips` |
 | Pool, still water, wind ripples | [water-surface.md](water/water-surface.md) |
 | Sheet thrown off a lip, falling free | [water-free-falling-film.md](water/water-free-falling-film.md) |
 | Film clinging to a wall or glass | [water-attached-film.md](water/water-attached-film.md) |

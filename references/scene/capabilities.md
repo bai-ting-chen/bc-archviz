@@ -5,6 +5,7 @@ What the pipeline can do and which technique does it; each row was proved with a
 
 | Effect | Technique | State |
 |---|---|---|
+| Rain dripping off an edge | Detachment from the profile (kink or vertical tangent), clustered sites, surface trickles, hanging cones, streams with bulb ends and drop chains, speed-shaped falling drops, wet areas with a thin water layer and beads; one water material ([water-edge-drips.md](../materials/water/water-edge-drips.md)) | control-proved (kinked and smooth swept profiles) and used (one study, user-approved); `materials.water.edge_drips`, `edge_drips_check.py` |
 | Directional roughness | shared [anisotropy](../effects/anisotropy.md) on a BSDF; reflection and glass transmission | control: reflection and transmission |
 | Daylight | HDRI scaled to real lux, rotated to place its sun; the sole natural light | solid |
 | Specified light fixtures | manufacturer IES on a point light at 177.83/683 W (`artificial.ies_light`), candela reproduced 1.000; room direct illuminance = hand calc ±1 % | solid |

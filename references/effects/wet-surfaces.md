@@ -12,6 +12,7 @@ Specific layers are described in §4. Generic layers are written once, in their 
  │ SPECIFIC (§4)                              GENERIC (own reference)        │
  │ 1 Wet look   → colour, roughness, coat     Water body → water-surface.md  │
  │ 2 Wet extent → mask for layer 1            Patchy extent → RULES MAT_03   │
+ │ 3 Wet areas around trickles → mask, thin water layer, beads               │
  └───────────────────────────────────────────────────────────────────────────┘
    wet extent (2) ─► mask 0–1 ─► mixes dry and wet values
    dry albedo ─► 1 dry^gamma ─► Base Color;  roughness and water coat ─► Principled
@@ -29,6 +30,10 @@ Specific layers are described in §4. Generic layers are written once, in their 
 - Wet extent behind falling water: `scripts/blender/materials/water/wet_wall_proxy.py` (`materials.water.wet_wall_proxy`),
   `build_proxy(lip, pool_z, WetParams)`; `falling_film_assembly.falling_film(wet_proxy=...)` replaces the proxy mesh in place.
 - No builder for a wet band along a standing water edge: it is node graph only (§4.2).
+- Wet areas around trickles on an edge (§4.3): `scripts/blender/effects/flow_chart.py` (`add_flow_chart`),
+  `effects/wet_areas.py` (`add_wet_areas`: mask, faint darkening, beads), `effects/wet_water_layer.py`
+  (`add_wet_water_layer`). They take the trickles and water material of
+  `references/materials/water/water-edge-drips.md`.
 - Controls: `scripts/controls/material_graph_check.py` topics `vegetation` and `ground` (wet cases),
   `scripts/controls/water/water_numeric_check.py` (the proxy).
 
@@ -75,6 +80,36 @@ Specific layers are described in §4. Generic layers are written once, in their 
 | Splash band above the pool | 0.2–0.6 m, varying along the wall |
 | Splash fade past each end of a fall | e-fold ~0.45 m |
 
+### 4.3 Wet areas around trickles
+- **Where:** an edge in rain is wettest along the tip, where all the water passes, and spreads as halos
+  around each trickle. Wetness = tip proximity + trickle halos + edge noise, painted in the surface's flow
+  chart (distance along the edge × distance down the profile). The chart needs a smooth nose that
+  rises steadily from bottom edge to top; flat tops, soffits and kinked profiles are not charted yet.
+- **No profile-parallel borders.** Tip proximity depends on the profile alone and draws bands parallel to
+  it, so its reach varies along the edge. Halos are nearly round, and their strength drifts along each
+  trickle. The whole map is warped in three octaves, the finest at the halo's own width; otherwise borders
+  run straight along the profile or along a trickle, like a brush stroke.
+- **Wide ramp**, smoothstepped, so the wet edge thins out instead of cutting off.
+- **Water, not a coat:** a closed thin water layer (0.3 mm, uneven) in the scene's water material, laid on a
+  fine grid in the flow chart. It is at most 63 % water: a full-water flat layer over a light surface reads
+  as dark puddles at grazing angles. Its underside is lifted and clear, like every water body on a surface
+  (rules: `references/materials/water/water-edge-drips.md` §4.7). Where hidden faces share chart
+  coordinates with the visible surface, the one nearest the camera carries the layer.
+- **Faint darkening** of the surface itself (§4.1 gamma), kept to 15 %: more reads as flat matte grey on a
+  light surface.
+- **Beads:** sessile drops of the water material, about 1 mm (× the drips' `render_scale`), flattened
+  (height 0.45 of the radius), denser where wetter.
+
+| Parameter | Value |
+|---|---|
+| Tip reach | 0.08 m over the top, 0.20 m down the belly, × 0.4–1.6 along the edge |
+| Halo | 35 mm along the edge × 30 mm down the flow; strength 0.3–1.3 over 50 mm |
+| Warp octaves (cell, along, down) | (0.4, 0.25, 0.12), (0.1, 0.06, 0.04), (0.035, 0.035, 0.015) m |
+| Wet ramp | 0.15–0.85, smoothstep |
+| Water layer | 0.3 mm ± 80 %, grid 5 × 4 mm, ≤ 63 % water |
+| Darkening share | 0.15 of gamma 1.45 |
+| Beads | 900 per m² where fully wet |
+
 ### Generic layers
 | Layer | Reference | Note for this material |
 |---|---|---|
@@ -92,5 +127,8 @@ Specific layers are described in §4. Generic layers are written once, in their 
 | Dried marks read as contour lines | marks drawn as lines | wear/water-marks.md §4.2 |
 | Canopies or far floors wet | no height gate | gate by height (§4.2) |
 | Blotches in the wetness noise term | proxy object deleted, references emptied | replace the proxy's mesh data in place (§4.2) |
+| Wet areas on an edge invisible | a coat on the surface material only | thin water layer (§4.3) |
+| Wet borders follow the profile, straight sides along trickles | profile-only tip term, long halos, no warp | varying reach, round halos, three-octave warp (§4.3) |
+| Wet patches dark or grey | full-water layer, too much darkening | ≤ 63 % water, darkening 0.15 (§4.3) |
 
 Generic problems that often show up with this material, in troubleshooting.md.

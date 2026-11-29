@@ -21,7 +21,8 @@ def _link(name, me, collection):
 def from_arrays(name, verts, faces, material=None, collection=None, smooth=True):
     """Object from vertices (N, 3) and a face list (any polygon sizes)."""
     me = bpy.data.meshes.new(name)
-    me.from_pydata(np.asarray(verts, float).tolist(), [], [list(map(int, f)) for f in faces])
+    faces = faces.tolist() if isinstance(faces, np.ndarray) else [list(map(int, f)) for f in faces]
+    me.from_pydata(np.asarray(verts, float).tolist(), [], faces)
     return _link(name, _finish(me, material, smooth), collection)
 
 
@@ -99,6 +100,74 @@ def tubes(name, strings, material=None, collection=None, sides=6):
         faces.append(list(range(base + (m - 1) * sides, base + m * sides)))       # end cap
         base += m * sides
     return from_arrays(name, np.concatenate(verts) if verts else np.zeros((0, 3)), faces, material, collection)
+
+
+def revolve(profile, sides):
+    """Closed surface of revolution about z from (radius, height) pairs, first and last on the axis.
+
+    Listed from top to bottom, the triangles face outward. Returns points (N, 3) and triangles (M, 3).
+    """
+    profile = np.asarray(profile, float)
+    angles = np.arange(sides) * 2 * np.pi / sides
+    rings = profile[1:-1]
+    ring_points = np.stack([rings[:, :1] * np.cos(angles), rings[:, :1] * np.sin(angles),
+                            np.repeat(rings[:, 1:], sides, axis=1)], axis=-1).reshape(-1, 3)
+    points = np.vstack([[0, 0, profile[0, 1]], ring_points, [0, 0, profile[-1, 1]]])
+    index = 1 + np.arange(len(rings) * sides).reshape(len(rings), sides)
+    following = np.roll(index, -1, axis=1)
+    last = len(points) - 1
+    top = np.c_[np.zeros(sides), index[0], following[0]]
+    middle = np.r_[np.stack([index[:-1], index[1:], following[1:]], axis=-1).reshape(-1, 3),
+                   np.stack([index[:-1], following[1:], following[:-1]], axis=-1).reshape(-1, 3)]
+    bottom = np.c_[np.full(sides, last), following[-1], index[-1]]
+    return points, np.r_[top, middle, bottom].astype(np.int32)
+
+
+def ring_tubes(name, ring_sets, material=None, collection=None):
+    """Capped tubes from ready-made rings: each set is an (M, sides, 3) array, top ring first."""
+    verts, faces, base = [], [], 0
+    for rings in ring_sets:
+        m, sides = rings.shape[:2]
+        verts.append(rings.reshape(-1, 3))
+        index = base + np.arange(m * sides).reshape(m, sides)
+        following = np.roll(index, -1, axis=1)
+        faces.extend(np.stack([index[:-1], following[:-1], following[1:], index[1:]], axis=-1).reshape(-1, 4).tolist())
+        faces.append(index[0][::-1].tolist())
+        faces.append(index[-1].tolist())
+        base += m * sides
+    return from_arrays(name, np.concatenate(verts) if verts else np.zeros((0, 3)), faces, material, collection)
+
+
+def face_outward(obj):
+    """Wind every closed island of a water mesh outward, by its signed volume.
+
+    An inside-out water body puts the camera inside an unbounded volume and refracts the wrong way;
+    consistent winding alone is not enough, so each island is checked. Coordinates are taken relative to
+    the island to avoid cancellation at large world coordinates.
+    """
+    import bmesh
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(mesh, faces=list(mesh.faces))
+    remaining = set(mesh.faces)
+    while remaining:
+        first = remaining.pop()
+        island, pending = [first], [first]
+        while pending:
+            for edge in pending.pop().edges:
+                for neighbour in edge.link_faces:
+                    if neighbour in remaining:
+                        remaining.remove(neighbour)
+                        island.append(neighbour)
+                        pending.append(neighbour)
+        origin = np.asarray(first.verts[0].co[:])
+        triangles = np.asarray([[np.asarray(face.verts[0].co[:]) - origin, np.asarray(face.verts[i].co[:]) - origin,
+                                 np.asarray(face.verts[i + 1].co[:]) - origin]
+                                for face in island for i in range(1, len(face.verts) - 1)])
+        if np.sum(triangles[:, 0] * np.cross(triangles[:, 1], triangles[:, 2])) < 0:
+            bmesh.ops.reverse_faces(mesh, faces=island)
+    mesh.to_mesh(obj.data)
+    mesh.free()
 
 
 def _unit_sphere():

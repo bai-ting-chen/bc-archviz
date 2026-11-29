@@ -59,6 +59,8 @@ rebuild the finals from the saved passes. The mechanics, for a case it does not 
 Bounce caps (energy beyond is lost), `sample_clamp_indirect` (keep direct at 0), Filter Glossy,
 caustics off, Fast GI, `volume_biased`, shadow-transparent glass. Unbiased: Russian roulette
 (`min_light_bounces`), adaptive sampling, blue-noise pattern, denoising (post).
+Water lying on a light surface traps light by total internal reflection: raise the bounce caps or
+wet white turns grey (`references/materials/water/water-edge-drips.md` §4.9).
 
 ## Memory
 Know the GPU's VRAM before committing to a heavy scene; adaptive subdivision over large diced

@@ -15,9 +15,12 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `effects`
 
 - `anisotropy`: `anisotropy` — Directional microfacet roughness shared by reflective and transmissive materials.
+- `flow_chart`: `add_flow_chart` — Flow chart of an edge surface: every vertex gets (distance along the edge, 0, -distance down the profile) in metres, so masks can be painted in flow coordinates (references/effects/wet-surfaces.md §4.3).
 - `variation_macro_tone`: `macro_tone` — World-space macro tone with independently switched albedo and roughness outputs.
 - `variation_per_unit_shading`: `unit_key`, `set_unit_keys`, `unit_values`, `random_tone_material` — Unit keys and independently hashed material variations.
 - `variation_tiling`: `lookup_offsets`, `randomized_vectors`, `anti_tile` — Shared offset lookups for image maps, with world-space blending.
+- `wet_areas`: `box_blur`, `smooth_noise`, `SurfaceChart`, `wet_field`, `warp`, `mask_image`, `wet_darkening`, `bead_mesh`, `scatter_beads`, `add_wet_areas` — Wet areas on an edge surface: where they are, a faint darkening, and beaded drops on them (references/effects/wet-surfaces.md §4.3).
+- `wet_water_layer`: `locate_on_surface`, `closed_layer`, `add_wet_water_layer` — A thin water layer over the wet areas, built like the trickles so both read as the same water (references/effects/wet-surfaces.md §4.3).
 
 ## `effects.caustics`
 
@@ -128,6 +131,15 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `materials.water`
 
 - `ballistic_sheet`: `LaunchLip`, `SheetFlow`, `mean_launch_speed_m_s`, `stream_factor`, `flow_per_width_m2_s`, `launch_speed_m_s`, `fall_speed_m_s`, `speed_after_drop_m_s`, `sheet_thickness_m`, `throw`, `effective_depth`, `carrier_grid`, `landing` — Ballistic carrier of a water sheet thrown off a straight lip (references/materials/water/water-free-falling-film.md §4.1-4.3).
+- `drip_cones`: `neck_radius_m`, `cone_size`, `circle`, `cone_rings`, `settle_on_surface` — The cone where water gathers before it falls (references/materials/water/water-edge-drips.md §4.4).
+- `drip_detachment`: `Detachment`, `smooth_shares`, `detachment`, `assign_regions`, `lower_section`, `detachment_point`, `flow_path` — Where water leaves an edge profile (references/materials/water/water-edge-drips.md §4.1).
+- `drip_drops`: `terminal_speed_m_s`, `equilibrium_axis_ratio`, `fall_time_s`, `fall_depth_m`, `axis_ratio`, `drop_record`, `column`, `scatter`, `ordinary_surface`, `assign_shapes`, `drop_mesh`, `staged_surface` — Falling drops below each stream, and a sparse scatter of rain between them (references/materials/water/water-edge-drips.md §4.6).
+- `drip_line`: `lowest_outward_arris`, `arc_lengths`, `nosing_profile`, `profile_section`, `sample_polyline`, `along_edge` — Trace sharp outward arrises or down-outward normal contours on smooth convex nosings.
+- `drip_params`: `EdgeDripParams` — Every number of the edge-drip builder, in one place (references/materials/water/water-edge-drips.md §4).
+- `drip_sites`: `Site`, `site_distances`, `drip_sites` — Drip sites along the edge: where, how much water, and what hangs there (references/materials/water/water-edge-drips.md §4.2).
+- `drip_streams`: `rope_rings`, `ring_profile`, `scale_ring`, `stream_character`, `ripple`, `bead_chain`, `bulb_end`, `split_strands`, `hanging_stream` — The stream (rope) below a cone, and the drop forming at its end (references/materials/water/water-edge-drips.md §4.5).
+- `edge_drips`: `edge_drips` — Edge drips for still renders: build every water layer from a detachment analysis (references/materials/water/water-edge-drips.md).
+- `edge_water`: `edge_water`, `set_water_bounces` — The one water material for every water mesh of an edge-drip scene, and the render settings it needs (references/materials/water/water-edge-drips.md §4.7, §4.9).
 - `falling_film_assembly`: `FallingFilmSetup`, `falling_film` — One entry point: a free-falling water film with its foot, pool ripples, wet-wall proxy and motion blur (references/materials/water/water-free-falling-film.md and the files it links).
 - `film_config`: `FilmParams`, `FilmFields` — Film config; falling-film parameters and surfaces.
 - `film_fields`: `zones`, `swell_field`, `roll_waves`, `meander`, `ribbon_envelope`, `tear_value` — Carrier-free film layers in along-lip and stretched-depth coordinates (metres).
@@ -139,12 +151,14 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `impact_foam`: `foam` — Foot foam; water impact fields and geometry.
 - `impact_locations`: `impacts` — Foot impacts; water impact fields and geometry.
 - `impact_splash`: `splash` — Foot splash; water impact fields and geometry.
-- `mesh_builders`: `from_arrays`, `film_sheet`, `tubes`, `spheroids` — Water meshes: closed sheets, string tubes, drop spheroids and bubble domes.
+- `mesh_builders`: `from_arrays`, `film_sheet`, `tubes`, `revolve`, `ring_tubes`, `face_outward`, `spheroids` — Water meshes: closed sheets, string tubes, drop spheroids and bubble domes.
 - `motion_blur`: `fall_speed`, `set_velocity`, `film_velocity`, `falling_velocity`, `enable_motion_blur` — Motion blur for still water: a per-vertex `velocity` attribute (m/s) read by Cycles deformation motion blur (references/materials/water/water-free-falling-film.md §4.9).
 - `pool_material`: `pool_water`, `thin_wall_copy` — Pool volume materials and thin-wall copies for open water shells.
 - `pool_ripples`: `RippleParams`, `grid`, `height_field`, `slope_stats` — Pool-surface height field around falling water: craters, crowns, rings, wall-parallel fronts, chop (references/materials/water/water-ripple.md).
 - `ripple_bump`: `save_height_exr`, `height_range_mm`, `install_bump` — Write ripple heights as EXR images and install their lip-local bump mapping.
 - `seeded_noise`: `smoothstep`, `clustered_noise`, `unit_noise` — Smooth, irregular, seeded 1-D noise: the single noise source for the water fields (metres in, [-1, 1] out).
+- `surface_contact`: `SurfaceProjector`, `keep_outside` — How water meshes touch an opaque surface (references/materials/water/water-edge-drips.md §4.7).
+- `surface_trickles`: `trickle_rings`, `wet_bridges`, `surface_trickles` — Thin trickles on the surface, from over the top down to each drip site (references/materials/water/water-edge-drips.md §4.3).
 - `water_mesh`: `smooth_flat`, `water_surface` — Water mesh normals and diced top surfaces for native caustics.
 - `wet_wall_proxy`: `WetParams`, `wet_mask`, `build_proxy` — Wet-wall proxy behind falling water (references/effects/wet-surfaces.md › Wet extent).
 
