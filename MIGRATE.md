@@ -1063,4 +1063,15 @@ From: LAPTOP-25
 ## Check after pull
 - `scripts/controls/water/edge_drips_check.py` passes every check.
 
+# MIGRATE: edge-drip cone attachment
+From: LAPTOP-25
+
+## What changed
+- `drip_cones.TOP_BLEND_M` was removed. The full flank starts at the footprint and narrows to the neck.
+- `drip_cones.settle_on_surface` takes `cone_profile` in place of `lay_top_ring`. Pass
+  `cone_info['profile']` from `drip_cones.cone_rings` for the first ring set and omit it for a split rope's second strand.
+
+## Check after pull
+- `scripts/controls/water/edge_drips_check.py` passes every check.
+
 Remove each section after applying it; delete this file when none is left.

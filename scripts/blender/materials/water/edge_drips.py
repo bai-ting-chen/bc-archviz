@@ -64,7 +64,8 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
         site_rings, first_rope_ring = drip_streams.hanging_stream(
             cone, cone_info, site, across, drip_streams.stream_character(rng, params), rng, params)
         for index, rings in enumerate(site_rings):
-            rings = drip_cones.settle_on_surface(rings, projector, lay_top_ring=index == 0)
+            rings = drip_cones.settle_on_surface(
+                rings, projector, cone_profile=cone_info['profile'] if index == 0 else None)
             ring_sets.append(rings)
             velocities.append(_stream_velocity(rings, site, first_rope_ring if index == 0 else 0,
                                                cone_info['height_m'], params))

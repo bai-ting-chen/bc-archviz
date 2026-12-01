@@ -118,14 +118,14 @@ wet_water_layer.add_wet_water_layer(chart, mask, objects['material'], collection
 ### 4.4 Cones
 - The cone hangs on a **vertical axis** through the drip point: once water leaves the surface only gravity
   moves it. A cone that travels sideways to its stream reads as an S-bend.
-- **Concave flank:** r = neck + (top − neck)(1 − d/H)^p from the wetted top to the stream's neck. A slowly
-  fed hanging cone is quasi-static (Young–Laplace with gravity, Bashforth–Adams). The free-fall thinning
-  law r ∝ v^−½ narrows it within millimetres into a disc on a stem.
-- **Rings are circles centred on that axis.** Where they cut into the surface they are pushed out onto it,
-  0.3 mm off: on a face the cone becomes a half-cone with a flat back on the surface. The back is full
-  water (no clear underside on cones).
-- **Top:** the top ring lies on the wetted surface (0° contact on a prewetted surface); the rings below
-  blend from that footprint into circles within 2 mm, so the half-cone stands out almost at once.
+- **Footprint:** start under each angle of the top circle and ray up to the roof. Beyond the arris,
+  use the closest point on the exposed face or arris. Lift the footprint 0.1 mm along the outward
+  normals (§4.7).
+- **Concave flank:** each column descends from its own footprint height to the neck. Its horizontal
+  offset from the neck vertex falls as (1 − d/H)^p, where d/H is the share of that column's descent.
+  This is the quasi-static profile (Young–Laplace with gravity, Bashforth–Adams).
+- **Collar and back:** keep the upper flank under the roof at its footprint height. Where the cone
+  crosses a vertical face, clear the solid by 0.3 mm to form the half-cone's flat, full-water back.
 - **Drips leave from the surface itself.** A drawn tip line can sit off the mesh; each drip point is
   snapped onto the surface, or the cone hangs in the air and its top ring reaches back as a flag.
 - The cone's neck equals the stream's thread, so the stream continues at the cone's width.
@@ -137,7 +137,7 @@ wet_water_layer.add_wet_water_layer(chart, mask, objects['material'], collection
 | `cone_height_width_ratio` | 1.6–2.1 × the top width (rope sites) |
 | `pendant_cone_height_width_ratio` | 0.8–1.2 × the top width (single forming drops) |
 | `cone_flank_power` | 2 |
-| Top blend, back floor | 2 mm, 0.3 mm |
+| Footprint lift, back floor | 0.1 mm, 0.3 mm |
 | Collar (no lumps) | top 37 % of the cone |
 
 Typical tip rope cone, measured at `render_scale` 2.67: top ≈ 36 mm wide, neck ≈ 10–11 mm, height ≈ 67 mm.
@@ -254,6 +254,7 @@ Rules for every water mesh that touches a surface (drips, trickles, wet layer, b
 | Drips spread over a kinked edge | kink not found | check the arris angle and the mesh choice (§4.1) |
 | Stream bends sideways (S-bend) | cone travels to a stream not below it | vertical axis through the drip point (§4.4) |
 | Thin flags at the top of each cone, long faces across the surface | drip points off the mesh (a drawn tip line) | snap drips onto the surface (§4.4) |
+| Air under a cone's collar or contact points on top of a thin sheet | horizontal rings miss the underside or snap to the upper face | cast up to the underside and build the flank from the lifted footprint (§4.4) |
 | Cone tops too big, cone on a thin thread | neck at the rope radius, thread pinched below it | neck = thread (`rope_thread_share`), smaller top ratio (§4.4) |
 | Disc on a stem at the cone top | free-fall thinning law in the cone | concave quasi-static flank (§4.4) |
 | Streams read as icicles | long taper, pointed ends, long unbroken ropes | no taper, bulb end, shortened ropes, chains, split strands (§4.5) |

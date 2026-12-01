@@ -5,24 +5,89 @@
 - Concave flank from the wetted top to the stream's neck: r = neck + (top - neck)(1 - d/H)^p. A slowly fed
   hanging cone is quasi-static (Young-Laplace with gravity); the free-fall thinning law r ~ v^-1/2 would
   narrow it within millimetres into a disc on a stem.
-- Rings are horizontal circles centred on that axis. Where they cut into the surface they are pushed out
-  onto it (settle_on_surface): on a face the cone becomes a half-cone with a flat back on the surface.
-  The back stays full water: no clear underside on cones.
-- The top ring lies on the surface (0 deg contact on a prewetted surface); the rings below blend from
-  that footprint into circles within TOP_BLEND_M.
+- Each flank column starts at a lifted contact point on the roof and narrows toward the circular neck.
+  The collar follows the roof. Where the cone cuts across a face it has a flat, full-water back.
 - The neck equals the stream's thread (neck_radius_m), so the stream below continues at the cone's width.
 """
 import numpy as np
 
 from materials.water import surface_contact
-from materials.water.seeded_noise import smoothstep
 
 SIDES = 24
 RING_SPACING_M = 0.0008
 REGION_TOP_SCALE = {'tip': 1.0, 'belly': 0.65, 'bottom': 0.3}  # less water reaches belly and bottom sites
 COLLAR_SHARE = 0.37            # top share of the cone height that clings to the surface (no lumps there)
 BACK_FLOOR_M = 0.0003          # a cone's back lies this far off the surface
-TOP_BLEND_M = 0.002            # the top rings blend from the surface footprint into circles over this depth
+_UP = (0, 0, 1)
+
+
+def _upward_hits(points, projector, reach_m, normals=None):
+    """Return first roof heights above world-space points, with infinity at the open edge."""
+    heights_m = np.full(len(points), np.inf)
+    for index, point in enumerate((points - projector.origin).tolist()):
+        location, normal, face, _ = projector.tree.ray_cast(point, _UP, reach_m)
+        if location is not None:
+            heights_m[index] = location.z + projector.origin[2]
+            if normals is not None:
+                normals[index] = np.asarray(normal) * projector.face_signs[face]
+    return heights_m
+
+
+def _contact_footprint(circle_points, projector, height_m, radius_m):
+    """Find the underside vertically and the exposed face by proximity beyond the edge."""
+    starts = circle_points.copy()
+    starts[:, 2] -= min(radius_m, height_m / 2)
+    hits, normals, _ = projector.nearest(circle_points)
+    on_top = normals[:, 2] > 0
+    if np.any(on_top):
+        hits[on_top], normals[on_top], _ = projector.nearest(starts[on_top])
+    ray_normals = np.zeros_like(normals)
+    heights_m = _upward_hits(starts, projector, height_m, ray_normals)
+    overhung = np.isfinite(heights_m) & (ray_normals[:, 2] < 0)
+    hits[overhung, :2] = starts[overhung, :2]
+    hits[overhung, 2] = heights_m[overhung]
+    normals[overhung] = ray_normals[overhung]
+    footprint = hits + normals * surface_contact.LIFT_M
+    # Near a curved silhouette, the normal lift can put the point under a much higher part of the
+    # same face. Follow that face toward its exposed edge until the lifted point clears it.
+    for _ in range(24):
+        heights_m = _upward_hits(footprint, projector, height_m, ray_normals)
+        recessed = np.isfinite(heights_m) & (heights_m > footprint[:, 2] + 3 * surface_contact.LIFT_M)
+        if not np.any(recessed):
+            break
+        footprint[recessed, 2] = heights_m[recessed]
+        footprint[recessed] += ray_normals[recessed] * surface_contact.LIFT_M
+    return footprint
+
+
+def _follow_collar(rings, projector, height_m):
+    """Keep each collar column below its contact height as the flank narrows."""
+    flank = rings[1:-1]
+    collar_depth_m = COLLAR_SHARE * height_m
+    depths_m = rings[0, :, 2] - flank[..., 2]
+    near_collar = depths_m < 2 * collar_depth_m
+    points = flank[near_collar]
+    footprint = np.broadcast_to(rings[0], flank.shape)[near_collar]
+    maximum_z = footprint[:, 2] + 3 * surface_contact.LIFT_M
+    maximum_z += np.maximum(depths_m[near_collar] - collar_depth_m, 0)
+    heights_m = _upward_hits(points, projector, height_m)
+    excess = np.isfinite(heights_m) & (heights_m > maximum_z)
+    if np.any(excess):
+        # Shorten the horizontal move where narrowing would pass below higher roof.
+        start_xy = footprint[excess, :2]
+        direction_xy = points[excess, :2] - start_xy
+        candidates = points[excess].copy()
+        near = np.zeros(len(candidates))
+        far = np.ones(len(candidates))
+        for _ in range(8):
+            fraction = (near + far) / 2
+            candidates[:, :2] = start_xy + direction_xy * fraction[:, None]
+            heights_m = _upward_hits(candidates, projector, height_m)
+            blocked = np.isfinite(heights_m) & (heights_m > maximum_z[excess])
+            far[blocked] = fraction[blocked]
+            near[~blocked] = fraction[~blocked]
+        points[excess, :2] = start_xy + direction_xy * np.maximum(near - .02, 0)[:, None]
+    flank[near_collar] = points
 
 
 def neck_radius_m(site, params):
@@ -46,28 +111,31 @@ def circle(centre, radius_m):
 
 
 def cone_rings(site, params, rng):
-    """Horizontal rings (n, SIDES, 3) from the contact down to the neck, before settling on the surface."""
+    """Reference rings (n, SIDES, 3) and their profile for surface settling."""
     top_radius_m, height_m = cone_size(site, params, rng)
     neck_m = neck_radius_m(site, params)
-    depths_m = np.arange(0, height_m + 1e-9, RING_SPACING_M)
+    depths_m = np.linspace(0, height_m, max(2, int(height_m / RING_SPACING_M) + 1))
     radii_m = neck_m + (top_radius_m - neck_m) * (1 - depths_m / height_m) ** params.cone_flank_power
     centres = np.repeat(np.asarray(site.point, dtype=float)[None], len(depths_m), axis=0)
     centres[:, 2] -= depths_m
     rings = np.stack([circle(centre, radius_m) for centre, radius_m in zip(centres, radii_m)])
     return rings, dict(top_radius_m=top_radius_m, height_m=height_m, neck_centre=centres[-1],
-                       collar_depth_m=COLLAR_SHARE * height_m)
+                       collar_depth_m=COLLAR_SHARE * height_m,
+                       profile=(rings, height_m, top_radius_m, params.cone_flank_power))
 
 
-def settle_on_surface(rings, projector, lay_top_ring=True):
-    """Blend a cone's top rings from the surface into circles, then push rings that cut into the surface
-    out onto it. A second strand starts at the neck and only gets pushed out."""
-    if lay_top_ring:
-        depths_m = rings[0, :, 2].mean() - rings[:, :, 2].mean(axis=1)
-        on_surface = 1 - smoothstep(depths_m / TOP_BLEND_M)
-        blended = on_surface > 0
-        hits, normals, _ = projector.nearest(rings[blended].reshape(-1, 3))
-        laid = (hits + normals * surface_contact.LIFT_M).reshape(rings[blended].shape)
-        rings = rings.copy()
-        rings[blended] += on_surface[blended, None, None] * (laid - rings[blended])
-    moved, _ = surface_contact.keep_outside(rings.reshape(-1, 3), projector, floor_m=BACK_FLOOR_M)
-    return moved.reshape(rings.shape)
+def settle_on_surface(rings, projector, cone_profile=None):
+    """Lay a supplied cone profile on its footprint and clear the rings from the solid."""
+    if cone_profile is None:
+        moved, _ = surface_contact.keep_outside(rings.reshape(-1, 3), projector, floor_m=BACK_FLOOR_M)
+        return moved.reshape(rings.shape)
+    reference, height_m, radius_m, power = cone_profile
+    footprint = _contact_footprint(reference[0], projector, height_m, radius_m)
+    progress = (reference[0, 0, 2] - reference[:, 0, 2]) / (reference[0, 0, 2] - reference[-1, 0, 2])
+    shaped = np.array(rings)
+    weights = (1 - progress)[:, None, None] ** [power, power, 1]
+    shaped[:len(reference)] += weights * (footprint - reference[0])
+    moved, _ = surface_contact.keep_outside(shaped[1:].reshape(-1, 3), projector, floor_m=BACK_FLOOR_M)
+    shaped[1:] = moved.reshape(shaped[1:].shape)
+    _follow_collar(shaped[:len(reference)], projector, height_m)
+    return shaped

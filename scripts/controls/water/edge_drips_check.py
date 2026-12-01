@@ -1,8 +1,8 @@
-"""Check the edge-drip builder on two swept test profiles: a sharp kink and a smooth nose
+"""Check edge drips on a sharp kink, a smooth nose and a thin corrugated sheet
 (references/materials/water/water-edge-drips.md; numbers in §4).
 
 Run headless: blender -b --python-exit-code 1 --python edge_drips_check.py -- <output-folder>
-Writes edge-drips-check.json and fails on the first broken rule.
+Writes edge-drips-check.json and fails if any rule is broken.
 """
 import json
 import math
@@ -14,7 +14,8 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'blender'))
-from materials.water import drip_cones, drip_detachment, drip_line, edge_drips, mesh_builders, motion_blur, surface_contact
+from materials.water import (drip_cones, drip_detachment, drip_line, drip_sites, edge_drips, mesh_builders,
+                             motion_blur, surface_contact)
 from materials.water.drip_params import EdgeDripParams
 
 TOP_M, BOTTOM_M, DEPTH_M = 3.42, 3.18, 0.25     # the test band: top, underside height and depth
@@ -23,6 +24,8 @@ OUTWARD_XY = (1, -1)
 TIP_LINE_OFFSET_M = 0.04     # the smooth case gets a tip line this far off the mesh
 SPLIT_START_M = 0.005        # a tube starting this far off the surface is a split rope's second strand
 MAX_RING_STEP_M = 0.015      # an edge between neighbouring rings longer than this is a stretched face
+ATTACHMENT_TOLERANCE_M = 0.0005
+SHEET_THICKNESS_M = 0.003
 
 
 def rounded_l_path():
@@ -56,10 +59,77 @@ def smooth_profile():
     return nose[::-1] + [(DEPTH_M, BOTTOM_M + .06), (DEPTH_M, TOP_M - .06)]
 
 
+def corrugated_sheet():
+    """Closed 3 mm sheet with a curved valley and an underside that rises inward."""
+    across_m = np.linspace(-.12, .12, 97)
+    underside_m = BOTTOM_M + .016 * (1 - np.cos(2 * np.pi * across_m / .12))
+    vertices = [(x, y, z + rise_m) for x, z in zip(across_m, underside_m)
+                for y, rise_m in ((0, 0), (.3, .135), (.3, .135 + SHEET_THICKNESS_M), (0, SHEET_THICKNESS_M))]
+    faces = [[4 * i + j, 4 * (i + 1) + j, 4 * (i + 1) + (j + 1) % 4, 4 * i + (j + 1) % 4]
+             for i in range(len(across_m) - 1) for j in range(4)]
+    faces.extend([[0, 1, 2, 3], list(range(len(vertices) - 1, len(vertices) - 5, -1))])
+    sheet = mesh_builders.from_arrays('corrugated-sheet', vertices, faces, smooth=False, outward=True)
+    return sheet, np.asarray(vertices)[::4]
+
+
 def rule(results, name, passed, **numbers):
     results[name] = dict(passed=bool(passed), **numbers)
-    if not passed:
-        raise AssertionError(f'{name}: {numbers}')
+
+
+def triangle_distance_m(triangles):
+    """Shortest distance from the origin to any triangle, evaluated in double precision."""
+    edges = np.roll(triangles, -1, axis=1) - triangles
+    normals = np.cross(edges[:, 0], edges[:, 1])
+    normal_lengths = np.linalg.norm(normals, axis=1)
+    normals /= np.maximum(normal_lengths, 1e-30)[:, None]
+    # The plane projection lies in the triangle when it is left of every directed edge.
+    inward = np.sum(np.cross(edges, -triangles) * normals[:, None], axis=2)
+    plane_distance = np.abs(np.sum(triangles[:, 0] * normals, axis=1))
+    plane_distance[(normal_lengths == 0) | np.any(inward < 0, axis=1)] = np.inf
+    edge_shares = np.clip(-np.sum(triangles * edges, axis=2) / np.maximum(np.sum(edges ** 2, axis=2), 1e-30), 0, 1)
+    edge_distance = np.linalg.norm(triangles + edges * edge_shares[..., None], axis=2)
+    return min(plane_distance.min(), edge_distance.min())
+
+
+def top_ring_distances(projector, footprint):
+    """Check nearby triangles when the BVH picks the wrong face on a narrow curved strip."""
+    _, normals, distances_m = projector.nearest(footprint)
+    triangles = projector.triangles.reshape(-1, 3, 3)
+    low = triangles.min(axis=1)
+    high = triangles.max(axis=1)
+    for index in np.flatnonzero(distances_m > 2 * surface_contact.LIFT_M):
+        point = footprint[index]
+        reach_m = distances_m[index] + 1e-8
+        nearby = np.all((low <= point + reach_m) & (high >= point - reach_m), axis=1)
+        distances_m[index] = triangle_distance_m(triangles[nearby] - point)
+    return normals, distances_m
+
+
+def check_attachment(kind, projector, sites, params, results):
+    """Measure contact and excess vertical clearance against the actual solid."""
+    rng = np.random.default_rng(params.seed)
+    top_distances_m, collar_gaps_m = [], []
+    top_face_vertices = 0
+    for site in sites:
+        raw, info = drip_cones.cone_rings(site, params, rng)
+        rings = drip_cones.settle_on_surface(raw, projector, cone_profile=info['profile'])
+        footprint = rings[0]
+        normals, distances_m = top_ring_distances(projector, footprint)
+        top_distances_m.extend(distances_m)
+        top_face_vertices += np.count_nonzero(normals[:, 2] > .5)
+        depths_m = footprint[:, 2] - rings[..., 2]
+        in_collar = (depths_m >= 0) & (depths_m <= info['collar_depth_m'])
+        for vertex, depth_m in zip(rings[in_collar], depths_m[in_collar]):
+            hit, _, _, distance_m = projector.tree.ray_cast(vertex - projector.origin, (0, 0, 1), info['height_m'])
+            if hit is not None:
+                collar_gaps_m.append(max(0., distance_m - depth_m))
+    max_top_m = max(top_distances_m)
+    max_gap_m = max(collar_gaps_m, default=0.)
+    rule(results, f'{kind}: top ring on surface', max_top_m <= ATTACHMENT_TOLERANCE_M, max_mm=max_top_m * 1000)
+    rule(results, f'{kind}: collar follows surface', bool(collar_gaps_m) and max_gap_m <= ATTACHMENT_TOLERANCE_M,
+         max_gap_mm=max_gap_m * 1000, upward_hits=len(collar_gaps_m))
+    if kind == 'thin-corrugated':
+        rule(results, f'{kind}: top ring avoids sheet top', top_face_vertices == 0, vertices=int(top_face_vertices))
 
 
 def check_profile(kind, band, results):
@@ -72,6 +142,7 @@ def check_profile(kind, band, results):
     projector = surface_contact.SurfaceProjector.from_object(band)
     params = EdgeDripParams(seed=3, render_scale=2.0, roof_backrun_m=.08)
     objects, sites, stats = edge_drips.edge_drips(detach, 0.2, projector, params, name=f'{kind}-drips')
+    check_attachment(kind, projector, sites, params, results)
     tip_m = drip_line.arc_lengths(detach.tip)
     distances = np.array([site.distance_m for site in sites])
     rule(results, f'{kind}: drip spacing', np.diff(distances).min() >= params.min_spacing_m - 1e-9,
@@ -185,9 +256,17 @@ def main():
     try:
         check_profile('kink', swept_band('kinked-band', kinked_profile()), results)
         check_profile('smooth', swept_band('smooth-band', smooth_profile()), results)
+        sheet, arris = corrugated_sheet()
+        projector = surface_contact.SurfaceProjector.from_object(sheet)
+        sites = [drip_sites.Site(0., point, point, 'tip', 1., True, .004, .2)
+                 for point in arris[[40, 48, 56]]]
+        check_attachment('thin-corrugated', projector, sites, EdgeDripParams(seed=3, chain_rope_share=.9), results)
     finally:
         (output / 'edge-drips-check.json').write_text(json.dumps(results, indent=2, default=float))
     print(json.dumps({name: value['passed'] for name, value in results.items() if 'passed' in value}), flush=True)
+    failed = [name for name, value in results.items() if value.get('passed') is False]
+    if failed:
+        raise AssertionError(', '.join(failed))
 
 
 if __name__ == '__main__':
