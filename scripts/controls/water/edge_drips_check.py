@@ -12,10 +12,11 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'blender'))
 from materials.water import (drip_cones, drip_detachment, drip_line, drip_sites, edge_drips, mesh_builders,
-                             motion_blur, surface_contact)
+                             motion_blur, surface_contact, surface_walk)
 from materials.water.drip_params import EdgeDripParams
 
 TOP_M, BOTTOM_M, DEPTH_M = 3.42, 3.18, 0.25     # the test band: top, underside height and depth
@@ -26,6 +27,8 @@ SPLIT_START_M = 0.005        # a tube starting this far off the surface is a spl
 MAX_RING_STEP_M = 0.015      # an edge between neighbouring rings longer than this is a stretched face
 ATTACHMENT_TOLERANCE_M = 0.0005
 SHEET_THICKNESS_M = 0.003
+UNDERSIDE_NORMAL_Z = 0.7     # a face whose outward normal points down more than this is an underside
+MIN_CONTACT_SPAN_SHARE = 0.8   # contact line at least this share of the cone's top width across
 
 
 def rounded_l_path():
@@ -91,45 +94,80 @@ def triangle_distance_m(triangles):
     return min(plane_distance.min(), edge_distance.min())
 
 
-def top_ring_distances(projector, footprint):
-    """Check nearby triangles when the BVH picks the wrong face on a narrow curved strip."""
-    _, normals, distances_m = projector.nearest(footprint)
-    triangles = projector.triangles.reshape(-1, 3, 3)
-    low = triangles.min(axis=1)
-    high = triangles.max(axis=1)
+def surface_distances(walker, points):
+    """Distances to the surface, checking nearby triangles in double precision where the BVH picks the
+    wrong face on a narrow curved strip; and the normal of the face found."""
+    _, normals, distances_m = walker.projector.nearest(points)
+    triangles = walker.points[walker.triangles]
     for index in np.flatnonzero(distances_m > 2 * surface_contact.LIFT_M):
-        point = footprint[index]
+        point = points[index]
         reach_m = distances_m[index] + 1e-8
-        nearby = np.all((low <= point + reach_m) & (high >= point - reach_m), axis=1)
+        nearby = np.all((walker.low <= point + reach_m) & (walker.high >= point - reach_m), axis=1)
         distances_m[index] = triangle_distance_m(triangles[nearby] - point)
     return normals, distances_m
 
 
+def tube_triangles(ring_count, sides, capped=True):
+    """Triangles of a ring tube, capped at both ends as mesh_builders.ring_tubes builds it."""
+    index = np.arange(ring_count * sides).reshape(ring_count, sides)
+    following = np.roll(index, -1, axis=1)
+    quads = np.stack([index[:-1], following[:-1], following[1:], index[1:]], axis=-1).reshape(-1, 4)
+    caps = [[ring[0], ring[j], ring[j + 1]] for ring in (index[0], index[-1]) for j in range(1, sides - 1)]
+    return np.r_[quads[:, [0, 1, 2]], quads[:, [0, 2, 3]], caps if capped else np.zeros((0, 3), dtype=int)]
+
+
+def crossing_facets(points, triangles, projector):
+    """Water triangles that intersect the roof mesh."""
+    water = BVHTree.FromPolygons((points - projector.origin).tolist(), triangles.tolist(), all_triangles=True)
+    return len({face for face, _ in water.overlap(projector.tree)})
+
+
 def check_attachment(kind, projector, sites, params, results):
-    """Measure contact and excess vertical clearance against the actual solid."""
+    """Measure the wetted back, the collar against the actual solid, crossings and the cone's own size."""
+    walker = surface_walk.SurfaceWalker(projector)
     rng = np.random.default_rng(params.seed)
-    top_distances_m, collar_gaps_m = [], []
-    top_face_vertices = 0
+    cap_distances_m, collar_gaps_m, spans = [], [], []
+    top_face_vertices = crossings = 0
     for site in sites:
         raw, info = drip_cones.cone_rings(site, params, rng)
-        rings = drip_cones.settle_on_surface(raw, projector, cone_profile=info['profile'])
-        footprint = rings[0]
-        normals, distances_m = top_ring_distances(projector, footprint)
-        top_distances_m.extend(distances_m)
+        rings = drip_cones.hang_cone(raw, walker, info)
+        cap = rings[:info['cap_rings'] + 1].reshape(-1, 3)
+        normals, distances_m = surface_distances(walker, cap)
+        cap_distances_m.extend(distances_m)
         top_face_vertices += np.count_nonzero(normals[:, 2] > .5)
-        depths_m = footprint[:, 2] - rings[..., 2]
-        in_collar = (depths_m >= 0) & (depths_m <= info['collar_depth_m'])
-        for vertex, depth_m in zip(rings[in_collar], depths_m[in_collar]):
-            hit, _, _, distance_m = projector.tree.ray_cast(vertex - projector.origin, (0, 0, 1), info['height_m'])
-            if hit is not None:
-                collar_gaps_m.append(max(0., distance_m - depth_m))
-    max_top_m = max(top_distances_m)
+        contact = rings[info['cap_rings']]
+        spans.append(np.linalg.norm(contact[:, None] - contact[None], axis=2).max() / (2 * info['top_radius_m']))
+        # Air under the collar: a ray up from a collar vertex reaches the roof without passing the cone's
+        # own wetted back (under the back there is water, however high the roof is above the vertex). Only
+        # columns that hang from an underside: above a column that leaves a steep face or a nose, the roof
+        # may overhang it, as it does a real drop.
+        back = BVHTree.FromPolygons((cap - projector.origin).tolist(),
+                                    tube_triangles(info['cap_rings'] + 1, drip_cones.SIDES, capped=False).tolist(),
+                                    all_triangles=True)
+        _, contact_normals, _ = projector.nearest(contact)
+        flank = rings[info['cap_rings']:]
+        depths_m = contact[:, 2] - flank[..., 2]
+        in_collar = (depths_m >= 0) & (depths_m <= info['collar_depth_m']) & (contact_normals[:, 2] < -UNDERSIDE_NORMAL_Z)
+        for vertex, depth_m in zip(flank[in_collar], depths_m[in_collar]):
+            start = vertex - projector.origin
+            hit, _, _, distance_m = projector.tree.ray_cast(start, (0, 0, 1), info['height_m'])
+            if hit is None:
+                continue
+            back_hit, _, _, back_m = back.ray_cast(start, (0, 0, 1), info['height_m'])
+            collar_gaps_m.append(distance_m - back_m if back_hit is not None else max(0., distance_m - depth_m))
+        crossings += crossing_facets(rings.reshape(-1, 3), tube_triangles(len(rings), drip_cones.SIDES), projector)
+    max_cap_m, min_cap_m = max(cap_distances_m), min(cap_distances_m)
     max_gap_m = max(collar_gaps_m, default=0.)
-    rule(results, f'{kind}: top ring on surface', max_top_m <= ATTACHMENT_TOLERANCE_M, max_mm=max_top_m * 1000)
+    rule(results, f'{kind}: wetted back on surface',
+         .5 * surface_contact.LIFT_M <= min_cap_m and max_cap_m <= 2 * surface_contact.LIFT_M,
+         min_mm=min_cap_m * 1000, max_mm=max_cap_m * 1000)
     rule(results, f'{kind}: collar follows surface', bool(collar_gaps_m) and max_gap_m <= ATTACHMENT_TOLERANCE_M,
          max_gap_mm=max_gap_m * 1000, upward_hits=len(collar_gaps_m))
+    rule(results, f'{kind}: no cone facet crosses the roof', crossings == 0, facets=crossings)
+    rule(results, f'{kind}: cones keep their size', min(spans) >= MIN_CONTACT_SPAN_SHARE,
+         smallest_span_of_top_width=float(min(spans)))
     if kind == 'thin-corrugated':
-        rule(results, f'{kind}: top ring avoids sheet top', top_face_vertices == 0, vertices=int(top_face_vertices))
+        rule(results, f'{kind}: wetted back avoids sheet top', top_face_vertices == 0, vertices=int(top_face_vertices))
 
 
 def check_profile(kind, band, results):
@@ -175,6 +213,12 @@ def check_profile(kind, band, results):
         flipped = int(np.sum(mesh_builders._outward_loops(verts.reshape(-1, 3), loops, sizes) != loops))
         rule(results, f'{kind}: {key} wound outward', repeated == 0 and flipped == 0,
              repeated_directed_edges=repeated, corners_to_flip=flipped)
+    stream_mesh = objects['streams'].data
+    stream_points = np.array([vertex.co[:] for vertex in stream_mesh.vertices])
+    stream_triangles = np.array([[polygon.vertices[0], polygon.vertices[j], polygon.vertices[j + 1]]
+                                 for polygon in stream_mesh.polygons for j in range(1, len(polygon.vertices) - 1)])
+    facets = crossing_facets(stream_points, stream_triangles, projector)
+    rule(results, f'{kind}: no stream facet crosses the roof', facets == 0, facets=facets)
     # Water never inside the surface; trickles are clear underneath (cones keep a full-water back).
     for key in ('streams', 'trickles'):
         mesh = objects[key].data
@@ -219,8 +263,16 @@ def check_profile(kind, band, results):
     _, _, start_distances_m = projector.nearest(centres[first_rings])
     second_strands = np.flatnonzero(start_distances_m > SPLIT_START_M)
     split_tubes = set(second_strands) | set(second_strands - 1)
+    walker = surface_walk.SurfaceWalker(projector)
     planar, bulbs, leans = [], [], []
-    for tube, (stream_centres, stream_radii) in enumerate(zip(np.split(centres, breaks), np.split(radii, breaks))):
+    for tube, (first, stream_centres, stream_radii) in enumerate(zip(
+            first_rings, np.split(centres, breaks), np.split(radii, breaks))):
+        # A cone's first rings are its wetted back, lying on the surface: not part of the hanging water.
+        hanging = 0
+        while hanging < len(stream_centres) - 1 and surface_distances(
+                walker, rings[first + hanging])[1].max() <= 3 * surface_contact.LIFT_M:
+            hanging += 1
+        stream_centres, stream_radii = stream_centres[hanging:], stream_radii[hanging:]
         if len(stream_centres) < 30:
             continue
         if tube not in split_tubes:

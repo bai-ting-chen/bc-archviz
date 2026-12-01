@@ -17,6 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 LIFT_M = 0.0001                 # water underside this far clear of the surface
 MAX_RAY_CROSSINGS = 64          # a closed surface is crossed far fewer times
+PARITY_RAY = np.array([.31, .17, .93]) / np.linalg.norm([.31, .17, .93])  # slanted: never along an axis-aligned face
 UNDERSIDE_TOLERANCE_M = 0.00005  # vertices within this of the lift height count as underside
 CLEARNESS_ATTRIBUTE = 'water-clearness'
 THIN_WATER_SHARE = 0.63         # thin water on a light surface: at most this much water, or it reads as dark puddles
@@ -48,16 +49,26 @@ class SurfaceProjector:
         starts = first.mean(axis=1) - self.origin + normals * step_m
         signs = np.ones(len(self.faces))
         for index, (start, normal) in enumerate(zip(starts, normals)):
-            origin, direction, crossings = Vector(start), Vector(normal), 0
-            for _ in range(MAX_RAY_CROSSINGS):
-                hit = self.tree.ray_cast(origin, direction)
-                if hit[0] is None:
-                    break
-                crossings += 1
-                origin = hit[0] + direction * step_m
-            if crossings % 2:
+            if self._crossings(start, normal, step_m) % 2:
                 signs[index] = -1
         return signs
+
+    def _crossings(self, start, direction, step_m=1e-5):
+        """How many times a ray from a local-space point crosses the surface."""
+        origin, direction, crossings = Vector(start), Vector(direction), 0
+        for _ in range(MAX_RAY_CROSSINGS):
+            hit = self.tree.ray_cast(origin, direction)
+            if hit[0] is None:
+                break
+            crossings += 1
+            origin = hit[0] + direction * step_m
+        return crossings
+
+    def inside(self, points):
+        """True for world-space points inside the closed surface (ray parity, along a slanted ray that
+        does not run along the faces of an axis-aligned model)."""
+        return np.array([self._crossings(point, PARITY_RAY) % 2 == 1
+                         for point in np.asarray(points, dtype=float) - self.origin], dtype=bool)
 
     @classmethod
     def from_object(cls, obj, matrix=None):

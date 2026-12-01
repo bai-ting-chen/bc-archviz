@@ -1074,4 +1074,20 @@ From: LAPTOP-25
 ## Check after pull
 - `scripts/controls/water/edge_drips_check.py` passes every check.
 
+# MIGRATE: edge-drip cones hang from a wetted back
+From: LAPTOP-25
+
+## What changed
+- `drip_cones.settle_on_surface(rings, projector)` no longer takes `cone_profile`; it only clears rings
+  from the solid. Lay a site's first ring set with `drip_cones.hang_cone(rings, walker, cone_info)`, where
+  `walker = surface_walk.SurfaceWalker(projector)` is built once per surface and `cone_info` is the info
+  dict from `drip_cones.cone_rings`.
+- `cone_rings` info has no `profile` entry: `reference`, `cap_rings` and `flank_power` sit in the info
+  dict itself. The rings now start with `cap_rings` wetted-back rings at the drip point's height.
+- A study script that patched `drip_cones.settle_on_surface` to capture cones (the 261130 study's
+  `compare_cone_methods.py`) now fails; patch `hang_cone` instead.
+
+## Check after pull
+- `scripts/controls/water/edge_drips_check.py` passes every check.
+
 Remove each section after applying it; delete this file when none is left.

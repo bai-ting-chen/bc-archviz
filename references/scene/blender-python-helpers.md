@@ -131,7 +131,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `materials.water`
 
 - `ballistic_sheet`: `LaunchLip`, `SheetFlow`, `mean_launch_speed_m_s`, `stream_factor`, `flow_per_width_m2_s`, `launch_speed_m_s`, `fall_speed_m_s`, `speed_after_drop_m_s`, `sheet_thickness_m`, `throw`, `effective_depth`, `carrier_grid`, `landing` — Ballistic carrier of a water sheet thrown off a straight lip (references/materials/water/water-free-falling-film.md §4.1-4.3).
-- `drip_cones`: `neck_radius_m`, `cone_size`, `circle`, `cone_rings`, `settle_on_surface` — The cone where water gathers before it falls (references/materials/water/water-edge-drips.md §4.4).
+- `drip_cones`: `neck_radius_m`, `cone_size`, `circle`, `cone_rings`, `settle_on_surface`, `hang_cone` — The cone where water gathers before it falls (references/materials/water/water-edge-drips.md §4.4).
 - `drip_detachment`: `Detachment`, `smooth_shares`, `detachment`, `assign_regions`, `lower_section`, `detachment_point`, `flow_path` — Where water leaves an edge profile (references/materials/water/water-edge-drips.md §4.1).
 - `drip_drops`: `terminal_speed_m_s`, `equilibrium_axis_ratio`, `fall_time_s`, `fall_depth_m`, `axis_ratio`, `drop_record`, `column`, `scatter`, `ordinary_surface`, `assign_shapes`, `drop_mesh`, `staged_surface` — Falling drops below each stream, and a sparse scatter of rain between them (references/materials/water/water-edge-drips.md §4.6).
 - `drip_line`: `lowest_outward_arris`, `arc_lengths`, `nosing_profile`, `profile_section`, `sample_polyline`, `along_edge` — Trace sharp outward arrises or down-outward normal contours on smooth convex nosings.
@@ -159,6 +159,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `seeded_noise`: `smoothstep`, `clustered_noise`, `unit_noise` — Smooth, irregular, seeded 1-D noise: the single noise source for the water fields (metres in, [-1, 1] out).
 - `surface_contact`: `SurfaceProjector`, `keep_outside` — How water meshes touch an opaque surface (references/materials/water/water-edge-drips.md §4.7).
 - `surface_trickles`: `trickle_rings`, `wet_bridges`, `surface_trickles` — Thin trickles on the surface, from over the top down to each drip site (references/materials/water/water-edge-drips.md §4.3).
+- `surface_walk`: `SurfaceWalker` — Walk over a closed surface mesh by a distance measured along the surface (references/materials/water/water-edge-drips.md §4.4).
 - `water_mesh`: `smooth_flat`, `water_surface` — Water mesh normals and diced top surfaces for native caustics.
 - `wet_wall_proxy`: `WetParams`, `wet_mask`, `build_proxy` — Wet-wall proxy behind falling water (references/effects/wet-surfaces.md › Wet extent).
 

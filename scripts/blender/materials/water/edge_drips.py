@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 
 from materials.water import (ballistic_sheet, drip_cones, drip_detachment, drip_drops, drip_line, drip_sites,
-                             drip_streams, edge_water, mesh_builders, motion_blur)
+                             drip_streams, edge_water, mesh_builders, motion_blur, surface_walk)
 from materials.water.surface_trickles import surface_trickles
 from materials.water.drip_params import EdgeDripParams
 
@@ -56,6 +56,7 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
     on_surface, _, _ = projector.nearest(np.array([site.point for site in sites]))
     for site, point in zip(sites, on_surface):
         site.point = point
+    walker = surface_walk.SurfaceWalker(projector)
     rng = np.random.default_rng(params.seed + 5)
     ring_sets, velocities, drops = [], [], []
     for site in sites:
@@ -64,8 +65,8 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
         site_rings, first_rope_ring = drip_streams.hanging_stream(
             cone, cone_info, site, across, drip_streams.stream_character(rng, params), rng, params)
         for index, rings in enumerate(site_rings):
-            rings = drip_cones.settle_on_surface(
-                rings, projector, cone_profile=cone_info['profile'] if index == 0 else None)
+            rings = (drip_cones.hang_cone(rings, walker, cone_info) if index == 0
+                     else drip_cones.settle_on_surface(rings, projector))
             ring_sets.append(rings)
             velocities.append(_stream_velocity(rings, site, first_rope_ring if index == 0 else 0,
                                                cone_info['height_m'], params))
