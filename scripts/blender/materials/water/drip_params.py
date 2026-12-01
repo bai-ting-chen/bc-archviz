@@ -45,7 +45,7 @@ class EdgeDripParams:
     shortened_rope_share: float = 0.4
     shortened_kept_range: tuple = (0.3, 0.85)
     chain_rope_share: float = 0.45
-    chain_start_range: tuple = (0.35, 0.8)
+    chain_bead_count: tuple = (1, 3)        # joined beads forming at the rope end; drops below are separate
     bulb_radius_range: tuple = (1.5, 2.1)    # end bulb radius / thread radius (Plateau: drop ~1.9 thread)
     split_rope_share: float = 0.2            # ropes that divide into two strands
     # §4.6 falling drops

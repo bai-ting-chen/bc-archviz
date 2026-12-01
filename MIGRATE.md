@@ -1053,4 +1053,14 @@ From: LAPTOP-25
 - Any of this clone's unpushed skill edits use the new ids.
 - `python scripts/workflow/structure_check.py` reports 0 problems.
 
+# MIGRATE: edge-drip bead chains limited to the rope end
+From: LAPTOP-25
+
+## What changed
+- `EdgeDripParams.chain_start_range` is gone; `chain_bead_count` (default 1–3) sets how many joined beads
+  form at the rope end. A study script that passes `chain_start_range` now fails.
+
+## Check after pull
+- `scripts/controls/water/edge_drips_check.py` passes every check.
+
 Remove each section after applying it; delete this file when none is left.

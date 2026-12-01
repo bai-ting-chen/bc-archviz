@@ -156,9 +156,10 @@ What separates running water from an icicle in a still frame:
   Lumps are short (half-length 0.5–2.5 thread radii) and start below the cone's collar, which clings to
   the surface.
 - **Sway in one vertical plane** per stream; a circular sway is a corkscrew.
-- **Variety:** lumpiness per stream from nearly smooth to lumpy; some ropes break off early; the lower part
-  of some breaks into a chain of drops at the Plateau–Rayleigh spacing (≈ 9 thread radii); one rope in
-  five divides into two strands (0.7 × the radius) that part sideways along the edge and rejoin.
+- **Variety:** lumpiness per stream from nearly smooth to lumpy; some ropes break off early; the end of
+  some breaks into 1–3 joined round beads, each its own size (0.75–1.25×), at random gaps around the
+  Plateau–Rayleigh spacing (≈ 9 thread radii, 7–11 per gap). Only the forming beads hang together:
+  above them the thread is whole, below them the drops have separated (§4.6). One rope in five divides into two strands (0.7 × the radius) that part sideways along the edge and rejoin.
 - A longer shutter does not make streams read as water: a steady stream has the same shape at every
   instant, so blur along its axis changes nothing.
 
@@ -171,7 +172,7 @@ What separates running water from an icicle in a still frame:
 | `rope_strength_median`, range | 0.7, 0.15–1.2 |
 | `rope_sway_in_radii` | 0.6 |
 | `shortened_rope_share`, kept | 0.4, 30–85 % of the length |
-| `chain_rope_share`, start | 0.45, 35–80 % down the rope |
+| `chain_rope_share`, `chain_bead_count` | 0.45, 1–3 joined beads at the rope end |
 | `bulb_radius_range` | 1.5–2.1 × the thread radius |
 | `split_rope_share` | 0.2 |
 
@@ -257,6 +258,7 @@ Rules for every water mesh that touches a surface (drips, trickles, wet layer, b
 | Disc on a stem at the cone top | free-fall thinning law in the cone | concave quasi-static flank (§4.4) |
 | Streams read as icicles | long taper, pointed ends, long unbroken ropes | no taper, bulb end, shortened ropes, chains, split strands (§4.5) |
 | Repeating rhythm down a stream | sine waves | random-noise waves (§4.5) |
+| Drop chain reads as a twisted cord | a long chain of joined beads (not seen in nature), evenly spaced by a sine | 1–3 round beads at the rope end, random gaps, a size per bead (§4.5) |
 | Swirls, corkscrews | phase turning with depth, circular sway | fixed wave orientation, planar sway (§4.5) |
 | Falling drops read as boxes | 1/250 s blur, terminal-speed discs | 1/500 s (§4.9), speed-based shape (§4.6) |
 | Black trickles or film | absorbing volume, water inside the surface | no volume, lift (§4.7) |

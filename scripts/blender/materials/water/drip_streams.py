@@ -11,9 +11,9 @@ What separates running water from an icicle at a still frame:
   never a sine: sines repeat, and a wave whose phase turns with depth traces a helix (swirls).
   Mode 0 swells and necks, mode 2 flattens into a ribbon, mode 3 makes lopsided lumps.
 - Sway in one plane per stream (a circular sway is a corkscrew).
-- Variety: lumpiness per stream from nearly smooth to lumpy; some ropes break off early; the lower part
-  of some breaks into a chain of drops at the Plateau-Rayleigh spacing (~9 thread radii); some divide
-  into two thinner strands that part and rejoin.
+- Variety: lumpiness per stream from nearly smooth to lumpy; some ropes break off early; the end of
+  some breaks into 1-3 joined round beads at random gaps around the Plateau-Rayleigh spacing (~9 thread
+  radii); some divide into two thinner strands that part and rejoin.
 - Lumps start below the cone's collar: the collar clings to the surface.
 Motion blur along a stream's own axis changes nothing (a steady stream has the same shape at every
 instant), so a longer shutter does not make streams read as water.
@@ -32,6 +32,7 @@ NECK_SHARE = 0.75                         # thread narrows to this above the end
 CHAIN_WAVELENGTH_IN_RADII = (7.0, 11.0)
 CHAIN_BEAD_SHARE = 1.6
 CHAIN_NECK_SHARE = 0.04
+CHAIN_BEAD_SIZE_RANGE = (0.75, 1.25)      # each bead's size, of CHAIN_BEAD_SHARE
 STRAND_RADIUS_SHARE = 0.7                 # each of two strands, of the undivided rope's radius
 
 
@@ -85,21 +86,33 @@ def ripple(rings, contact_z, reference_radius_m, character, params):
 
 
 def bead_chain(rings, first_rope_ring, rng, params):
-    """Break the lower part of the rope into a chain of drops (Plateau-Rayleigh breakup)."""
+    """Break the rope's end into a few joined beads (Plateau-Rayleigh breakup), each round and its own size.
+
+    Only the last `chain_bead_count` beads hang together: above them the thread is whole, below them
+    the drops have separated (drip_drops). A long chain of joined beads is not seen in nature and reads
+    as a twisted cord; even (sine) spacing adds a repeating rhythm.
+    """
     centres, radii = ring_profile(rings)
     rope = np.arange(first_rope_ring, len(rings))
     if len(rope) < 20:
         return rings
-    start = rope[int(len(rope) * rng.uniform(*params.chain_start_range))]
     thread_m = np.median(radii[rope])
-    wavelength_m = thread_m * rng.uniform(*CHAIN_WAVELENGTH_IN_RADII)
-    drift = np.cumsum(rng.normal(0, .08, len(rings)))     # irregular bead spacing
-    for index in range(start, len(rings)):
-        distance_m = centres[start, 2] - centres[index, 2]
-        ramp = min(distance_m / wavelength_m, 1.0)
-        crest = abs(np.sin(np.pi * distance_m / wavelength_m + drift[index])) ** 0.6
-        share = (1 - ramp) + ramp * (CHAIN_NECK_SHARE + (CHAIN_BEAD_SHARE - CHAIN_NECK_SHARE) * crest)
-        scale_ring(rings, index, centres[index], radii[index], thread_m * share)
+    low, high = params.chain_bead_count
+    gaps_m = thread_m * rng.uniform(*CHAIN_WAVELENGTH_IN_RADII, rng.integers(low, high + 1))
+    halfway_m = .5 * (centres[first_rope_ring, 2] + centres[-1, 2])
+    chain_top_m = min(centres[-1, 2] + gaps_m.sum(), halfway_m)       # at most the lower half of the rope
+    necks_m = np.r_[0.0, np.cumsum(gaps_m)]
+    bead_shares = CHAIN_BEAD_SHARE * rng.uniform(*CHAIN_BEAD_SIZE_RANGE, len(gaps_m))
+    for index in rope:
+        distance_m = chain_top_m - centres[index, 2]
+        if distance_m < 0:
+            continue
+        bead = min(int(np.searchsorted(necks_m, distance_m, side='right')) - 1, len(gaps_m) - 1)
+        within = min((distance_m - necks_m[bead]) / gaps_m[bead], 1.0)
+        crest = (4 * within * (1 - within)) ** 0.6           # 0 at each neck, 1 mid-bead
+        ramp = min(distance_m / gaps_m[0], 1.0)
+        share = (1 - ramp) + ramp * (CHAIN_NECK_SHARE + (bead_shares[bead] - CHAIN_NECK_SHARE) * crest)
+        rings[index] = (1 - ramp) * rings[index] + ramp * circle(centres[index], thread_m * share)
     return rings
 
 
