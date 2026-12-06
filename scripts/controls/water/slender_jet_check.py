@@ -86,11 +86,42 @@ def dripping():
                 passed=bool(main) and abs(np.cbrt(drop_m3 / expected_m3) - 1) < DRIP_TOLERANCE)
 
 
+def thread_catches_drop():
+    """The thread joins a stationary drop without making momentum or changing its inlet speed."""
+    jet = jet_solver.SlenderJet(JetConditions(.001, 1e-6))
+    jet.joined = np.array([True, True, False, True])
+    jet.depths_m = np.array([0., .001, .002, .00201, .00301])
+    jet.speeds_m_s = np.array([2., 2., 2., 0., 0.])
+    jet.volumes_m3 = np.array([1e-9, 1e-9, 0., 1e-9])
+    before = np.sum(jet._piece_momenta(jet._piece_bounds()), axis=0)
+    jet._coalesce()
+    after = np.sum(jet._piece_momenta(jet._piece_bounds()), axis=0)
+    passed = jet.joined.all() and jet.speeds_m_s[0] == 2. and np.allclose(before, after, rtol=1e-14, atol=0)
+    return dict(before=before.tolist(), after=after.tolist(), passed=bool(passed))
+
+
+def shed_depth_order():
+    """A shed cap that crossed its base records positive element lengths and keeps its centre and volume."""
+    jet = jet_solver.SlenderJet(JetConditions(.001, 1e-6))
+    jet.joined = np.array([True, False, True, True])
+    jet.depths_m = np.array([0., .01, .301, .302150, .301931])
+    jet.speeds_m_s = np.full(5, 2.)
+    jet.volumes_m3 = np.array([1e-9, 0., 1e-9, 2e-9])
+    before = jet.pieces()[-1]
+    jet._shed_below(.30)
+    after, = jet.shed
+    lengths_m = np.diff(after.depths_m)
+    passed = ((lengths_m > 0).all() and abs(after.centre_m - before.centre_m) < 1e-14
+              and after.volume_m3 == before.volume_m3 and after.speed_m_s == before.speed_m_s)
+    return dict(before_m=np.diff(before.depths_m).tolist(), after_m=lengths_m.tolist(), passed=bool(passed))
+
+
 def main():
     output = Path(sys.argv[-1]) if len(sys.argv) > 1 else Path.cwd()
     output.mkdir(parents=True, exist_ok=True)
     report = {}
-    for name, check in (('thinning', thinning), ('rayleigh_breakup', rayleigh_breakup), ('dripping', dripping)):
+    for check in (thinning, rayleigh_breakup, dripping, thread_catches_drop, shed_depth_order):
+        name = check.__name__
         started = time.perf_counter()
         report[name] = check()
         report[name]['seconds'] = round(time.perf_counter() - started, 1)

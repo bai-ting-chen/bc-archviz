@@ -9,6 +9,8 @@ out from the site only as far as its body below the cone needs to clear the soli
 outside the camera's view reuse the solution of a solved site with the most similar flow (they are seen at
 most in reflections).
 """
+import warnings
+
 import numpy as np
 
 from materials.water import drip_cones, drip_drops, slender_jet
@@ -126,7 +128,8 @@ def _piece_profile(piece, profile_cache):
 def hanging_axis(site, solution, params, projector, *, profile_cache=None):
     """The point the thread's plumb axis passes through at the site's height: the site itself, or moved out
     straight out from the surface just far enough that the thread below its cone and the pieces falling on
-    the same axis clear the solid by AXIS_CLEARANCE_M."""
+    the same axis clear the solid by AXIS_CLEARANCE_M. Warn and use the least obstructed tested offset
+    if the probes cannot clear the solid within AXIS_SEARCH_M."""
     depths_m, radii_m = solution.thread.profile(site.contact_radius_m)
     cone_depth_m = params.cone_height_in_contact_radii * site.contact_radius_m
     radii_m = thread_widths(depths_m, radii_m, cone_depth_m, params)
@@ -143,20 +146,35 @@ def hanging_axis(site, solution, params, projector, *, profile_cache=None):
     radii_m = radii_m + AXIS_CLEARANCE_M
     direction = outward_direction(site_point, site.contact_radius_m * params.render_scale, projector)
 
-    def clear(offset_m):
+    def inside_count(offset_m):
         rings = _circles(site_point + offset_m * direction, depths_m, radii_m)
-        return not projector.inside(rings.reshape(-1, 3)).any()
+        return np.count_nonzero(projector.inside(rings.reshape(-1, 3)))
 
-    if len(depths_m) == 0 or clear(0.0):
+    if not len(depths_m):
         return site_point
-    # a pendant shorter than its cone leaves only its free tip below, radius 0: start from the drawn contact
-    low, high = 0.0, max(float(radii_m.max()), site.contact_radius_m * params.render_scale)
-    while not clear(high) and high < AXIS_SEARCH_M:
-        low, high = high, 2 * high
+    best_inside = inside_count(0.0)
+    if not best_inside:
+        return site_point
+    best_offset_m = low_m = 0.0
+    high_m = min(AXIS_SEARCH_M, max(float(radii_m.max()), site.contact_radius_m * params.render_scale))
+    while inside := inside_count(high_m):
+        if inside <= best_inside:
+            best_inside, best_offset_m = inside, high_m
+        if high_m == AXIS_SEARCH_M:
+            best_axis = site_point + best_offset_m * direction
+            moved_mm = 1000 * np.linalg.norm(best_axis - site_point)
+            warnings.warn(f"Hanging thread at {site_point.tolist()} could not clear the surface within "
+                          f"{AXIS_SEARCH_M * 1000:g} mm. Using {moved_mm:g} mm outward "
+                          f"with {best_inside} probes inside.", stacklevel=2)
+            return best_axis
+        low_m, high_m = high_m, min(2 * high_m, AXIS_SEARCH_M)
     for _ in range(12):
-        middle = (low + high) / 2
-        low, high = (low, middle) if clear(middle) else (middle, high)
-    return site_point + high * direction
+        middle_m = (low_m + high_m) / 2
+        if inside_count(middle_m):
+            low_m = middle_m
+        else:
+            high_m = middle_m
+    return site_point + high_m * direction
 
 
 def outward_direction(site_point, radius_m, projector):
@@ -220,12 +238,13 @@ def shed_drops(axis_point, solution, ground_height_m, params, rng):
         if params.shed_drop_share < 1 and rng.random() >= params.shed_drop_share:
             continue
         true_diameter_m = 2 * float(slender_jet.sphere_radius_m(piece.volume_m3))
-        fallen_m, speed_m_s = drip_drops.dragged_fall(piece.speed_m_s, solution.time_s - piece.time_s,
-                                                      true_diameter_m * 1000)
+        elapsed_s = solution.time_s - piece.time_s
+        launch_speed_m_s = piece.speed_m_s
+        fallen_m, speed_m_s = drip_drops.dragged_fall(launch_speed_m_s, elapsed_s, true_diameter_m * 1000)
         depth_m = piece.centre_m + fallen_m
         if axis_point[2] - depth_m <= ground_height_m:
             continue
-        launch_m_s = float(np.sqrt(max(speed_m_s ** 2 - 2 * GRAVITY_M_S2 * depth_m, 0.0)))
         diameter_m = true_diameter_m * params.render_scale
-        drops.append(drip_drops.drop_record(axis_point, depth_m, diameter_m, launch_m_s, params, rng, 'solved', drift))
+        drops.append(drip_drops.drop_record(axis_point, depth_m, diameter_m, launch_speed_m_s, params, rng,
+                                           'solved', drift, drag_motion=(speed_m_s, elapsed_s)))
     return drops

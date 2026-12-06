@@ -191,8 +191,8 @@ column (site and ground point, for `airborne_drops`) and the water material.
 - **Plumb axis just outside the surface.** Once water leaves the surface only gravity moves it, so the
   thread hangs on a vertical axis. The axis passes through the drip point, or is moved straight out from
   the surface (the mean normal of the faces round the point) just far enough that the thread below the
-  cone clears the solid (`drip_threads.hanging_axis`). A thread centred on the surface point puts its back
-  half inside the roof.
+  cone clears the solid (`drip_threads.hanging_axis`). If clearance fails within 50 mm, the search warns
+  and keeps the least obstructed axis it tested.
 - **Wetted back from the roof itself.** Water spreads from the drip point over the surface by the contact
   radius, measured along the surface: 32 straightest walks over the mesh (`surface_walk`), each turning
   over an edge as if the faces were unfolded. A walk that starts along an arris follows the arris. The
@@ -259,8 +259,8 @@ the physics instead of rules.
   stiff; 0–0.12 m/s (0–4 cm over 2 m) breaks that without looking blown.
 - **Remeshing keeps each piece's momentum.** Merging, splitting and capping move water between nodes; after
   each change a piece's speeds are shifted evenly back to the momentum it had, on the solver's own node
-  masses (a cap rides on its base node). Without it, small drops gain speed at every remesh and fall up to
-  1.8 times as fast as free fall.
+  masses (a cap rides on its base node). A thread that catches a drop keeps their combined momentum.
+  Shed pieces retain their centre and volume if remeshing has left any element backwards.
 - **Validated** (`slender_jet_check.py`): thinning against Bernoulli with capillary pressure within 0.3 %;
   Rayleigh breakup drops (1.89 d) within 0.1 %; slow drips against Tate's law with the Harkins–Brown
   factor 12 % large in diameter (a slow drip's hanging drop is not slender: the 1D model's known limit;
@@ -333,14 +333,15 @@ Drawn ropes stay only for a look the solver cannot reach, and to rebuild earlier
 ### 4.6 Falling drops
 - **Columns:** the drops each thread shed after the start-up, carried on under quadratic air drag to the
   shown moment (`drip_drops.dragged_fall`: dv/dt = g(1 − v²/vt²), vt by Gunn–Kinzer); their sizes and
-  shed times are the solver's. Drag matters: in free fall every drop keeps the spacing it left with, so a
-  column is an even necklace and columns of similar flow read as rows in step. With drag a 2 mm drop lags
-  a 3 mm one by ~4 cm after 0.3 s (about one gap) and satellites fall well behind, so the rhythm is even
-  near the edge and breaks up lower down. A column fans out slowly with fall (wind). A sparse scatter of
-  rain falls between the columns.
+  shed times are the solver's. Drops released above terminal speed slow towards it. Their current drag
+  speed drives flattening, breakup, exposure smear and velocity. A 2 mm drop lags a 3 mm one by ~4 cm
+  after 0.3 s (about one gap), and satellites fall well behind. The spacing becomes less regular lower
+  down. Wind fans out each column as it falls. A sparse scatter of rain falls between the columns.
 - **Shown share:** a rope carrying several mL/s sheds a dense curtain of drops; `shed_drop_share`
   (picture-only, like `render_scale`) shows a random share of them, for long ropes with sparse drops
-  between. The scatter follows the drops shown.
+  between. By default, only columns in the camera view emit shed drops. A shed drop's centre must fall
+  inside the frame plus a 5 % margin after wind drift. The threads remain, and the scatter follows the
+  retained sheds. Disable `cull_shed_drops` when off-frame drops need to contribute reflections or shadows.
 - **Shape by the speed a drop has:** flattening scales with the Weber number, so with v². The Beard–Chuang
   axis ratio b/a = 1.075 − 0.075 D[mm] holds at terminal speed (≈ 9 m/s). A drop 0–3 m below an edge moves
   at 2–7 m/s, so it is nearly round in the mean, but it leaves the thread far from round and swings
@@ -363,6 +364,7 @@ Drawn ropes stay only for a look the solver cannot reach, and to rebuild earlier
 | Parameter | Value |
 |---|---|
 | `shed_drop_share` | 1 (picture-only; sparse drops under long ropes: about 0.25) |
+| `cull_shed_drops`, `shed_frame_margin` | True, 0.05 of the frame width and height beyond each edge |
 | `scatter_diameter_m` | 0.4–2.6 mm, log-uniform |
 | `scatter_fraction` | 0.7 of the shed drops |
 | Bag-breakup Weber number | 12 |

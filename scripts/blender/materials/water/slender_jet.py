@@ -44,6 +44,7 @@ ELEMENT_LENGTH_IN_RADII = 0.5    # target element length where the thread is thi
 MERGE_GAP_M = 5e-5               # pieces whose ends come this close coalesce
 TIME_STEP_SAFETY = 0.3           # share of the explicit stability limit
 REMESH_EVERY_STEPS = 4
+SOLVER_REVISION = 2             # increment when stored thread solutions are no longer compatible
 WORKER_POLL_S = 0.2              # solve_many checks its worker processes this often
 DISTURBANCE_BAND_HZ = (8.0, 250.0)   # disturbance frequencies at the contact
 DISTURBANCE_MODES = 24
@@ -206,9 +207,6 @@ class _Disturbance:
 
     def __call__(self, time_s):
         return float(np.sum(self.amplitudes * np.sin(2 * np.pi * self.frequencies_hz * time_s + self.phases)))
-
-
-SOLVER_REVISION = 1
 
 
 @dataclass
@@ -517,19 +515,32 @@ class SlenderJet:
         gaps = np.flatnonzero(~self.joined)
         closing = self.speeds_m_s[gaps] > self.speeds_m_s[gaps + 1]
         meeting = gaps[(np.diff(self.depths_m)[gaps] < MERGE_GAP_M) & closing]
-        if len(gaps) and len(meeting):
-            self._fall_together(meeting[meeting != gaps[0]])
-            meeting = meeting[meeting == gaps[0]]
-        for gap in meeting[::-1]:
-            upper = self.volumes_m3[gap - 1] if gap > 0 else 0.0
-            lower = self.volumes_m3[gap + 1] if gap + 1 < len(self.volumes_m3) else 0.0
-            total = max(upper + lower, 1e-18)
-            self.speeds_m_s[gap] = (self.speeds_m_s[gap] * upper + self.speeds_m_s[gap + 1] * lower) / total
-            self.depths_m[gap] = .5 * (self.depths_m[gap] + self.depths_m[gap + 1])
-            self.depths_m = np.delete(self.depths_m, gap + 1)
-            self.speeds_m_s = np.delete(self.speeds_m_s, gap + 1)
-            self.volumes_m3 = np.delete(self.volumes_m3, gap)
-            self.joined = np.delete(self.joined, gap)
+        if not len(meeting):
+            return
+        self._fall_together(meeting[meeting != gaps[0]])
+        if meeting[0] == gaps[0]:
+            drop_end = gaps[1] + 1 if len(gaps) > 1 else len(self.depths_m)
+            self._merge_thread_at(gaps[0], drop_end)
+
+    def _merge_thread_at(self, gap, drop_end):
+        """Join the thread to its caught drop, keeping their combined momentum and the prescribed inlet speed."""
+        node_volumes = self._node_volumes()
+        momentum = np.dot(node_volumes[:drop_end], self.speeds_m_s[:drop_end])
+        junction = slice(gap, gap + 2)
+        junction_volume = node_volumes[junction].sum()
+        if junction_volume > 0:
+            self.speeds_m_s[gap] = np.dot(node_volumes[junction], self.speeds_m_s[junction]) / junction_volume
+        self.depths_m[gap] = .5 * (self.depths_m[gap] + self.depths_m[gap + 1])
+        self.depths_m = np.delete(self.depths_m, gap + 1)
+        self.speeds_m_s = np.delete(self.speeds_m_s, gap + 1)
+        self.volumes_m3 = np.delete(self.volumes_m3, gap)
+        self.joined = np.delete(self.joined, gap)
+        self._ends_cache = None
+        merged = slice(0, drop_end - 1)
+        free_nodes = slice(1, drop_end - 1)
+        node_volumes = self._node_volumes()
+        current = np.dot(node_volumes[merged], self.speeds_m_s[merged])
+        self.speeds_m_s[free_nodes] += (momentum - current) / node_volumes[free_nodes].sum()
 
     def _fall_together(self, meeting):
         """The two pieces at each meeting gap take their common speed (momentum kept), each shifted evenly."""
@@ -553,8 +564,15 @@ class SlenderJet:
             top = gaps[-1] + 1
             if self.depths_m[top] < depth_m:
                 break
-            self.shed.append(Piece(self.depths_m[top:].copy(), self.speeds_m_s[top:].copy(),
-                                   self.volumes_m3[top:].copy(), False, self.time_s))
+            piece = Piece(self.depths_m[top:].copy(), self.speeds_m_s[top:].copy(),
+                          self.volumes_m3[top:].copy(), False, self.time_s)
+            lengths_m = np.diff(piece.depths_m)
+            if np.any(lengths_m <= 0):
+                # A cap can cross its base during remeshing. Keep the shed drop's centre and mass intact.
+                centre_m = piece.centre_m
+                piece.depths_m[1:] = piece.depths_m[0] + np.cumsum(np.maximum(lengths_m, 1e-12))
+                piece.depths_m += centre_m - piece.centre_m
+            self.shed.append(piece)
             self.depths_m = self.depths_m[:top]
             self.speeds_m_s = self.speeds_m_s[:top]
             self.volumes_m3 = self.volumes_m3[:top - 1]

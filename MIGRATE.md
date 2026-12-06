@@ -58,6 +58,12 @@ From: LAPTOP-25
   directly. A drops-off build can return an empty drop mesh.
 - A study that persists thread solutions should validate its ordered sites, solver jobs and camera solve mask,
   and include `slender_jet.SOLVER_REVISION` in the cache key. Regenerate caches that lack these inputs.
+- Shed drops use their drag-solved speed for shape, breakup and blur. Above-terminal drops slow from their
+  release speed. Thread catches conserve momentum, and shed pieces keep their depths in order. The physics
+  correction increments the solve-cache revision.
+- An obstructed hanging-axis search tests clearance within 50 mm and warns if the best tested axis is still blocked.
+- Solved columns default to `cull_shed_drops=True` and `shed_frame_margin=0.05`. Off-view sites keep their
+  threads. Set `cull_shed_drops=False` to keep shed drops for reflections and shadows.
 
 ## Steps
 - In any study script of your own that builds `Site(...)` or passes the moved parameters, use the new

@@ -22,6 +22,10 @@ from materials.water.drip_params import EdgeDripParams
 VIEW_MARGIN = 0.1        # share of the frame around it that still counts as in view
 
 
+def _in_frame(point, margin):
+    return point.z > 0 and -margin < point.x < 1 + margin and -margin < point.y < 1 + margin
+
+
 def sites_in_view(sites, ground_height_m, scene=None):
     """True for sites whose thread or drop column (site down to the ground) the scene camera sees;
     None without a camera."""
@@ -33,8 +37,7 @@ def sites_in_view(sites, ground_height_m, scene=None):
     for site in sites:
         column = [np.r_[site.point[:2], height] for height in np.linspace(site.point[2], ground_height_m, 9)]
         frame = [world_to_camera_view(scene, camera, Vector(point)) for point in column]
-        seen.append(any(point.z > 0 and -VIEW_MARGIN < point.x < 1 + VIEW_MARGIN
-                        and -VIEW_MARGIN < point.y < 1 + VIEW_MARGIN for point in frame))
+        seen.append(any(_in_frame(point, VIEW_MARGIN) for point in frame))
     return np.array(seen)
 
 
@@ -55,16 +58,20 @@ def cone_head(walker, *, profile_cache=None):
     return head
 
 
-def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *, profile_cache=None):
+def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *, profile_cache=None, in_view=None):
     """Every site's solved thread below its head (ring sets with per-ring velocities) and the drops it shed,
     carried by the column's wind."""
     if len(solutions) != len(sites):
         raise ValueError(f"Expected {len(sites)} thread solutions, got {len(solutions)}")
     if profile_cache is None:
         profile_cache = {}
+    scene = bpy.context.scene
+    camera = scene.camera if params.cull_shed_drops else None
+    if camera is not None and in_view is None:
+        in_view = sites_in_view(sites, ground_height_m, scene)
     winds = drip_wind.column_winds(sites, params, np.random.default_rng(params.seed + 6), detach.outward)
     ring_sets, velocities, drops = [], [], []
-    for site, solution, wind in zip(sites, solutions, winds):
+    for index, (site, solution, wind) in enumerate(zip(sites, solutions, winds)):
         tubes, axis_point = head(site, solution, params)
         tubes += [(piece, np.c_[np.zeros((len(piece_speeds), 2)), -piece_speeds])
                   for piece, piece_speeds in drip_threads.piece_rings(
@@ -73,12 +80,17 @@ def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *
             depths_m = axis_point[2] - rings[..., 2]
             ring_sets.append(np.concatenate([rings[..., :2] + wind.drift_m(depths_m), rings[..., 2:]], axis=-1))
             velocities.append(ring_velocities + np.c_[wind.speed_m_s(depths_m.mean(axis=1)), np.zeros(len(rings))])
-        column = drip_threads.shed_drops(axis_point, solution, ground_height_m, params, rng)
-        for drop in column:
-            drop['centre_m'][:2] += wind.drift_m(drop['depth_m'])
-            fall_m_s = motion_blur.fall_speed(drop['launch_speed_m_s'], drop['origin_height_m'], drop['centre_m'][2])
-            drop['drift'] = drop['drift'] + wind.speed_m_s(drop['depth_m']) / max(float(fall_m_s), 1e-3)
-        drops += column
+        if camera is not None and not in_view[index]:
+            continue
+        for drop in drip_threads.shed_drops(axis_point, solution, ground_height_m, params, rng):
+            depth_m = drop['depth_m']
+            drop['centre_m'][:2] += wind.drift_m(depth_m)
+            if camera is not None:
+                projected = world_to_camera_view(scene, camera, Vector(drop['centre_m']))
+                if not _in_frame(projected, params.shed_frame_margin):
+                    continue
+            drop['drift'] += wind.speed_m_s(depth_m) / max(drop['fall_speed_m_s'], 1e-3)
+            drops.append(drop)
     return ring_sets, velocities, drops
 
 
@@ -116,7 +128,8 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
             solutions = drip_threads.solve_threads(sites, ground_height_m, params, in_view)
         profiles = {}
         ring_sets, velocities, drops = solved_water(sites, solutions, head or cone_head(walker, profile_cache=profiles),
-                                                    detach, ground_height_m, params, rng, profile_cache=profiles)
+                                                    detach, ground_height_m, params, rng, profile_cache=profiles,
+                                                    in_view=in_view)
         stats.update(solved=int(len(sites) if in_view is None or not in_view.any() else in_view.sum()),
                      falling_pieces=sum(len(solution.falling) for solution in solutions))
     streams = mesh_builders.ring_tubes(name + '-streams', ring_sets, material, collection)

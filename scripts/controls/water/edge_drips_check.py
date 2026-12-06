@@ -8,14 +8,16 @@ import json
 import math
 import sys
 import time
+import warnings
 from pathlib import Path
+from types import SimpleNamespace
 
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'blender'))
-from materials.water import (drip_cones, drip_detachment, drip_line, drip_sites, drip_threads, edge_drips,
+from materials.water import (drip_cones, drip_detachment, drip_drops, drip_line, drip_sites, drip_threads, edge_drips,
                              mesh_builders, motion_blur, slender_jet, surface_contact, surface_walk)
 from materials.water.drip_params import EdgeDripParams
 
@@ -278,7 +280,7 @@ def check_profile(kind, band, results, streams='solved'):
                          / max(stream_radii.max(), 1e-12))
     rule(results, f'{label}: streams hang plumb', np.percentile(leans, 90) < 2.0, p90=float(np.percentile(leans, 90)),
          tubes=len(first_rings))
-    # Falling drops: velocity matches free fall from their origin.
+    # Check that the lowest drop falls within the shot-wide speed envelope.
     velocity = np.zeros(len(objects['drops'].data.vertices) * 3)
     objects['drops'].data.attributes['velocity'].data.foreach_get('vector', velocity)
     lowest = np.argmin(np.array([vertex.co[2] for vertex in objects['drops'].data.vertices]))
@@ -287,6 +289,76 @@ def check_profile(kind, band, results, streams='solved'):
     rule(results, f'{label}: drop fall speed', 0.4 * expected < speed < 1.05 * expected,
          measured_m_s=float(speed), free_fall_from_top_m_s=float(expected))
     results[f'{label}: stats'] = dict(stats, build_s=time.perf_counter() - started)
+
+
+def check_dragged_drops(results):
+    """A release above terminal speed decelerates, and the drag speed drives the drop's visible shape."""
+    initial_m_s = 2.4
+    terminal_m_s = drip_drops.terminal_speed_m_s(.2)
+    release_m, release_speed_m_s = drip_drops.dragged_fall(initial_m_s, 0., .2)
+    early_m, early_speed_m_s = drip_drops.dragged_fall(initial_m_s, .02, .2)
+    late_m, late_speed_m_s = drip_drops.dragged_fall(initial_m_s, .1, .2)
+    rule(results, 'drag: above-terminal release decays', release_m == 0. and release_speed_m_s == initial_m_s
+         and 0. < early_m < late_m and terminal_m_s < late_speed_m_s < early_speed_m_s < initial_m_s,
+         terminal_m_s=terminal_m_s, release_m_s=release_speed_m_s, early_m_s=early_speed_m_s,
+         late_m_s=late_speed_m_s)
+
+    diameter_m = .004
+    volume_m3 = np.pi * diameter_m ** 3 / 6
+    piece = slender_jet.Piece(np.array([9.99, 10.01]), np.full(2, initial_m_s), np.array([volume_m3]), time_s=.4)
+    solution = slender_jet.JetSolution(1., None, shed=[piece])
+    params = EdgeDripParams(column_drift_m_per_m=0., column_spread_m_per_m=0., drop_tilt_deg=0.)
+    drop, = drip_threads.shed_drops(np.array([0., 0., 15.]), solution, 0., params, np.random.default_rng(3))
+    drip_drops.assign_shapes([drop], params)
+    bare = drip_drops.drop_mesh('drag-probe', [drop], None, None)
+    smear = drip_drops.drop_mesh('drag-probe-smear', [drop], None, None, params.smear_s)
+    _, speed_m_s = drip_drops.dragged_fall(initial_m_s, .6, 4.)
+    speed_uploaded_m_s = -smear.data.attributes['velocity'].data[0].vector.z
+    bare_height_m = max(vertex.co.z for vertex in bare.data.vertices) - min(vertex.co.z for vertex in bare.data.vertices)
+    smear_height_m = max(vertex.co.z for vertex in smear.data.vertices) - min(vertex.co.z for vertex in smear.data.vertices)
+    vacuum_m_s = np.sqrt(2 * slender_jet.GRAVITY_M_S2 * drop['depth_m'])
+    damping_s = (.5 * diameter_m) ** 2 / (5 * drip_drops.WATER_VISCOSITY_M2_S)
+    wobble = drip_drops.WOBBLE_AMPLITUDE * np.exp(-.6 / damping_s)
+    mean_ratio = 1 - (1 - drip_drops.equilibrium_axis_ratio(4.)) * (speed_m_s / drip_drops.terminal_speed_m_s(4.)) ** 2
+    expected_ratio = np.clip(mean_ratio + wobble * abs(np.sin(drop['phase_rad'])), drip_drops.FLATTEST_AXIS_RATIO, 1.7)
+    rule(results, 'drag: shed speed drives shape, breakup, velocity and smear',
+         np.isclose(speed_uploaded_m_s, speed_m_s) and np.isclose(drop['axis_ratio'], expected_ratio)
+         and np.isclose(smear_height_m - bare_height_m, speed_m_s * params.smear_s, atol=1e-6)
+         and drop['shape'] == 'oscillating'
+         and drip_drops.air_weber_number(4., vacuum_m_s) > drip_drops.BAG_BREAKUP_WEBER,
+         drag_m_s=speed_uploaded_m_s, vacuum_m_s=vacuum_m_s, axis_ratio=drop['axis_ratio'],
+         smear_m=smear_height_m - bare_height_m)
+
+
+def check_hanging_axis_limit(results):
+    """Bisection keeps a verified clear endpoint and an overlong ledge produces a warning."""
+    class Ledge:
+        points = np.array([[0., 0., 0.]])
+
+        def __init__(self, edge_m):
+            self.edge_m = edge_m
+
+        def nearest(self, points):
+            return points, np.tile([1., 0., 0.], (len(points), 1)), np.zeros(len(points))
+
+        def inside(self, points):
+            return (points[:, 2] < .95) & (points[:, 0] < self.edge_m)
+
+    site = SimpleNamespace(point=np.array([0., 0., 1.]), contact_radius_m=.004)
+    thread = SimpleNamespace(profile=lambda _: (np.array([0., .1]), np.array([.004, .004])))
+    solution = SimpleNamespace(thread=thread, falling=[])
+    params = EdgeDripParams()
+    clear_ledge = Ledge(.035)
+    clear = drip_threads.hanging_axis(site, solution, params, clear_ledge)
+    probes = drip_cones.circle(clear - [0., 0., .1], .004 + drip_threads.AXIS_CLEARANCE_M)
+    with warnings.catch_warnings(record=True) as reported:
+        warnings.simplefilter('always')
+        blocked = drip_threads.hanging_axis(site, solution, params, Ledge(.1))
+    rule(results, 'axis: clear endpoint and warned bounded fallback',
+         not clear_ledge.inside(probes).any() and clear[0] < drip_threads.AXIS_SEARCH_M
+         and 0. < blocked[0] <= drip_threads.AXIS_SEARCH_M
+         and any('could not clear' in str(item.message) for item in reported),
+         clear_mm=1000 * clear[0], fallback_mm=1000 * blocked[0])
 
 
 def main():
@@ -303,6 +375,8 @@ def main():
         sites = [drip_sites.Site(0., point, point, 'tip', 1., 6e-6, .004) for point in arris[[40, 48, 56]]]
         thread = slender_jet.solve(slender_jet.JetConditions(.004, 6e-6, seed=3), .35)
         check_attachment('thin-corrugated', projector, sites, [thread] * len(sites), EdgeDripParams(seed=3), results)
+        check_dragged_drops(results)
+        check_hanging_axis_limit(results)
     finally:
         (output / 'edge-drips-check.json').write_text(json.dumps(results, indent=2, default=float))
     print(json.dumps({name: value['passed'] for name, value in results.items() if 'passed' in value}), flush=True)

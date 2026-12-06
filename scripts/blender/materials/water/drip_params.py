@@ -90,6 +90,8 @@ class EdgeDripParams:
     solve_workers: int = 0                  # parallel solver processes; 0: all cores but one
     # §4.6 falling drops
     shed_drop_share: float = 1.0            # picture-only: share of the shed drops shown, picked at random
+    cull_shed_drops: bool = field(default=True, kw_only=True)      # skip shed drops outside the camera's view
+    shed_frame_margin: float = field(default=0.05, kw_only=True)  # fraction of the frame kept beyond each edge
     scatter_diameter_m: tuple = (0.0004, 0.0026)  # rain and splash-off between the columns, log-uniform
     drop_tilt_deg: float = 8.0
     scatter_fraction: float = 0.70
