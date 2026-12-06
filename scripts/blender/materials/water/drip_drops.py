@@ -1,27 +1,34 @@
-"""Falling drops below each stream, and a sparse scatter of rain between them
+"""Falling drops below each thread, and a sparse scatter of rain between them
 (references/materials/water/water-edge-drips.md §4.6).
 
-- Columns: drops leave at irregular intervals (gamma-distributed) and accelerate, v = sqrt(v0^2 + 2 g d);
-  a column fans out slowly with fall; small satellites sit between the main drops.
+- Columns: the drops each solved thread shed (drip_threads), falling under air drag (dragged_fall); a column
+  fans out slowly with fall (wind).
 - Shape by the speed a drop actually has: aerodynamic flattening scales with the Weber number, so with
   v^2. The Beard-Chuang axis ratio holds at terminal speed (~9 m/s); a drop 0-3 m below an edge moves at
   2-7 m/s and is nearly round, wobbling after pinch-off (viscous damping tau = R^2 / 5 nu, about 1 s for a 4.4 mm drop).
-- Every ordinary drop is a smooth closed body (an oblate drop with a softly flattened base, a prolate drop
-  narrowing towards its pinch-off side): flat faces blurred at the shutter read as boxes.
-- The largest, deepest drops are shown in bag-breakup stages (disc, bowl, inflated bag, burst spray).
-- Drop velocity is a per-vertex attribute (motion_blur.set_velocity); the shutter sets the streak.
+- Every ordinary drop is a smooth closed body: a sphere deformed by its two lowest oscillation modes,
+  r = 1 + e2 P2(cos t) + e3 P3(cos t). e2 sets the axis ratio; e3 makes it a pear: a falling drop's flatter
+  base, a fresh drop's tail towards its pinch-off side. A perfect sphere reads as a glass bead.
+- A drop breaks up in air only above the bag-breakup Weber number, rho_air v^2 D / gamma > 12 (Pilch &
+  Erdman 1987): then it is shown in a bag-breakup stage (disc, bowl, inflated bag, burst spray). Drips of
+  4-5 mm falling a few metres stay far below it.
+- Drop velocity is a per-vertex attribute (motion_blur.set_velocity); the exposure is drawn into each drop
+  (motion_blur.exposure_smear) and Cycles' short shutter only softens it.
 """
 import numpy as np
 
 from materials.water import drip_line, mesh_builders, motion_blur
 from materials.water.ballistic_sheet import GRAVITY_M_S2, speed_after_drop_m_s
-from materials.water.seeded_noise import smoothstep
 
 WATER_VISCOSITY_M2_S = 1.0e-6
-WOBBLE_AMPLITUDE = 0.35       # axis-ratio swing just after pinch-off
-BASE_FLATTENING = 0.2         # an oblate drop's base sits this much flatter than its dome
-TAIL_NARROWING = 0.3          # a prolate drop's top (pinch-off side) is up to this much narrower
+WOBBLE_AMPLITUDE = 0.6        # axis-ratio swing just after pinch-off: drops leave a thread far from round
+PEAR_OF_FLATTENING = 0.1      # e3 of a flattened falling drop, per unit of flattening (1 - axis ratio)
+PEAR_OF_WOBBLE = 0.25         # e3 of a fresh drop, per unit of axis-ratio wobble: above ~0.1 it reads as a bell
+FLATTEST_AXIS_RATIO = 0.85    # flatter drops seen from below read as discs and smear into bars
 BREAKUP_STAGES = ('disc', 'bowl', 'bag', 'burst')
+AIR_DENSITY_KG_M3 = 1.2
+SURFACE_TENSION_N_M = 0.072
+BAG_BREAKUP_WEBER = 12.0
 
 
 def terminal_speed_m_s(diameter_mm):
@@ -42,49 +49,42 @@ def fall_depth_m(launch_speed_m_s, time_s):
     return launch_speed_m_s * time_s + .5 * GRAVITY_M_S2 * time_s ** 2
 
 
+def dragged_fall(speed_m_s, time_s, diameter_mm):
+    """(distance fallen, speed) after time_s under quadratic air drag, from speed_m_s: dv/dt = g (1 - v²/vt²).
+    Small drops lag big ones, so drops shed at an even rhythm spread out as they fall."""
+    terminal_m_s = terminal_speed_m_s(diameter_mm)
+    start = np.arctanh(min(speed_m_s / terminal_m_s, 0.999))
+    angle = GRAVITY_M_S2 * time_s / terminal_m_s + start
+    distance_m = terminal_m_s ** 2 / GRAVITY_M_S2 * np.log(np.cosh(angle) / np.cosh(start))
+    return float(distance_m), float(terminal_m_s * np.tanh(angle))
+
+
 def axis_ratio(diameter_mm, launch_speed_m_s, depth_m, phase_rad):
-    """Height/width of a drop at its own fall speed, with a decaying random-phase wobble."""
+    """Height/width of a drop at its own fall speed, with a decaying random-phase wobble. The wobble is drawn
+    in its stretched half only: photographs show falling drops as upright teardrops, and an oblate
+    phase seen from below reads as a disc (§4.6)."""
     speed = speed_after_drop_m_s(launch_speed_m_s, depth_m)
     damping_s = (diameter_mm / 2000) ** 2 / (5 * WATER_VISCOSITY_M2_S)
     mean = 1 - (1 - equilibrium_axis_ratio(diameter_mm)) * min(speed / terminal_speed_m_s(diameter_mm), 1) ** 2
     wobble = WOBBLE_AMPLITUDE * np.exp(-fall_time_s(launch_speed_m_s, depth_m) / damping_s)
-    return float(np.clip(mean + wobble * np.sin(phase_rad), .6, 1.5)), wobble
+    return float(np.clip(mean + wobble * abs(np.sin(phase_rad)), FLATTEST_AXIS_RATIO, 1.7)), wobble
+
+
+def fresh_pear(wobble, phase_rad):
+    """e3 of a drop still wobbling after pinch-off: its tail points up, towards where it broke off, and swings
+    with a phase of its own (P3 runs off P2's phase)."""
+    return PEAR_OF_WOBBLE * wobble * (1 + np.sin(2.3 * phase_rad + 1)) / 2
 
 
 def drop_record(point, depth_m, diameter_m, launch_speed_m_s, params, rng, kind, drift):
     """One drop: where (with drift and spread growing with fall), how big, how it is tilted."""
     spread_m = params.column_spread_m_per_m * depth_m ** 1.1
     offset = drift * depth_m + rng.normal(0, spread_m, 2)
-    if kind == 'body':
-        diameter_m *= rng.lognormal(0, params.drop_size_log_sigma)
     centre = np.array([point[0] + offset[0], point[1] + offset[1], point[2] - depth_m])
     return dict(kind=kind, centre_m=centre, depth_m=float(depth_m), diameter_m=float(diameter_m),
                 origin_height_m=float(point[2]), launch_speed_m_s=float(launch_speed_m_s),
                 drift=offset / max(depth_m, 1e-3), tilt_deg=float(rng.uniform(-params.drop_tilt_deg, params.drop_tilt_deg)),
                 azimuth_rad=float(rng.uniform(0, 2 * np.pi)), phase_rad=float(rng.uniform(0, 2 * np.pi)))
-
-
-def column(point, start_depth_m, diameter_m, launch_speed_m_s, ground_height_m, params, rng, single):
-    """Drops falling from one stream end (or a single forming drop's site) down to near the ground."""
-    available_m = point[2] - ground_height_m
-    stop_m = max(start_depth_m, available_m * rng.uniform(*params.column_reach_fraction))
-    period_s = rng.uniform(*params.column_period_s)
-    time_s = fall_time_s(launch_speed_m_s, start_depth_m) + rng.uniform(.4, 1.0) * period_s
-    end_s = fall_time_s(launch_speed_m_s, stop_m)
-    limit = rng.integers(1, 5) if single else np.inf
-    times_s = []
-    while time_s < end_s and len(times_s) < limit:
-        times_s.append(time_s)
-        gap_s = fall_time_s(launch_speed_m_s, fall_depth_m(launch_speed_m_s, time_s) + params.column_max_gap_m) - time_s
-        time_s += min(period_s * rng.gamma(params.spacing_gamma_shape, 1 / params.spacing_gamma_shape), gap_s)
-    depths_m = fall_depth_m(launch_speed_m_s, np.asarray(times_s))
-    drift = rng.normal(0, params.column_drift_m_per_m, 2)
-    drops = [drop_record(point, depth, diameter_m, launch_speed_m_s, params, rng, 'body', drift) for depth in depths_m]
-    for upper_m, lower_m in zip(depths_m[:-1], depths_m[1:]):
-        if rng.random() < params.satellite_fraction:
-            drops.append(drop_record(point, rng.uniform(upper_m, lower_m), diameter_m * rng.uniform(.18, .45),
-                                     launch_speed_m_s, params, rng, 'satellite', drift))
-    return drops
 
 
 def scatter(tip, outward, ground_height_m, count, params):
@@ -95,62 +95,74 @@ def scatter(tip, outward, ground_height_m, count, params):
     for point in drip_line.sample_polyline(tip, distances_m):
         point[:2] += outward * rng.uniform(.04, .4)
         depth_m = rng.uniform(.15, (point[2] - ground_height_m) * .95)
-        diameter_m = np.median(params.pendant_diameter_m) * params.render_scale * rng.uniform(.18, .50)
+        diameter_m = np.exp(rng.uniform(*np.log(params.scatter_diameter_m))) * params.render_scale
         drops.append(drop_record(point, depth_m, diameter_m, 0.0, params, rng, 'scatter', np.zeros(2)))
     return drops
 
 
-def ordinary_surface(axis_ratio_value, sides, rings):
-    """Smooth closed drop of unit equivalent radius; height/width = axis_ratio_value."""
+def mode_profile(axis_ratio_value, pear, rings):
+    """(radius, height) from the top pole to the bottom of a drop of unit equivalent radius, centred on its
+    centroid: a sphere deformed by the P2 mode (height/width = axis_ratio_value) and the P3 mode (pear)."""
+    oblate_prolate = (axis_ratio_value - 1) / (1 + axis_ratio_value / 2)
     latitude = np.linspace(0, np.pi, rings + 2)
-    height, radius = np.cos(latitude), np.sin(latitude)
-    if axis_ratio_value < 1:
-        height = height + BASE_FLATTENING * np.maximum(-height, 0) ** 2
-    elif axis_ratio_value > 1:
-        radius = radius * (1 - TAIL_NARROWING * smoothstep(height))
-    height = height * axis_ratio_value * 2 * radius.max() / np.ptp(height)
-    points, faces = mesh_builders.revolve(np.c_[radius, height], sides)
-    points[:, 2] -= (points[:, 2].max() + points[:, 2].min()) / 2
-    return points / axis_ratio_value ** (1 / 3), faces
+    cosine = np.cos(latitude)
+    reach = 1 + oblate_prolate * (1.5 * cosine ** 2 - .5) + pear * (2.5 * cosine ** 3 - 1.5 * cosine)
+    radius, height = reach * np.sin(latitude), reach * cosine
+    slices = np.pi * radius ** 2
+    volume = -np.trapezoid(slices, height)
+    centroid = -np.trapezoid(slices * height, height) / volume
+    scale = np.cbrt(4 / 3 * np.pi / volume)
+    return radius * scale, (height - centroid) * scale
+
+
+def ordinary_surface(axis_ratio_value, pear, sides, rings):
+    """Smooth closed drop of unit equivalent radius (mode_profile)."""
+    return mesh_builders.revolve(np.column_stack(mode_profile(axis_ratio_value, pear, rings)), sides)
+
+
+def air_weber_number(diameter_mm, speed_m_s):
+    """rho_air v^2 D / gamma: aerodynamic force against surface tension on a falling drop."""
+    return AIR_DENSITY_KG_M3 * speed_m_s ** 2 * diameter_mm / 1000 / SURFACE_TENSION_N_M
 
 
 def assign_shapes(drops, params):
-    """Shape family and axis ratio per drop; the largest deep drops take the bag-breakup stages."""
-    deep = sorted((i for i, drop in enumerate(drops) if drop['depth_m'] > 1
-                   and drop['diameter_m'] / params.render_scale > .004),
-                  key=lambda i: -drops[i]['diameter_m'])
-    breakup = set(deep[:round(len(drops) * params.breakup_share)])
+    """Shape family and axis ratio per drop; drops above the bag-breakup Weber number take its stages."""
     for index, drop in enumerate(drops):
         diameter_mm = drop['diameter_m'] / params.render_scale * 1000
-        if index in breakup:
-            drop['shape'], drop['axis_ratio'] = BREAKUP_STAGES[index % 4], .24
+        speed_m_s = speed_after_drop_m_s(drop['launch_speed_m_s'], drop['depth_m'])
+        if air_weber_number(diameter_mm, speed_m_s) > BAG_BREAKUP_WEBER:
+            drop['shape'], drop['axis_ratio'], drop['pear'] = BREAKUP_STAGES[index % 4], .24, 0.0
         elif diameter_mm < 1:
-            drop['shape'], drop['axis_ratio'] = 'sphere', 1.0
+            drop['shape'], drop['axis_ratio'], drop['pear'] = 'sphere', 1.0, 0.0
         else:
             ratio, wobble = axis_ratio(diameter_mm, drop['launch_speed_m_s'], drop['depth_m'], drop['phase_rad'])
             drop['shape'], drop['axis_ratio'] = ('oscillating' if wobble > .08 else 'bun'), ratio
+            drop['pear'] = PEAR_OF_FLATTENING * max(1 - ratio, 0) + fresh_pear(wobble, drop['phase_rad'])
 
 
-def drop_mesh(name, drops, material, collection):
-    """All drops as one mesh with a per-vertex fall velocity."""
+def drop_mesh(name, drops, material, collection, smear_s=0.0):
+    """All drops as one mesh with a per-vertex fall velocity, each drawn smeared over smear_s of its fall
+    (motion_blur.exposure_smear)."""
     coordinates, faces, velocities, offset = [], [], [], 0
     for drop in drops:
         sides, rings = (16, 10) if drop['diameter_m'] < .004 else (24, 14) if drop['diameter_m'] < .010 else (32, 20)
         if drop['shape'] in ('bowl', 'bag', 'burst'):
             local, triangles = staged_surface(drop['shape'], drop['phase_rad'])
         else:
-            local, triangles = ordinary_surface(drop['axis_ratio'], sides, rings)
+            local, triangles = ordinary_surface(drop['axis_ratio'], drop['pear'], sides, rings)
         local = local * drop['diameter_m'] / 2
         angle = np.deg2rad(drop['tilt_deg'])
         axis = np.array([np.cos(drop['azimuth_rad']), np.sin(drop['azimuth_rad']), 0])
         local = (local * np.cos(angle) + np.cross(axis, local) * np.sin(angle)
                  + (local @ axis)[:, None] * axis * (1 - np.cos(angle)))
+        speed = motion_blur.fall_speed(drop['launch_speed_m_s'], drop['origin_height_m'], drop['centre_m'][2])
+        direction = np.r_[drop['drift'], -1]
+        velocity = direction / np.linalg.norm(direction) * speed
+        local = motion_blur.exposure_smear(local, velocity, smear_s)
         coordinates.append(local + drop['centre_m'])
         faces.append(triangles + offset)
         offset += len(local)
-        speed = motion_blur.fall_speed(drop['launch_speed_m_s'], drop['origin_height_m'], drop['centre_m'][2])
-        direction = np.r_[drop['drift'], -1]
-        velocities.append(np.tile(direction / np.linalg.norm(direction) * speed, (len(local), 1)))
+        velocities.append(np.tile(velocity, (len(local), 1)))
     obj = mesh_builders.from_arrays(name, np.concatenate(coordinates), np.concatenate(faces), material, collection)
     motion_blur.set_velocity(obj, np.concatenate(velocities))
     return obj

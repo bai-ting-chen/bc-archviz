@@ -39,6 +39,17 @@ def falling_velocity(obj, lip_height_m, launch_speed_m_s):
     set_velocity(obj, np.c_[np.zeros_like(speed), np.zeros_like(speed), -speed])
 
 
+def exposure_smear(offsets, velocities, exposure_s):
+    """Vertex offsets from each drop's centre, pulled apart along its velocity by the distance it travels in
+    exposure_s, half each way: the drop as a camera with that exposure records it, a stadium with crisp ends.
+    Drawn in the mesh because Cycles' blur of a refractive drop over a bright sky averages its body away and
+    leaves a flat-ended bar (references/materials/water/water-edge-drips.md §4.9)."""
+    speeds = np.linalg.norm(velocities, axis=-1, keepdims=True)
+    directions = velocities / np.maximum(speeds, 1e-9)
+    along = np.sum(offsets * directions, axis=-1, keepdims=True)
+    return offsets + np.where(along >= 0, .5, -.5) * directions * speeds * exposure_s
+
+
 def enable_motion_blur(scene, shutter_frames):
     """Turn on scene motion blur with the shutter in frames."""
     scene.render.use_motion_blur = True

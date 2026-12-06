@@ -1,10 +1,10 @@
-"""Drip sites along the edge: where, how much water, and what hangs there
+"""Drip sites along the edge: where, how much water leaves, and from how wide a contact
 (references/materials/water/water-edge-drips.md §4.2)."""
 from dataclasses import dataclass
 
 import numpy as np
 
-from materials.water import drip_detachment, drip_line, seeded_noise
+from materials.water import drainage_flow, drip_detachment, drip_line, seeded_noise
 
 
 @dataclass
@@ -13,14 +13,17 @@ class Site:
     tip_point: np.ndarray   # on the tip line
     point: np.ndarray       # where the water leaves the surface
     region: str             # 'tip', 'belly' or 'bottom'
-    flow: float             # relative flow, lognormal around 1
-    rope: bool              # a stream (rope) hangs here; otherwise a single forming drop
-    neck_radius_m: float    # stream radius where the cone narrows into it
-    rope_length_m: float    # 0 for a hanging drop
+    flow: float             # relative flow, about 1
+    flow_m3_s: float        # water leaving here
+    contact_radius_m: float # wetted contact it leaves from (physical)
+
+
+REGION_FLOW_SHARE = {'tip': 1.0, 'belly': 0.4, 'bottom': 0.15}   # less water reaches belly and bottom sites
 
 
 def site_distances(tip, params):
-    """A fixed density of sites, favouring wet stretches, never closer than min_spacing_m."""
+    """A fixed density of sites, favouring wet stretches, never closer than min_spacing_m; and each site's
+    unevenness (lognormal about 1)."""
     length_m = drip_line.arc_lengths(tip)[-1]
     rng = np.random.default_rng(params.seed)
     candidates_m = np.arange(params.min_spacing_m / 2, length_m, params.min_spacing_m / 3)
@@ -38,20 +41,43 @@ def site_distances(tip, params):
     return np.sort(chosen_m), rng.lognormal(0, params.flow_log_sigma, len(chosen_m))
 
 
+def regions_by_flow(detach, flows):
+    """Thin flows wrap round a smooth nose (Duez et al. 2010), so the sites with the least water leave from
+    the bottom edge and the belly, in the detachment's shares; the rest from the tip."""
+    counts = np.rint(np.asarray(detach.shares) * len(flows)).astype(int)
+    counts[0] += len(flows) - counts.sum()
+    labels = np.empty(len(flows), dtype=object)
+    labels[np.argsort(flows, kind='stable')] = np.repeat(drip_detachment.REGIONS[::-1], counts[::-1])
+    return labels.tolist()
+
+
 def drip_sites(detach, params):
-    """Sites with their detachment point, region and stream size."""
-    distances_m, flows = site_distances(detach.tip, params)
+    """Sites with their detachment point, region, flow and contact size.
+
+    With params.catchment_run_m each site carries the rain on its catchment (drainage_flow) and its region
+    follows its flow; otherwise flows are drawn about flow_median_m3_s and regions at random."""
+    distances_m, shares = site_distances(detach.tip, params)
     rng = np.random.default_rng(params.seed + 1)
-    regions = drip_detachment.assign_regions(detach, len(distances_m), rng)
-    rope_threshold = np.quantile(flows, 1 - params.rope_fraction) if len(flows) else np.inf
+    if params.catchment_run_m > 0:
+        flows_m3_s = drainage_flow.site_flows_m3_s(distances_m, params.catchment_run_m, params.rain_mm_h,
+                                                   np.clip(shares, *params.flow_unevenness_clip),
+                                                   params.gather_reach_m)
+        regions = regions_by_flow(detach, flows_m3_s)
+        relative = flows_m3_s / np.median(flows_m3_s)
+    else:
+        regions = drip_detachment.assign_regions(detach, len(distances_m), rng)
+        relative = shares
+        flows_m3_s = [params.flow_median_m3_s * share * REGION_FLOW_SHARE[region]
+                      for share, region in zip(shares, regions)]
     sites = []
-    for distance_m, tip_point, region, flow in zip(distances_m, drip_line.sample_polyline(detach.tip, distances_m),
-                                                   regions, flows):
+    for distance_m, tip_point, region, flow, flow_m3_s in zip(
+            distances_m, drip_line.sample_polyline(detach.tip, distances_m), regions, relative, flows_m3_s):
         point, _ = drip_detachment.detachment_point(detach, tip_point, region, rng, params.tip_band_m)
-        rope = bool(flow >= rope_threshold)
-        radius_m = np.interp(flow / (1 + flow), [0, 1], params.rope_radius_m) * params.render_scale
-        length_m = float(np.clip(rng.lognormal(np.log(params.rope_length_median_m), params.rope_length_log_sigma), *params.rope_length_m)) if rope else 0.0
-        if not rope:
-            radius_m = rng.uniform(*params.pendant_diameter_m) * params.render_scale / (2 * params.drop_rope_diameter_ratio)
-        sites.append(Site(float(distance_m), tip_point, point, region, float(flow), rope, float(radius_m), length_m))
+        sites.append(Site(float(distance_m), tip_point, point, region, float(flow), float(flow_m3_s),
+                          contact_radius_m(flow, params)))
     return sites
+
+
+def contact_radius_m(flow, params):
+    """More water wets a wider contact: the radius grows over its range with the relative flow."""
+    return float(np.interp(flow / (1 + flow), [0, 1], params.contact_radius_m))

@@ -18,10 +18,14 @@ What separates running water from an icicle at a still frame:
 Motion blur along a stream's own axis changes nothing (a steady stream has the same shape at every
 instant), so a longer shutter does not make streams read as water.
 """
+from dataclasses import dataclass
+
 import numpy as np
 
 from materials.water import seeded_noise
-from materials.water.drip_cones import RING_SPACING_M, circle, neck_radius_m
+from materials.water.drip_cones import circle
+
+RING_SPACING_M = 0.0008
 
 WAVE_SPACING_IN_RADII = (0.5, 2.5)        # typical half-length of a lump, per wave
 ENVELOPE_SPACING_IN_RADII = 10.0
@@ -34,6 +38,15 @@ CHAIN_BEAD_SHARE = 1.6
 CHAIN_NECK_SHARE = 0.04
 CHAIN_BEAD_SIZE_RANGE = (0.75, 1.25)      # each bead's size, of CHAIN_BEAD_SHARE
 STRAND_RADIUS_SHARE = 0.7                 # each of two strands, of the undivided rope's radius
+
+
+@dataclass
+class Rope:
+    """What hangs below one site's cone (drawn_drips.site_rope)."""
+    rope: bool              # a rope; otherwise a single forming drop
+    neck_radius_m: float    # stream radius where the cone narrows into it (drawn size, x render_scale)
+    thread_m: float         # radius of the thread below the neck
+    length_m: float         # 0 for a hanging drop
 
 
 def rope_rings(neck_centre, radius_m, length_m, params):
@@ -147,22 +160,21 @@ def split_strands(rings, first_rope_ring, across):
     return [np.concatenate([rings[:first_rope_ring], strands[0]]), strands[1]]
 
 
-def hanging_stream(cone, cone_info, site, across, character, rng, params):
+def hanging_stream(cone, cone_info, rope, site_point, across, character, rng, params):
     """Ring sets for one site (cone with its stream, plus a second strand on a split rope), shaped;
     returns the ring sets and the first rope ring index of the first set."""
     neck_centre = cone[-1].mean(axis=0)
-    thread_m = neck_radius_m(site, params)
-    if site.rope:
-        length_m = site.rope_length_m
+    if rope.rope:
+        length_m = rope.length_m
         if rng.random() < params.shortened_rope_share:
             length_m *= rng.uniform(*params.shortened_kept_range)
     else:
-        length_m = 2 * thread_m * np.mean(params.bulb_radius_range)          # just the forming drop
-    rings = np.concatenate([cone, rope_rings(neck_centre, thread_m, length_m, params)])
+        length_m = 2 * rope.thread_m * np.mean(params.bulb_radius_range)          # just the forming drop
+    rings = np.concatenate([cone, rope_rings(neck_centre, rope.thread_m, length_m, params)])
     first_rope_ring = len(cone)
-    if not site.rope:
+    if not rope.rope:
         return [bulb_end(rings, rng, params)], first_rope_ring
-    rings = ripple(rings, site.point[2] - cone_info['collar_depth_m'], thread_m, character, params)
+    rings = ripple(rings, site_point[2] - cone_info['collar_depth_m'], rope.thread_m, character, params)
     if rng.random() < params.chain_rope_share:
         rings = bead_chain(rings, first_rope_ring, rng, params)
     ring_sets = split_strands(rings, first_rope_ring, across) if rng.random() < params.split_rope_share else [rings]

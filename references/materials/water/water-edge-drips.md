@@ -2,10 +2,12 @@
 
 ## 1. Overview
 Rain dripping off a roof edge, parapet or any edge in a still image: trickles on the surface, the cone
-where water gathers, short streams and drop chains below, and the wet areas around them.
+where water gathers, the thread below it and the drops it sheds, and the wet areas around them. Every
+thread is solved (a slender-jet simulation per drip point), not drawn: its thinning, breakup, drop sizes
+and spacing come from the flow.
 
 **Use when:** water leaves an edge at separate drip points. A continuous sheet off a lip:
-water-free-falling-film.md. Motion: these are stills only (no simulation).
+water-free-falling-film.md. Motion: stills (each thread is shown at one solved moment).
 
 ## 2. Layers and node-editor diagram
 Specific layers are described in §4. Generic layers are written once, in their own reference.
@@ -18,14 +20,15 @@ Specific layers are described in §4. Generic layers are written once, in their 
  │ 2 Sites            → points, flow, size              → wet-surfaces.md §4.3│
  │ 3 Surface trickles → shells on the surface Leak streaks, dirt (off)       │
  │ 4 Cones            → hanging rings                   → wear/water-marks.md │
- │ 5 Streams          → rope rings, bulb      Clear dielectric               │
+ │ 5 Threads, solved  → profile rings, pieces Clear dielectric               │
  │ 6 Falling drops    → drop meshes, velocity           → shared/dielectric   │
  │ 7 Water on surfaces, one material          Velocity blur                  │
  │ 8 Scale            → render_scale                    → water-free-falling- │
  │ 9 Shutter, bounces → scene                             film.md §4.9        │
+ │ 10 Water in the air → rain, floating droplets                             │
  └───────────────────────────────────────────────────────────────────────────┘
- edge meshes ─► detachment (1) ─► sites (2) ─► per site: cone (4) + stream (5), settled on the surface (7)
-             ─► drop columns + scatter (6) ─► velocity attribute ─► Cycles deformation blur (9)
+ edge meshes ─► detachment (1) ─► sites (2) ─► per site: solved thread (5) ─► cone (4) + thread on its
+             plumb axis + falling pieces ─► shed drops + scatter (6) ─► velocity attribute ─► blur (9)
  sites ─► trickles (3) ─► wet mask ─► thin water layer + beads + faint darkening (wet-surfaces.md §4.3)
 ```
 
@@ -34,20 +37,28 @@ Specific layers are described in §4. Generic layers are written once, in their 
 
 ## 3. Code
 - Builder: `scripts/blender/materials/water/edge_drips.py`,
-  `edge_drips(detach, ground_height_m, projector, params=None, collection=None, name='edge-drips')`
-  returns `(objects, sites, stats)`; objects: `streams`, `drops`, `trickles`, `material`.
+  `edge_drips(detach, ground_height_m, projector, params=None, collection=None, name='edge-drips', sites=None,
+  head=None)` returns `(objects, sites, stats)`; objects: `streams`, `drops`, `trickles`, `material`,
+  `threads` (the solutions). `sites` replaces the random sites (a design's own drip points); `head` replaces
+  the cone (§4.4), see §4.5. `params.streams` picks solved threads ('solved', §4.5) or drawn ropes
+  ('drawn', §4.5b).
 - Parameters: `drip_params.EdgeDripParams` (every number in §4, physical sizes, `render_scale`).
 - Layers, one module each in `scripts/blender/materials/water/`: `drip_detachment.py` (§4.1),
-  `drip_sites.py` (§4.2), `surface_trickles.py` (§4.3), `drip_cones.py` and `surface_walk.py` (§4.4), `drip_streams.py` (§4.5),
-  `drip_drops.py` (§4.6), `surface_contact.py` and `edge_water.py` (§4.7). Profile contours:
-  `drip_line.py`.
+  `drip_sites.py` and `drainage_flow.py` (§4.2), `sheet_valleys.py` and `valley_drips.py` (§4.2b),
+  `surface_trickles.py` (§4.3), `valley_rivulet.py` (§4.4b), `drip_cones.py` and `surface_walk.py` (§4.4),
+  `slender_jet.py`, `drip_threads.py` and `drip_wind.py` (§4.5), `drawn_drips.py` and `drip_streams.py`
+  (§4.5b), `drip_drops.py` (§4.6), `surface_contact.py` and
+  `edge_water.py` (§4.7), `water_highlights.py` (§4.9) and `airborne_drops.py` (§4.10), both called by the
+  scene after the drips. Profile contours: `drip_line.py`.
 - Surface: `surface_contact.SurfaceProjector.from_object(surface, matrix)` of the closed surface the water
   hangs from (a solid or closed polysurface).
 - Wet areas: `scripts/blender/effects/flow_chart.py` (`add_flow_chart`), `effects/wet_areas.py`
   (`add_wet_areas`), `effects/wet_water_layer.py` (`add_wet_water_layer`) (wet-surfaces.md §4.3).
-- Control: `scripts/controls/water/edge_drips_check.py`; headless
-  `blender -b --python-exit-code 1 --python edge_drips_check.py -- <output-folder>`. It sweeps a kinked
-  and a smooth profile around a rounded L and checks every rule of §4 (no render).
+- Controls (headless):
+  - `scripts/controls/water/slender_jet_check.py <output-folder>` with Blender's Python: the solver against
+    Bernoulli thinning, Rayleigh breakup and Tate's law (§4.5).
+  - `blender -b --python-exit-code 1 --python edge_drips_check.py -- <output-folder>`: sweeps a kinked and a
+    smooth profile around a rounded L and checks every rule of §4 (no render).
 
 Typical call:
 ```
@@ -84,24 +95,81 @@ wet_water_layer.add_wet_water_layer(chart, mask, objects['material'], collection
 ### 4.2 Sites
 - Clustered along the edge (wet and dry stretches), never closer than the Rayleigh–Taylor spacing of
   drips hanging from a film, 2π√2·ℓc ≈ 24 mm (ℓc = 2.7 mm, water's capillary length).
-- The wettest share carries a stream (rope); the others carry a single forming drop.
+- **Flow from the rain** (`drainage_flow`, used when `catchment_run_m` > 0): each site carries the rain on
+  its catchment, rain rate × the edge it drains (half-way to the next site either side) × the run of roof
+  that drains over the edge there, times an **unevenness** share (lognormal about 1, σ `flow_log_sigma`,
+  clipped to `flow_unevenness_clip`): no roof sheds evenly. The run is what really drains over the edge in
+  the model: cut a section and follow the roof's fall (261116: the membrane falls away from the edge, so
+  only the 0.24 m band top drains outward). For more water at the edge, raise `rain_mm_h` (it feeds only
+  this drainage; `AirborneParams.rain_mm_h`, the rain in the air, stays as it is); never lengthen the run past
+  the real drainage or draw ropes in. 261116 v45: 640 mm/h on the 0.24 m run gives 2.7 mL/s median and ropes
+  5–15 cm, with 9× the shed drops (131 600 drops, 7.2 of 8 GB on the GPU, render 45 min). The unevenness is
+  the other look control. Sites crowded on a wet stretch each carry less. Water runs at most
+  `gather_reach_m` along the edge to a site: a longer stretch grows small drips of its own (not drawn).
+  Without that limit a lone site gathers half a metre of edge and runs as a jet to the ground (261116 v41:
+  0.6–23 mL/s).
+- **Regions by flow on a smooth nose:** thin flows wrap further round a curve (Duez et al. 2010), so the
+  sites with the least water leave from the bottom edge and the belly, in the detachment's shares
+  (`drip_sites.regions_by_flow`). Without a catchment, flows are drawn about `flow_median_m3_s` (belly sites
+  0.4 and bottom sites 0.15 of a tip site's) and regions at random. A design's own drip points: `sites=`.
+- A wetted contact radius grows with the flow (relative to the median).
+- **Flow per site sets the regime.** Solved threads (§4.5) from a 3–4.5 mm contact hold a thread before
+  it breaks into drops: 4–8 cm at 2 mL/s, 6–15 cm at 4, 10–24 cm at 6, 17–31 cm at 8, 23–54 cm at
+  12–16 mL/s; below about 1 mL/s a site only drips. Ropes along an edge need a catchment that brings
+  several mL/s per site: about 40 mL/s per metre of edge, 80 mm/h over a 1.6 m run (falling films turn
+  from drops to columns near there, Hu & Jacobi 1996). A band catching only its own 0.2 m top gives
+  about 0.6 mL/s per site: drips and bead columns, no ropes (261116 v36–v38). The drop count follows the
+  total flow (a rope sheds 200–500 pieces a second): check the shed drops in the stats before a full
+  render (`shed_drop_share`, §4.6).
 
 | Parameter | Value |
 |---|---|
 | `sites_per_m` | 7.2 |
 | `min_spacing_m` | 0.024 |
 | `cluster_length_m` | 0.65 |
-| `rope_fraction` | 0.6 |
-| `rope_radius_m` (neck, physical) | 1.7–3.4 mm, by flow |
+| `rain_mm_h`, `catchment_run_m` | 80 (a downpour), 0 (off: `flow_median_m3_s`); the roof's run, e.g. 1.6 |
+| `flow_log_sigma`, `flow_unevenness_clip` | 0.65, (0.4, 2.5); ropes all along an edge: 0.5, (0.5, 2) |
+| `gather_reach_m` | 0.07 |
+| `flow_median_m3_s` | 2.5 mL/s (without a catchment) |
+| `contact_radius_m` | 2.5–4.5 mm, by flow |
+
+### 4.2b Profiled sheets: one site per valley
+Rain on a corrugated or trapezoidal sheet gathers in the valleys and leaves the cut low end at each valley's
+lowest point, on the end's bottom arris (a kinked edge). `valley_drips.valley_edge_drips(sheets,
+ground_height_m, params, downhill_xy)` builds every sheet's drips (closed solids falling towards the plan
+direction `downhill_xy`) and solves all their threads in one pool; it returns per-sheet stats, each drip
+column (site and ground point, for `airborne_drops`) and the water material.
+- `sheet_valleys`: the end's lower outline, its valley bottoms (at least 20 mm below the crests either
+  side) and side laps (valleys of two sheets within 30 mm: the lower sheet's arris keeps the drip).
+- Each valley carries the rain off its strip of the sheet (§4.2, run = the sheet's length down the slope).
+- The valley's rivulet is the head of its thread (§4.4b); surface trickles are left out.
+
+| Parameter | Value |
+|---|---|
+| `flow_log_sigma`, `flow_unevenness_clip` | 0.4, (0.4, 2.5) on sheets |
+| Contact radius | the rivulet's own section, √(A/π): 2.0–2.9 mm at 4–20 mL/s |
 
 ### 4.3 Surface trickles
 - Each trickle follows the fall line from `roof_backrun_m` over the top, round the nose, to its drip point,
   laid onto the actual surface. Width necks and pools (0.3–2×), meander a few mm, and about a third of
   the long ones have a dry gap.
-- Thin closed water shells with a lens cross-section, thinnest at the edges. The top is at most 63 % water,
-  fading to clear towards the edges, and the underside is clear (§4.7): full water over a light surface
-  reads as dark lines. A coat on the surface material instead is a reflection, not water, and reads as no
-  water at all.
+- Thin closed water shells with a lens cross-section, thinnest at the edges. Full water along the crown,
+  fading to clear towards the edges, and the underside is clear (§4.7). A crown capped at 63 % water, as
+  the flat wet layer, does not read at all (261116 v35), and neither does a coat on the surface material.
+- **Wound inward** (faces into the water), as v33's trickles were: Cycles takes the band side as water and
+  the trickle as air, and total internal reflection gives crown and edges the glints of the falling
+  drops. Wound outward a trickle reads as a faint flat line, at any contact angle up to 55° (v40 crop
+  tests). A look choice, not optics.
+- **Width: a rivulet's**, 1.5–3 mm (physical, more with more flow) × `render_scale`; not the drip's contact
+  or rope, 2–3× wider. **Height from the contact angle**, h = w/2 · tan(θ/2), θ by the surface: 28°
+  on glazed ceramic (v33's measured height/width 0.12), about 65° on solid surface or painted metal
+  (261116 v45). A fixed 0.6 mm on 15–22 mm wide trickles (v39–v40, 0.04) reads as a flat, faint film.
+  `trickle_edge_fade_power` above 1 (picture-only) keeps full water nearer the edges; at 1:500 neither
+  change shows much on 1.5–3 mm trickles (v45 against v44).
+- **Start on the surface:** the path starts `roof_backrun_m` back over the top; where the top is narrower,
+  the trickle starts where the path first lies within 2 mm of the surface. The off-surface points all
+  snapped to one spot on the band's back face, and those collapsed rings turned half of v39's trickles
+  inside out.
 - **Wet bridges:** about two thirds of neighbouring tip drips 24–85 mm apart are joined along the edge by a
   thin lens (0.8 × 0.3 mm) hanging from one cone shoulder to the next, sagging like a 2-D wall meniscus
   (x/lc = acosh(2 lc/h) − √(4 − h²/lc²), lc = 2.7 mm × `render_scale`).
@@ -110,16 +178,23 @@ wet_water_layer.add_wet_water_layer(chart, mask, objects['material'], collection
 |---|---|
 | `roof_backrun_m` | 0.30 (out of view) |
 | `trickle_meander_m` | 0.006 |
-| `trickle_width_factors` | 0.3–2.0 × the neck width |
-| `trickle_thickness_m` | 0.0006 (0.3–1 mm, thinner where steep) |
-| Water share of a trickle's top | 0.63 at the crown (`surface_contact.THIN_WATER_SHARE`) |
+| `trickle_width_factors` | 0.3–2.0 × the mean width |
+| `trickle_width_m` | 1.5–3 mm by flow (× `render_scale`) |
+| `trickle_contact_angle_deg` | 28 glazed ceramic, 65 solid surface (height = width / 2 × tan(angle / 2)) |
+| `trickle_edge_fade_power` | 1 (picture-only; 261116 v45: 3) |
+| Water share of a trickle's top | 1 at the crown, 0 at the edges |
 | Wet bridges | 65 % of tip pairs 24–85 mm apart; sag up to 1.4 lc |
 
 ### 4.4 Cones
-- The cone hangs on a **vertical axis** through the drip point: once water leaves the surface only gravity
-  moves it. A cone that travels sideways to its stream reads as an S-bend.
-- **Wetted back from the roof itself.** Water spreads from the drip point over the surface by the top
-  radius, measured along the surface: 24 straightest walks over the mesh (`surface_walk`), each turning
+- The cone is the top of the solved thread (§4.5), `cone_height_in_contact_radii` contact radii high,
+  laid on the surface. Its rings keep the solved radius; only their offset and angle change.
+- **Plumb axis just outside the surface.** Once water leaves the surface only gravity moves it, so the
+  thread hangs on a vertical axis. The axis passes through the drip point, or is moved straight out from
+  the surface (the mean normal of the faces round the point) just far enough that the thread below the
+  cone clears the solid (`drip_threads.hanging_axis`). A thread centred on the surface point puts its back
+  half inside the roof.
+- **Wetted back from the roof itself.** Water spreads from the drip point over the surface by the contact
+  radius, measured along the surface: 32 straightest walks over the mesh (`surface_walk`), each turning
   over an edge as if the faces were unfolded. A walk that starts along an arris follows the arris. The
   cone's back is the roof inside that contact line, lifted 0.1 mm (§4.7). It follows every face and arris
   under it, so the cone is glued on all round and no face of it cuts into the roof. Faces of the back
@@ -127,83 +202,171 @@ wet_water_layer.add_wet_water_layer(chart, mask, objects['material'], collection
 - **Contact line:** where the walks end. It crosses an arris with points on it. Water does not climb onto
   faces turned up (normal z > 0.5), so on a thin sheet it wets the end face up to the top arris and stops.
   The cone keeps its full top width; never shrink it to clear the roof.
-- **Concave flank:** each column descends from its contact point to the neck. Its horizontal offset from
-  the neck vertex falls as (1 − d/H)^p, and it turns from where it leaves the surface to the neck
-  vertex's angle. This is the quasi-static profile (Young–Laplace with gravity, Bashforth–Adams).
+- **Flank:** each ring's offset from the axis falls from the contact line's as (1 − d/H)², and each column
+  turns from where it leaves the surface to its own angle.
 - **Collar and back:** the collar stays outside the tangent plane at each column's contact point (water
   leaves a surface along it; near a convex edge nothing outside that plane is solid). Below the collar,
-  where the cone or stream meets a face, it rests against it 0.3 mm off, a flat, full-water back.
+  where the cone or thread meets a face, it rests against it 0.3 mm off, a flat, full-water back.
 - **Drips leave from the surface itself.** A drawn tip line can sit off the mesh; each drip point is
   snapped onto the surface, or the cone hangs in the air and its top ring reaches back as a flag.
-- The cone's neck equals the stream's thread, so the stream continues at the cone's width.
-- Belly and bottom sites get smaller cones: less water reaches them.
 
 | Parameter | Value |
 |---|---|
-| `cone_top_width_ratio` | 2.5–4.5 × the neck (× 0.65 belly, × 0.3 bottom, between the limits) |
-| `cone_height_width_ratio` | 1.6–2.1 × the top width (rope sites) |
-| `pendant_cone_height_width_ratio` | 0.8–1.2 × the top width (single forming drops) |
-| `cone_flank_power` | 2 |
+| `cone_height_in_contact_radii` | 2 |
+| Flank power | 2 |
 | Wetted-back lift, back floor below the collar | 0.1 mm, 0.3 mm |
-| Collar (no lumps) | top 37 % of the cone |
+| Collar | top 37 % of the cone |
 
-Typical tip rope cone, measured at `render_scale` 2.67: top ≈ 36 mm wide, neck ≈ 10–11 mm, height ≈ 67 mm.
-
-### 4.5 Streams
-What separates running water from an icicle in a still frame:
-- **No long taper.** A dripping-edge rope is a short-lived thread pulled down by the drop forming at its
-  end, about equally thick along its length: it continues at the cone's neck width and is at most 15 %
-  thinner at its end. A steady jet's thinning gives the icicle cone.
-- **No point at the end.** Surface tension pulls a free thread end into a rounded bulb (the next drop) with
-  a slight neck above it (Taylor–Culick retraction; Plateau: drop ≈ 1.9 × thread width). A sharp cone
-  exists only for milliseconds at pinch-off (18° pinch-off cone, Castrejón-Pita et al. 2012).
-- **Irregular lumps.** Each wave is smooth random noise along the stream (`seeded_noise`), never a sine:
-  sines repeat, and a wave whose phase turns with depth traces a helix (swirls). Mode 0 swells and necks,
-  mode 2 flattens into a ribbon, mode 3 makes lopsided lumps; each has a fixed orientation round the stream.
-  Lumps are short (half-length 0.5–2.5 thread radii) and start below the cone's collar, which clings to
-  the surface.
-- **Sway in one vertical plane** per stream; a circular sway is a corkscrew.
-- **Variety:** lumpiness per stream from nearly smooth to lumpy; some ropes break off early; the end of
-  some breaks into 1–3 joined round beads, each its own size (0.75–1.25×), at random gaps around the
-  Plateau–Rayleigh spacing (≈ 9 thread radii, 7–11 per gap). Only the forming beads hang together:
-  above them the thread is whole, below them the drops have separated (§4.6). One rope in five divides into two strands (0.7 × the radius) that part sideways along the edge and rejoin.
-- A longer shutter does not make streams read as water: a steady stream has the same shape at every
-  instant, so blur along its axis changes nothing.
+### 4.4b Valley rivulet head
+`valley_rivulet.tongue_head(tongues, projector)`: where a valley brings the water, the head of its thread
+is the valley's rivulet, every shape from the flow.
+- **Rivulet:** a steady laminar film down the valley, its free surface level across the valley; per unit
+  width it carries g sin(a) h³ / 3ν (lubrication), so the flow fixes the level: Q = g sin(a)/(3ν) ∫ h³ dx.
+  The flow grows with the run above; it is built `rivulet_shown_m` up the valley.
+- **Lip:** at the cut end the film's Weber number ρu²h/γ is near 1, far too slow to jump clear, so it wraps
+  the end (teapot effect) and leaves from the lower arris; over the end its back flattens against the face.
+- **Tongue:** below the arris the film's free edges retract at the Taylor–Culick speed √(2γ/ρt) while its
+  area follows the solved thread; once as narrow as a circle of that area it is the round thread, plumb.
+- The thread leaves with the rivulet's own area and is solved from there (§4.5).
 
 | Parameter | Value |
 |---|---|
-| `rope_length_m` | lognormal around 0.16 m, 0.025–0.55 |
-| `rope_thread_share` | 0.7 (thread and cone neck radius / `rope_radius_m`) |
-| `rope_remaining_taper` | 0.15 |
-| `rope_wave_amplitudes` (modes 0, 0, 2, 3) | 0.22, 0.12, 0.12, 0.07 × radius |
-| `rope_strength_median`, range | 0.7, 0.15–1.2 |
-| `rope_sway_in_radii` | 0.6 |
-| `shortened_rope_share`, kept | 0.4, 30–85 % of the length |
-| `chain_rope_share`, `chain_bead_count` | 0.45, 1–3 joined beads at the rope end |
-| `bulb_radius_range` | 1.5–2.1 × the thread radius |
-| `split_rope_share` | 0.2 |
+| `rivulet_shown_m` | 0.3 |
+
+### 4.5 Threads, solved
+Each drip point's thread is solved, so what separates running water from an icicle (no long taper, a
+rounded end, irregular breakup, drops about twice the thread's width with satellites between) comes from
+the physics instead of rules.
+- **Model:** the slender-jet equations (Eggers & Dupont 1994) with full curvature, on Lagrangian elements
+  of fixed volume: inertia, gravity, viscosity and surface tension. The thread leaves the contact at the
+  contact radius with the site's flow; a small random disturbance there (`jet_disturbance`, 24 modes of
+  8–250 Hz) seeds the capillary breakup. Necks below 0.06 mm pinch; tips that close in on each other
+  merge; free ends are sphere caps; a drop of one or two elements is held round.
+- **Each thread its own flow history:** the flow at the contact surges slowly (`jet_pulse`, `jet_pulse_hz`:
+  roll waves in the rivulet that feeds it), so a thread swells and thins along its length and no two
+  threads look alike. The sites have their own flows too (catchment and unevenness, §4.2). For
+  streams clearly unlike each other, spread both widely: flows over a factor of 50 (dry valleys drip,
+  gathering ones run), `jet_disturbance` 0.003–0.2 (quiet contacts keep a thread whole far down, rough ones
+  break it at once into a string of drops).
+- **Wind per column** (`drip_wind`): each column draws its own wind from `wind_m_s` (0: sheltered, plumb).
+  Water at depth d left the contact t = √(2d/g) ago and has been dragged towards the wind since,
+  drift = w (t − τ(1 − e^(−t/τ))), τ ≈ 0.6 s; each parcel feels the gust of the middle of its fall, so a
+  column bends where the gusts changed. The cone on the surface stays put; drops carry the sideways speed
+  in their blur.
+- **Throw per column:** water leaves the edge with a little sideways speed of its own (the gathering
+  flow's run, mostly lost in the wrap), drawn from `throw_m_s` about the edge's outward direction
+  (± `throw_spread_deg`): drift = u t, a parabola bent most near the edge. Columns ruled plumb read as
+  stiff; 0–0.12 m/s (0–4 cm over 2 m) breaks that without looking blown.
+- **Remeshing keeps each piece's momentum.** Merging, splitting and capping move water between nodes; after
+  each change a piece's speeds are shifted evenly back to the momentum it had, on the solver's own node
+  masses (a cap rides on its base node). Without it, small drops gain speed at every remesh and fall up to
+  1.8 times as fast as free fall.
+- **Validated** (`slender_jet_check.py`): thinning against Bernoulli with capillary pressure within 0.3 %;
+  Rayleigh breakup drops (1.89 d) within 0.1 %; slow drips against Tate's law with the Harkins–Brown
+  factor 12 % large in diameter (a slow drip's hanging drop is not slender: the 1D model's known limit;
+  edges in heavy rain run threads, where it is exact). A free piece's centre of mass falls at exactly g t.
+- **Shown moment:** each site is solved from a start-up column for `warm_up_s` plus the fall time of its
+  drops to the ground, each to its own moment (up to 80 ms apart), so no two threads share a phase. Pieces
+  within `solved_depth_m` are shown as solved (rings by their profile, the ends rounded to at least a
+  hemisphere by the volume above them); below it they fall on as drops (§4.6).
+- **Time:** one thread about 20–60 s per simulated second; sites are solved in parallel worker processes
+  (`solve_workers`, 0: all cores but one), longest first. Sites the camera cannot see reuse the solution of
+  a seen site with the closest flow. A scene with several edges (sheets, bays) solves them in one pool:
+  snap each edge's sites (`edge_drips.snap_sites`), pass all edges to `drip_threads.solve_thread_sets`,
+  then hand each edge its share as `edge_drips(..., solutions=...)`. Edge by edge, the last few threads of
+  each edge leave most workers idle; pooled, every thread keeps its own edge's job, so the water is the same.
+- **A head of its own:** where water reaches a drip point in a way the cone does not describe (a valley's
+  rivulet over a sheet end), pass `head(site, solution, params)` returning the tube(s) from the surface
+  down the solved thread with their velocities, and the thread's axis point; the pieces and drops follow
+  that axis, and the surface trickles are left out (the head brings the water that feeds the site).
+- A longer shutter does not make threads read as water: a steady thread has the same shape at every
+  instant, so blur along its axis changes nothing.
+- **Thicker or thinner threads, same drops:** `thread_width_scale` (picture-only) widens (above 1) or thins
+  (below 1: a rope fed enough flow to hold, drawn as less water) the continuous thread between
+  its cone or head and its free end (`drip_threads.thread_widths`), for contrast between braid and drops.
+  Every ring takes the same factor, so necks and bulbs keep their proportions: keeping the bulbs at their
+  solved size and widening only the thin parts flattens the braid into an even rope. The factor eases in
+  over 3 cm below the cone (no bulge past the contact) and back out over the last 5 cm above the free end,
+  so drops leave at their solved size. A head of its own passes its rings through `thread_widths` with
+  the depth where its thread turns round.
+
+| Parameter | Value |
+|---|---|
+| `thread_width_scale` | 1 (bold braids against the drops: about 1.8; less water on a rope: below 1) |
+| `jet_disturbance` | 0.01–0.06 of the contact speed, log-uniform |
+| `jet_pulse`, `jet_pulse_hz` | 0.2–0.4 of the flow, 0.5–3 Hz log-uniform, per thread |
+| `wind_m_s`, `wind_direction_deg`, `wind_direction_spread_deg`, `wind_gust` | (0, 0) off; open edge (0, 1.6); 0; 25; 0.5 |
+| `throw_m_s`, `throw_spread_deg` | (0, 0) off; a slight curve (0, 0.12); 45 |
+| `warm_up_s` | 0.35 |
+| `solved_depth_m` | 0.3 |
+| `solve_workers` | 0 (all cores but one) |
+
+### 4.5b Drawn ropes
+`streams='drawn'` (`drawn_drips`, `drip_streams`): per site a cone, a rope or a single forming drop, and a
+column of drops, all sized from ranges (`EdgeDripParams.drawn`) rather than solved. Prefer solved threads fed
+from the rain (§4.2): sites carrying 4 mL/s or more solve to ropes 6–50 cm long on their own (261116 v42).
+Drawn ropes stay only for a look the solver cannot reach, and to rebuild earlier approved versions
+(261116 v35–v40).
+- The wettest `rope_fraction` of the sites carry a rope, its length a clipped lognormal; some ropes break
+  off early (`shortened_rope_share`). The rest hold a single forming drop.
+- **Cone:** top width a multiple of the neck (smaller on belly and bottom sites), concave flank
+  r = neck + (top − neck)(1 − d/H)², laid on the surface as §4.4.
+- **Rope:** continues at the cone's neck width, at most 15 % thinner at the end; irregular lumps from
+  smooth noise (swell and neck, ribbon, lopsided lump; never a sine, which repeats and reads as a helix),
+  a sway in one plane, lumps only below the collar. Some ends break into 1–3 joined beads near the
+  Plateau–Rayleigh spacing; some ropes split into two strands that part and rejoin. A rounded bulb (the
+  next drop, about 1.9× the thread) ends every rope.
+- **Column:** drops leave at gamma-distributed intervals and accelerate in free fall; small satellites sit
+  between the main drops; drops below a thrown rope are thinned with the fall (r ~ v^−1/2).
+- Shutter as v35: no smear drawn into the drops (`smear_s` 0) and Cycles' own blur at the camera's
+  exposure (`shutter_s` 1/500).
+
+| Parameter | Value |
+|---|---|
+| `rope_fraction` | 0.6 |
+| `rope_radius_m`, `rope_thread_share` | 1.7–3.4 mm by flow, 0.7 |
+| `rope_length_median_m`, `rope_length_log_sigma`, `rope_length_m` | 0.16, 0.75, clipped 0.025–0.55 |
+| `cone_top_width_ratio`, `cone_height_width_ratio`, `pendant_cone_height_width_ratio` | 2.5–4.5, 1.6–2.1, 0.8–1.2 |
+| `pendant_diameter_m`, `drop_rope_diameter_ratio` | 3.9–5.1 mm, 1.9 |
+| `column_period_s`, `spacing_gamma_shape`, `satellite_fraction` | 35–75 ms, 0.45, 0.8 |
 
 ### 4.6 Falling drops
-- Columns leave each stream end at irregular (gamma) intervals and accelerate, v = √(v0² + 2gd); satellites
-  sit between the main drops; a sparse scatter of rain falls between the columns.
-- **Terminal drop:** every rope has the drop that just pinched off its full length hanging 0.9 of a
-  diameter below it, also under a shortened rope.
+- **Columns:** the drops each thread shed after the start-up, carried on under quadratic air drag to the
+  shown moment (`drip_drops.dragged_fall`: dv/dt = g(1 − v²/vt²), vt by Gunn–Kinzer); their sizes and
+  shed times are the solver's. Drag matters: in free fall every drop keeps the spacing it left with, so a
+  column is an even necklace and columns of similar flow read as rows in step. With drag a 2 mm drop lags
+  a 3 mm one by ~4 cm after 0.3 s (about one gap) and satellites fall well behind, so the rhythm is even
+  near the edge and breaks up lower down. A column fans out slowly with fall (wind). A sparse scatter of
+  rain falls between the columns.
+- **Shown share:** a rope carrying several mL/s sheds a dense curtain of drops; `shed_drop_share`
+  (picture-only, like `render_scale`) shows a random share of them, for long ropes with sparse drops
+  between. The scatter follows the drops shown.
 - **Shape by the speed a drop has:** flattening scales with the Weber number, so with v². The Beard–Chuang
   axis ratio b/a = 1.075 − 0.075 D[mm] holds at terminal speed (≈ 9 m/s). A drop 0–3 m below an edge moves
-  at 2–7 m/s, so it is nearly round and wobbles after pinch-off; the wobble decays with τ = R²/5ν ≈ 1 s for a 4.4 mm drop.
+  at 2–7 m/s, so it is nearly round in the mean, but it leaves the thread far from round and swings
+  prolate–oblate (Becker, Hiller & Kowalewski 1991: nonlinear, prolate swings larger) with τ = R²/5ν
+  ≈ 0.3–0.5 s for 2.5–3.5 mm, ≈ 1 s for 4.4 mm: it still wobbles when it reaches the ground.
   Using the terminal ratio makes squat discs, and blurred discs read as boxes.
-- Every drop is a smooth closed body (an oblate drop with a softly flattened base, a prolate one narrowing
-  towards its pinch-off side). The largest, deepest drops show bag-breakup stages: disc, bowl, bag, burst.
-- Drop size: 1.9 × the thread width at the stream end, thinned by the fall (r ∝ v^−½). Velocity is a
-  per-vertex attribute (water-free-falling-film.md §4.9).
+- Every drop is a smooth closed body: a sphere deformed by its two lowest oscillation modes,
+  r = 1 + e2 P2 + e3 P3 (`drip_drops.mode_profile`). e2 sets the axis ratio, e3 the pear: a falling drop's
+  flatter base, a fresh drop's tail pointing up towards its pinch-off (`fresh_pear`). A solved piece that has
+  gathered into a drop is drawn the same way in a random phase of its post-pinch-off wobble. Never a perfect
+  sphere: it reads as a glass bead. Keep the pear small (e3 under about 0.1) and the axis ratio above 0.85:
+  a stronger pear reads as a bell or onion dome, and a flatter drop seen from below as a disc. The wobble
+  is drawn in its stretched half only (axis ratio up to 1.7), so drops read as upright ovals and teardrops
+  as in photographs. The rest of the stretch a photograph shows is the exposure, drawn into the drop (§4.9).
+  A drop breaks up in air only above the bag-breakup Weber number,
+  ρ_air v² D / γ > 12 (Pilch & Erdman 1987): then it is shown in a stage (disc, bowl, bag, burst). Drips of
+  4–5 mm falling a few metres stay far below it. Velocity is a per-vertex attribute
+  (water-free-falling-film.md §4.9).
 
 | Parameter | Value |
 |---|---|
-| `pendant_diameter_m` (single drops, physical) | 3.9–5.1 mm |
-| `drop_rope_diameter_ratio` | 1.9 |
-| `column_period_s` | 0.035–0.075 |
-| `breakup_share` | 2.5 % of drops |
-| Wobble amplitude | 0.35 of the axis ratio, just after pinch-off |
+| `shed_drop_share` | 1 (picture-only; sparse drops under long ropes: about 0.25) |
+| `scatter_diameter_m` | 0.4–2.6 mm, log-uniform |
+| `scatter_fraction` | 0.7 of the shed drops |
+| Bag-breakup Weber number | 12 |
+| Wobble amplitude | 0.6 of the axis ratio, just after pinch-off |
 
 ### 4.7 Water on surfaces, one material
 Rules for every water mesh that touches a surface (drips, trickles, wet layer, beads):
@@ -232,18 +395,63 @@ Rules for every water mesh that touches a surface (drips, trickles, wet layer, b
   at once (lengths along the fall stay physical). Size it from the shot's mm per pixel on the edge
   (RULES MAT_02): a factor of about 2.7 at 3.3 mm per pixel reads like a close photograph.
 
-### 4.9 Shutter and bounces
-- **1/500 s:** drops read as short ovals and teardrops with a highlight. At 1/250 s a drop at 5.5 m/s moves
-  22 mm while the shutter is open and its bright rim smears into two lines with flat ends (boxes); at
-  1/1000 s drops freeze into still beads. `edge_drips` sets the scene's shutter from `params.shutter_s`.
+### 4.9 Shutter, bounces and highlights
+- **The exposure is drawn into the drop:** at 1/1000 s a 3 mm drop at 4 m/s moves 4 mm, more than its own
+  size, so a photograph shows it about 2:1 tall, as a crisp capsule with a bright rim. Cycles cannot make
+  that: its box-shutter blur of a refractive drop over a bright sky averages the body away, only the middle
+  stays opaque and the drop reads as a bar with flat ends (1/750 s already; a box at 1/250 s). So each drop
+  and rain drop is split at its centre and pulled apart along its velocity by the distance it falls in
+  `smear_s` (`motion_blur.exposure_smear`), picture-only like `render_scale`, and Cycles' own blur is kept
+  short (`shutter_s` 1/2500 s) for a soft edge. Rain then reads as short capsules, not dots or bars.
+  Test on a border crop of the saved .blend before a full build (reshape the drop islands in place).
 - **Bounce limits:** light scattered by a light surface under water is totally reflected at the free
   surface and escapes only after several bounces; Cycles' 4 diffuse / 4 glossy turn wet white grey.
   `edge_water.set_water_bounces` (called by the builder) sets them.
+- **Highlights:** under an even overcast sky every drop mirrors the same dull grey; drops and threads read
+  grey on grey (brightest drop pixels ~65 % white) where a photograph shows white glints. Water roughness
+  0 and a contrast look alone change almost nothing. `water_highlights.water_highlights(scene,
+  water_objects, subject_distance_m)`, given edge_drips' streams and drops only (lit rain over a bright sky
+  reads as snow, lit surface trickles as bright wires), adds two 8 m disc lights that light only them
+  (Cycles light linking) and stay hidden from the camera: one above and behind the camera (a glint on the
+  front of each drop, a core line down each thread: most of the effect) and one beyond the drops (a rim),
+  plus AgX High Contrast. Building, ground and sky stay as they were. It is a photographer's light, not the
+  sky's: use it for the sparkle of a rain photograph (mir's), and leave it off for a soft overcast look.
 
 | Parameter | Value |
 |---|---|
-| `shutter_s` | 1/500 |
+| Highlight lights | 8 m discs, 80 kW each (radiance sets the glint: keep power with size); front 3 m behind and 4 m above the camera, back 8 m beyond the drops and 3 m up |
+| `smear_s` | 1/1000 (drops and rain) |
+| `shutter_s` | 1/2500 |
 | Bounces | max 32, diffuse 12, glossy 16, transmission 24 |
+
+### 4.10 Water in the air
+A faint field of water between the camera and the edge, for a shot in rain
+(`airborne_drops.airborne_drops(scene, shelters, columns, ground_height_m, material, params)`, after the
+drips; `columns` are each drip column's top and bottom point).
+- **Rain:** 0.3–2 mm drops from the Marshall–Palmer spectrum of the rain rate, each at its terminal speed
+  with the breeze, drawn smeared over `smear_s` (§4.9). 80 mm/h holds about 2,800 such drops per m³.
+  At 0.3–2 mm they are far smaller than a column's drops and vanish over a bright sky; `rain_size_scale`
+  (picture-only, about 1.8) brings the larger ones up to the columns' small drops, so the field blends
+  into the columns as in a photograph.
+- **Floating droplets:** spray and drizzle of 0.05–0.3 mm that settle at their Stokes speed (cm/s), so they
+  move with the air, breeze plus gusts in every direction. Mostly below a pixel: a sparkle, not a shape.
+- **Only open air:** none under a shelter (a ray up meets it), none within `column_clearance_m` of a drip
+  column, none in front of a column within `screen_clearance_px` of it in the picture. The field must not
+  cross the threads.
+- **Very subtle:** over a dark underside the full rain reads as a shower. Show a share of its drops
+  (`rain_share`) when the brief wants the field barely there; keep the size spectrum.
+- Between `near_m` and `far_m` from the camera: nearer drops are large blurred blobs, farther ones are
+  below a pixel.
+
+| Parameter | Value |
+|---|---|
+| `rain_mm_h`, `rain_diameter_mm` | 80, 0.3–2 |
+| `rain_share` | 1 (very subtle: about 0.35) |
+| `rain_size_scale` | 1 (blending into the columns: about 1.8) |
+| `floating_per_m3`, `floating_diameter_mm` | 2000, 0.05–0.3 log-uniform |
+| `breeze_m_s`, `gust_m_s` | (0.5, 0), 0.6 |
+| `near_m`, `far_m` | 1.5, 6 |
+| `column_clearance_m`, `screen_clearance_px` | 0.05, 14 |
 
 ### Generic layers
 | Layer | Reference | Note for this material |
@@ -259,20 +467,24 @@ Rules for every water mesh that touches a surface (drips, trickles, wet layer, b
 | All drips on one line along the tip | detachment shares ignored | smooth shares, `wrap` (§4.1) |
 | Drips on a smooth nose's inner edge | lowest point taken for the drip line | outward normal-angle contours (§4.1) |
 | Drips spread over a kinked edge | kink not found | check the arris angle and the mesh choice (§4.1) |
-| Stream bends sideways (S-bend) | cone travels to a stream not below it | vertical axis through the drip point (§4.4) |
+| Thread bends sideways (S-bend) | cone travels to a thread not below it | plumb axis (§4.4) |
 | Thin flags at the top of each cone, long faces across the surface | drip points off the mesh (a drawn tip line) | snap drips onto the surface (§4.4) |
 | Air under a cone's collar or contact points on top of a thin sheet | horizontal rings miss the underside or snap to the upper face | wetted back walked over the surface, no walk onto upward faces (§4.4) |
 | Bright polygon loop or dark notch at a cone top on an arris | straight faces between contact points on two faces cut the corner | contact line and back from walks over the surface, a walk along the arris on it (§4.4) |
 | Cones shrink to a bare thread at a sheet end | the cone top was shrunk until it cleared the roof | keep the full top width; build the back from the roof (§4.4) |
-| Cone tops too big, cone on a thin thread | neck at the rope radius, thread pinched below it | neck = thread (`rope_thread_share`), smaller top ratio (§4.4) |
-| Disc on a stem at the cone top | free-fall thinning law in the cone | concave quasi-static flank (§4.4) |
-| Streams read as icicles | long taper, pointed ends, long unbroken ropes | no taper, bulb end, shortened ropes, chains, split strands (§4.5) |
-| Repeating rhythm down a stream | sine waves | random-noise waves (§4.5) |
-| Drop chain reads as a twisted cord | a long chain of joined beads (not seen in nature), evenly spaced by a sine | 1–3 round beads at the rope end, random gaps, a size per bead (§4.5) |
-| Swirls, corkscrews | phase turning with depth, circular sway | fixed wave orientation, planar sway (§4.5) |
-| Falling drops read as boxes | 1/250 s blur, terminal-speed discs | 1/500 s (§4.9), speed-based shape (§4.6) |
+| Thread cuts into the roof below the drip point | axis through the surface point | axis moved out until the thread clears (§4.4) |
+| Streams read as icicles, drop chains as cords, rhythm down a stream | drawn streams: tapers, sines, beads by rule | solved threads (§4.5) |
+| Flat discs or short cylinders among the drops | a free end drawn from a thin solver cap, or a two-element drop collapsed | ends rounded to a hemisphere, two-element drops held round (§4.5) |
+| Drops read as glass beads | perfect spheres | mode shapes, fresh drops in a wobble phase (§4.6) |
+| Columns ruled straight down | no wind | wind per column (§4.5) |
+| Falling drops read as boxes or flat-ended bars | Cycles blur longer than the drop (1/250–1/750 s), terminal-speed discs | exposure drawn as a smear, short Cycles shutter (§4.9), speed-based shape (§4.6) |
+| Drops all round, unlike photographs | no exposure stretch, small wobble | `smear_s` 1/1000, wobble 0.6 (§4.6, §4.9) |
+| Drops read as bells or onion domes | pear e3 above about 0.1, flattened drops with a pear | small tail-up pear, axis ratio ≥ 0.85 (§4.6) |
+| Small drops far below their thread, gaps that grow too fast | remeshing hands pieces momentum | momentum kept per piece (§4.5) |
+| Every stream alike | one flow, steady contact | site flows, slow surges (§4.5) |
+| Rain crosses the threads or reads as a shower | field not kept clear, full rain share | column and picture clearance, `rain_share` (§4.10) |
 | Black trickles or film | absorbing volume, water inside the surface | no volume, lift (§4.7) |
-| Trickles read as dark heavy lines | full water at the crown | top at most 63 % water (§4.3) |
+| Trickles faint and flat, no glints | wound outward; wide with a fixed thickness; start collapsed off a narrow top | inward winding, rivulet width, contact-angle height, start on the surface (§4.3) |
 | Dark or grey patches under water | water-to-air underside, low bounce limits | clear underside (§4.7), bounces (§4.9) |
 | Water pushed into the roof top | normals turned to the camera | outward normals from the solid (§4.7) |
 | Surface under drops near black | shadow rays stopped by refraction | shadow-transparent water (§4.7) |

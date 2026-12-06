@@ -15,15 +15,15 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'blender'))
-from materials.water import (drip_cones, drip_detachment, drip_line, drip_sites, edge_drips, mesh_builders,
-                             motion_blur, surface_contact, surface_walk)
+from materials.water import (drip_cones, drip_detachment, drip_line, drip_sites, drip_threads, edge_drips,
+                             mesh_builders, motion_blur, slender_jet, surface_contact, surface_walk)
 from materials.water.drip_params import EdgeDripParams
 
 TOP_M, BOTTOM_M, DEPTH_M = 3.42, 3.18, 0.25     # the test band: top, underside height and depth
 NOSE_RADIUS_M = 0.12
 OUTWARD_XY = (1, -1)
 TIP_LINE_OFFSET_M = 0.04     # the smooth case gets a tip line this far off the mesh
-SPLIT_START_M = 0.005        # a tube starting this far off the surface is a split rope's second strand
+GROUND_M = TOP_M - 0.9      # a short fall keeps the solve quick; the drop columns still leave the solved depth
 MAX_RING_STEP_M = 0.015      # an edge between neighbouring rings longer than this is a stretched face
 ATTACHMENT_TOLERANCE_M = 0.0005
 SHEET_THICKNESS_M = 0.003
@@ -122,14 +122,14 @@ def crossing_facets(points, triangles, projector):
     return len({face for face, _ in water.overlap(projector.tree)})
 
 
-def check_attachment(kind, projector, sites, params, results):
+def check_attachment(kind, projector, sites, solutions, params, results):
     """Measure the wetted back, the collar against the actual solid, crossings and the cone's own size."""
     walker = surface_walk.SurfaceWalker(projector)
-    rng = np.random.default_rng(params.seed)
     cap_distances_m, collar_gaps_m, spans = [], [], []
     top_face_vertices = crossings = 0
-    for site in sites:
-        raw, info = drip_cones.cone_rings(site, params, rng)
+    for site, solution in zip(sites, solutions):
+        axis_point = drip_threads.hanging_axis(site, solution, params, projector)
+        raw, info, _ = drip_threads.thread_rings(site, solution, params, axis_point)
         rings = drip_cones.hang_cone(raw, walker, info)
         cap = rings[:info['cap_rings'] + 1].reshape(-1, 3)
         normals, distances_m = surface_distances(walker, cap)
@@ -170,34 +170,38 @@ def check_attachment(kind, projector, sites, params, results):
         rule(results, f'{kind}: wetted back avoids sheet top', top_face_vertices == 0, vertices=int(top_face_vertices))
 
 
-def check_profile(kind, band, results):
+def check_profile(kind, band, results, streams='solved'):
+    """Build drips on a swept band of the given profile kind with the given stream model and check them."""
     started = time.perf_counter()
+    label = kind if streams == 'solved' else f'{kind} {streams}'
     detach = drip_detachment.detachment([band], OUTWARD_XY)
     if kind == 'smooth':      # a drawn tip line off the mesh, as a user's curve can be
         shift = np.r_[OUTWARD_XY, 0] / np.linalg.norm(OUTWARD_XY) * TIP_LINE_OFFSET_M
         detach = drip_detachment.detachment([band], OUTWARD_XY, tip_line=detach.tip + shift)
-    rule(results, f'{kind}: profile classified', detach.kind == kind, found=detach.kind)
+    rule(results, f'{label}: profile classified', detach.kind == kind, found=detach.kind)
     projector = surface_contact.SurfaceProjector.from_object(band)
-    params = EdgeDripParams(seed=3, render_scale=2.0, roof_backrun_m=.08)
-    objects, sites, stats = edge_drips.edge_drips(detach, 0.2, projector, params, name=f'{kind}-drips')
-    check_attachment(kind, projector, sites, params, results)
+    params = EdgeDripParams(seed=3, render_scale=2.0, roof_backrun_m=.08, streams=streams)
+    objects, sites, stats = edge_drips.edge_drips(detach, GROUND_M, projector, params, name=f'{kind}-{streams}-drips')
+    if streams == 'solved':
+        check_attachment(kind, projector, sites, objects['threads'], params, results)
     tip_m = drip_line.arc_lengths(detach.tip)
     distances = np.array([site.distance_m for site in sites])
-    rule(results, f'{kind}: drip spacing', np.diff(distances).min() >= params.min_spacing_m - 1e-9,
+    rule(results, f'{label}: drip spacing', np.diff(distances).min() >= params.min_spacing_m - 1e-9,
          minimum_mm=float(np.diff(distances).min() * 1000), sites=len(sites), edge_m=float(tip_m[-1]))
     points = np.array([site.point for site in sites])
     if kind == 'kink':
         start, segment = detach.tip[:-1], np.diff(detach.tip, axis=0)
         share = np.clip(np.sum((points[:, None] - start) * segment, axis=2) / np.sum(segment * segment, axis=1), 0, 1)
         to_arris = np.linalg.norm(points[:, None] - (start + share[..., None] * segment), axis=2).min(axis=1)
-        rule(results, 'kink: every drip starts on the arris', to_arris.max() < .001, max_mm=float(to_arris.max() * 1000))
+        rule(results, f'{label}: every drip starts on the arris', to_arris.max() < .001, max_mm=float(to_arris.max() * 1000))
     else:
         counts = stats['regions']
         shares = np.array([counts[region] for region in drip_detachment.REGIONS]) / len(sites)
-        rule(results, 'smooth: region shares', np.all(abs(shares - np.array(detach.shares)) <= 1.5 / len(sites)),
+        rule(results, f'{label}: region shares', np.all(abs(shares - np.array(detach.shares)) <= 1.5 / len(sites)),
              shares=shares.round(3).tolist(), target=list(detach.shares))
-    # Every water body is wound consistently and outward: an inside-out body refracts the wrong way.
-    for key in ('streams', 'trickles', 'drops'):
+    # Every water body is wound consistently and outward, an inside-out body refracts the wrong way; trickles
+    # alone are wound inward on purpose, for their glints (surface_trickles module notes).
+    for key, facing in (('streams', 'outward'), ('trickles', 'inward'), ('drops', 'outward')):
         mesh = objects[key].data
         verts = np.empty(len(mesh.vertices) * 3)
         mesh.vertices.foreach_get('co', verts)
@@ -210,15 +214,17 @@ def check_profile(kind, band, results):
         following[starts + sizes - 1] = starts
         directed = loops * len(mesh.vertices) + loops[following]
         repeated = len(directed) - len(np.unique(directed))
+        if facing == 'inward':
+            loops = loops[np.repeat(starts + starts + sizes - 1, sizes) - np.arange(len(loops))]
         flipped = int(np.sum(mesh_builders._outward_loops(verts.reshape(-1, 3), loops, sizes) != loops))
-        rule(results, f'{kind}: {key} wound outward', repeated == 0 and flipped == 0,
+        rule(results, f'{label}: {key} wound {facing}', repeated == 0 and flipped == 0,
              repeated_directed_edges=repeated, corners_to_flip=flipped)
     stream_mesh = objects['streams'].data
     stream_points = np.array([vertex.co[:] for vertex in stream_mesh.vertices])
     stream_triangles = np.array([[polygon.vertices[0], polygon.vertices[j], polygon.vertices[j + 1]]
                                  for polygon in stream_mesh.polygons for j in range(1, len(polygon.vertices) - 1)])
     facets = crossing_facets(stream_points, stream_triangles, projector)
-    rule(results, f'{kind}: no stream facet crosses the roof', facets == 0, facets=facets)
+    rule(results, f'{label}: no stream facet crosses the roof', facets == 0, facets=facets)
     # Water never inside the surface; trickles are clear underneath (cones keep a full-water back).
     for key in ('streams', 'trickles'):
         mesh = objects[key].data
@@ -228,7 +234,7 @@ def check_profile(kind, band, results):
         near = distances_m < .01
         # At a convex arris a clear point can lie in the plane of one face (signed 0): test for points
         # inside (negative) and for clearance from the surface separately.
-        rule(results, f'{kind}: {key} outside the surface',
+        rule(results, f'{label}: {key} outside the surface',
              signed[near].min() > -1e-5 and distances_m[near].min() >= surface_contact.LIFT_M * .5,
              most_inside_mm=float(signed[near].min() * 1000), closest_mm=float(distances_m[near].min() * 1000))
         if key == 'streams':
@@ -237,11 +243,11 @@ def check_profile(kind, band, results):
         mesh.attributes[surface_contact.CLEARNESS_ATTRIBUTE].data.foreach_get('value', clearness)
         underside = near & (distances_m <= surface_contact.LIFT_M + surface_contact.UNDERSIDE_TOLERANCE_M * .5)
         cloudy = underside & (clearness < .999)
-        rule(results, f'{kind}: {key} clear underneath', cloudy.sum() <= .002 * max(underside.sum(), 1),
+        rule(results, f'{label}: {key} clear underneath', cloudy.sum() <= .002 * max(underside.sum(), 1),
              underside_vertices=int(underside.sum()), not_clear=int(cloudy.sum()),
              not_clear_distance_mm=np.percentile(distances_m[cloudy] * 1000, [0, 50, 100]).round(3).tolist()
              if cloudy.any() else [])
-    # Streams hang plumb and end in a bulb; their sway stays in one plane (no corkscrew); no face stretches
+    # Threads and pieces hang plumb (only gravity moves them once they leave the surface); no face stretches
     # between rings (a drip hung off the surface reaches back to it).
     rings = np.array([vertex.co[:] for vertex in objects['streams'].data.vertices]).reshape(-1, drip_cones.SIDES, 3)
     centres = rings.mean(axis=1)
@@ -254,50 +260,33 @@ def check_profile(kind, band, results):
     worst = along[np.argmax(lengths_m)]
     first_rings = [0] + [ring + 1 for ring in range(len(rings) - 1) if (ring * sides, (ring + 1) * sides) not in edges]
     ring_in_stream = worst[0] // sides - max(first for first in first_rings if first <= worst[0] // sides)
-    rule(results, f'{kind}: no stretched stream faces', lengths_m.max() < MAX_RING_STEP_M,
+    rule(results, f'{label}: no stretched stream faces', lengths_m.max() < MAX_RING_STEP_M,
          longest_mm=float(lengths_m.max() * 1000), ring_in_stream=int(ring_in_stream),
          ends=flat[worst].round(4).tolist())
-    breaks = first_rings[1:]
-    # A split rope's second strand starts at the neck, off the surface; it and its sibling part sideways,
-    # which is not a corkscrew, so the pair stays out of the planarity test.
-    _, _, start_distances_m = projector.nearest(centres[first_rings])
-    second_strands = np.flatnonzero(start_distances_m > SPLIT_START_M)
-    split_tubes = set(second_strands) | set(second_strands - 1)
     walker = surface_walk.SurfaceWalker(projector)
-    planar, bulbs, leans = [], [], []
-    for tube, (first, stream_centres, stream_radii) in enumerate(zip(
-            first_rings, np.split(centres, breaks), np.split(radii, breaks))):
+    leans = []
+    for first, stream_centres, stream_radii in zip(first_rings, np.split(centres, first_rings[1:]),
+                                                   np.split(radii, first_rings[1:])):
         # A cone's first rings are its wetted back, lying on the surface: not part of the hanging water.
         hanging = 0
         while hanging < len(stream_centres) - 1 and surface_distances(
                 walker, rings[first + hanging])[1].max() <= 3 * surface_contact.LIFT_M:
             hanging += 1
         stream_centres, stream_radii = stream_centres[hanging:], stream_radii[hanging:]
-        if len(stream_centres) < 30:
-            continue
-        if tube not in split_tubes:
-            lower = stream_centres[len(stream_centres) // 3:, :2]
-            offsets = lower - lower.mean(axis=0)
-            singular = np.linalg.svd(offsets, compute_uv=False)
-            planar.append(singular[1] / max(singular[0], 1e-12))
-        if len(stream_radii) > 150:                  # long ropes: thread from the middle, bulb at the end
-            thread = np.median(stream_radii[len(stream_radii) // 2:int(len(stream_radii) * .7)])
-            bulbs.append(stream_radii[-30:].max() / max(thread, 1e-12))
-        leans.append(np.linalg.norm(stream_centres[-1, :2] - stream_centres[len(stream_centres) // 2, :2])
-                     / max(stream_radii.max(), 1e-12))
-    rule(results, f'{kind}: sway in one plane', np.percentile(planar, 90) < .35, p90=float(np.percentile(planar, 90)),
-         streams_measured=len(planar), tubes=len(first_rings), split_tubes=len(split_tubes))
-    rule(results, f'{kind}: streams end in a bulb', np.percentile(bulbs, 10) > 1.2, p10=float(np.percentile(bulbs, 10)))
-    rule(results, f'{kind}: streams hang plumb', np.percentile(leans, 90) < 2.0, p90=float(np.percentile(leans, 90)))
+        if len(stream_centres) >= 30:
+            leans.append(np.linalg.norm(stream_centres[-1, :2] - stream_centres[len(stream_centres) // 2, :2])
+                         / max(stream_radii.max(), 1e-12))
+    rule(results, f'{label}: streams hang plumb', np.percentile(leans, 90) < 2.0, p90=float(np.percentile(leans, 90)),
+         tubes=len(first_rings))
     # Falling drops: velocity matches free fall from their origin.
     velocity = np.zeros(len(objects['drops'].data.vertices) * 3)
     objects['drops'].data.attributes['velocity'].data.foreach_get('vector', velocity)
     lowest = np.argmin(np.array([vertex.co[2] for vertex in objects['drops'].data.vertices]))
     speed = np.linalg.norm(velocity.reshape(-1, 3)[lowest])
-    expected = motion_blur.fall_speed(0.0, TOP_M, 0.2)
-    rule(results, f'{kind}: drop fall speed', 0.4 * expected < speed < 1.05 * expected,
+    expected = motion_blur.fall_speed(0.0, TOP_M, GROUND_M)
+    rule(results, f'{label}: drop fall speed', 0.4 * expected < speed < 1.05 * expected,
          measured_m_s=float(speed), free_fall_from_top_m_s=float(expected))
-    results[f'{kind}: stats'] = dict(stats, build_s=time.perf_counter() - started)
+    results[f'{label}: stats'] = dict(stats, build_s=time.perf_counter() - started)
 
 
 def main():
@@ -308,11 +297,12 @@ def main():
     try:
         check_profile('kink', swept_band('kinked-band', kinked_profile()), results)
         check_profile('smooth', swept_band('smooth-band', smooth_profile()), results)
+        check_profile('smooth', swept_band('smooth-band-drawn', smooth_profile()), results, streams='drawn')
         sheet, arris = corrugated_sheet()
         projector = surface_contact.SurfaceProjector.from_object(sheet)
-        sites = [drip_sites.Site(0., point, point, 'tip', 1., True, .004, .2)
-                 for point in arris[[40, 48, 56]]]
-        check_attachment('thin-corrugated', projector, sites, EdgeDripParams(seed=3, chain_rope_share=.9), results)
+        sites = [drip_sites.Site(0., point, point, 'tip', 1., 6e-6, .004) for point in arris[[40, 48, 56]]]
+        thread = slender_jet.solve(slender_jet.JetConditions(.004, 6e-6, seed=3), .35)
+        check_attachment('thin-corrugated', projector, sites, [thread] * len(sites), EdgeDripParams(seed=3), results)
     finally:
         (output / 'edge-drips-check.json').write_text(json.dumps(results, indent=2, default=float))
     print(json.dumps({name: value['passed'] for name, value in results.items() if 'passed' in value}), flush=True)
