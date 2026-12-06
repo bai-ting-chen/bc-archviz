@@ -102,7 +102,8 @@ wet_water_layer.add_wet_water_layer(chart, mask, objects['material'], collection
   the model: cut a section and follow the roof's fall (261116: the membrane falls away from the edge, so
   only the 0.24 m band top drains outward). For more water at the edge, raise `rain_mm_h` (it feeds only
   this drainage; `AirborneParams.rain_mm_h`, the rain in the air, stays as it is); never lengthen the run past
-  the real drainage or draw ropes in. 261116 v45: 640 mm/h on the 0.24 m run gives 2.7 mL/s median and ropes
+  the real drainage or draw ropes in for that first, physical round; later rounds thin or hide streams in the
+  picture (validation.md › One round). 261116 v45: 640 mm/h on the 0.24 m run gives 2.7 mL/s median and ropes
   5–15 cm, with 9× the shed drops (131 600 drops, 7.2 of 8 GB on the GPU, render 45 min). The unevenness is
   the other look control. Sites crowded on a wet stretch each carry less. Water runs at most
   `gather_reach_m` along the edge to a site: a longer stretch grows small drips of its own (not drawn).

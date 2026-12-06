@@ -31,6 +31,15 @@ with what passes it. Every round is judged against these lines, so a line too va
    difference (`image_statistics.py diff`). A change smaller than a few times that is noise.
 
 ### 2. One round
+**Solved looks (water, wear, any simulated effect): physics first, then the picture.** The first round
+of a look is the physically accurate solve, with real inputs (rain, drainage, material) and no picture
+controls, so every later round starts from a result the physics can defend. From the second round on,
+change only what the picture shows, built on that solve and without solving again: leave out or thin
+streams, widen threads, show a share of the drops. A picture change is cheap and keeps the solve as
+the reference, while chasing the look through physical inputs (more sites, other shares, more rain)
+moves everything at once and seldom moves the picture (261116 v47–v49: three solves for little
+change; v50, one picture change, halved the tip streams). Mark each such round picture-only in the
+study notes.
 1. **Pick one failing line and make one change for it.** Region lines first (light, then
    material tone), then character, then the rest; within a group, the worst first. Light fixes
    follow `references/scene/reference-match.md` step 3.
