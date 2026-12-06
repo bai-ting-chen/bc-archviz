@@ -37,10 +37,9 @@ def snap_sites(sites, projector):
     in the air reaches back to the surface as a flag. Every drip leaves from the surface itself."""
     if not sites:
         return
-    on_surface, _, distances_m = projector.nearest(np.array([site.point for site in sites]))
-    for site, point, distance_m in zip(sites, on_surface, distances_m):
-        if distance_m > 1e-10:  # preserve an already-snapped point through repeat BVH projections
-            site.point = point
+    on_surface, _, _ = projector.nearest(np.array([site.point for site in sites]))
+    for site, point in zip(sites, on_surface):
+        site.point = point
 
 
 def cone_head(walker, *, profile_cache=None):
@@ -135,7 +134,8 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
     params = params or EdgeDripParams()
     material = edge_water.edge_water()
     sites = sites if sites is not None else drip_sites.drip_sites(detach, params)
-    snap_sites(sites, projector)
+    if solutions is None:    # supplied solutions were solved on snapped sites; snapping again can shift a site
+        snap_sites(sites, projector)
     walker = surface_walk.SurfaceWalker(projector) if sites and (params.streams == 'drawn' or head is None) else None
     own_head = head is not None
     stats = dict(detachment=detach.kind, shares=list(detach.shares), sites=len(sites),

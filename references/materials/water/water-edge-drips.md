@@ -257,7 +257,9 @@ and release time of each detached drop.
   solution of the in-view site with the closest flow. With no camera or no in-view sites, solve them all.
   For several edges, snap each edge's sites (`edge_drips.snap_sites`), get each mask with
   `edge_drips.sites_in_view`, and pass the sets to `drip_threads.solve_thread_sets` for one worker pool.
-  Supply each returned `ThreadSolve` to `edge_drips(..., solutions=...)` on its edge.
+  Supply each returned `ThreadSolve` to `edge_drips(..., solutions=...)` on its edge, with the same snapped
+  sites: `edge_drips` does not snap supplied sites again, since a second snap can move a site to a
+  neighbouring face.
 - **Reuse:** `drip_threads.solve_signature(sites, ground_height_m, params, in_view)` takes the ordered
   snapped sites, solver jobs, effective solve mask and solver revision. It excludes picture controls.
   Persist the entire `ThreadSolve` including its signature. `edge_drips` verifies the signature against
