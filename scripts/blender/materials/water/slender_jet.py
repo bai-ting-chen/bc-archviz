@@ -51,7 +51,7 @@ DISTURBANCE_MODES = 24
 CAP_SAMPLES = 8                  # profile points over a cap
 CAP_HEIGHT_IN_RADII = 0.5        # a cap is at most this high on its base; more water is a free element above it
 LONGEST_CAP_GROWTH_M = 0.005     # and that element at most this long: on a neck about to pinch the base radius is
-                                 # near zero and the water grew into a needle metres long (261116 v45; normal < 4.2 mm)
+                                 # near zero and the water would grow into a long needle
 
 
 @dataclass
@@ -665,31 +665,41 @@ def solve(conditions, duration_s, solved_depth_m=0.6):
 
 def solve_many(jobs, workers=0):
     """Solve threads in parallel worker processes; jobs are (JetConditions, duration_s, solved_depth_m).
-    Returns the JetSolutions in job order. workers 0: all cores but one.
+    Returns the JetSolutions in job order. workers 0: all cores but one. Negative counts are invalid.
     Each job is its own process, started as soon as a core is free (longest simulated time first): a
     thread's cost depends on its flow and contact as much as on its duration, so jobs dealt out in advance
     leave cores idle behind the slowest share."""
+    if workers < 0:
+        raise ValueError('solve_workers must be zero or positive')
     workers = workers or max(1, (os.cpu_count() or 2) - 1)
     waiting = sorted(range(len(jobs)), key=lambda index: jobs[index][1])      # popped from the end: longest first
     scripts = Path(__file__).resolve().parents[2]
     results = [None] * len(jobs)
     with tempfile.TemporaryDirectory(prefix='slender-jet-') as folder:
         running = {}
-        while waiting or running:
-            while waiting and len(running) < workers:
-                index = waiting.pop()
-                inbox, outbox = Path(folder) / f'job-{index}.pickle', Path(folder) / f'solved-{index}.pickle'
-                inbox.write_bytes(pickle.dumps([jobs[index]]))
-                command = [sys.executable, '-m', 'materials.water.slender_jet', str(inbox), str(outbox)]
-                running[index] = (outbox, subprocess.Popen(command, cwd=scripts))
-            for index, (outbox, process) in list(running.items()):
+        try:
+            while waiting or running:
+                while waiting and len(running) < workers:
+                    index = waiting.pop()
+                    inbox, outbox = Path(folder) / f'job-{index}.pickle', Path(folder) / f'solved-{index}.pickle'
+                    inbox.write_bytes(pickle.dumps([jobs[index]]))
+                    command = [sys.executable, '-m', 'materials.water.slender_jet', str(inbox), str(outbox)]
+                    running[index] = (outbox, subprocess.Popen(command, cwd=scripts))
+                for index, (outbox, process) in list(running.items()):
+                    if process.poll() is None:
+                        continue
+                    if process.returncode != 0:
+                        raise RuntimeError(f'slender_jet worker for job {index} failed (exit {process.returncode})')
+                    results[index] = pickle.loads(outbox.read_bytes())[0]
+                    del running[index]
+                if running:
+                    time.sleep(WORKER_POLL_S)
+        finally:
+            for _, process in running.values():
                 if process.poll() is None:
-                    continue
-                if process.returncode != 0:
-                    raise RuntimeError(f'slender_jet worker failed (exit {process.returncode})')
-                results[index] = pickle.loads(outbox.read_bytes())[0]
-                del running[index]
-            time.sleep(WORKER_POLL_S)
+                    process.terminate()
+            for _, process in running.values():
+                process.wait()
     return results
 
 

@@ -10,7 +10,8 @@ outside the camera's view reuse the solution of a solved site with the most simi
 most in reflections).
 """
 import warnings
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import numpy as np
 
@@ -53,6 +54,62 @@ def thread_jobs(sites, ground_height_m, params):
     return jobs
 
 
+class _SolveSite(NamedTuple):
+    distance_m: float
+    point: tuple
+    contact_radius_m: float
+    flow_m3_s: float
+
+
+class _SolveSignature(NamedTuple):
+    revision: int
+    sites: tuple
+    jobs: tuple
+    mask: tuple
+
+
+@dataclass(frozen=True)
+class ThreadSolve:
+    """Solved threads in site order with the signature of the inputs they were solved for. `indices`: each
+    solution's place in the full solve, when only some sites are shown (select)."""
+
+    signature: _SolveSignature
+    solutions: tuple
+    indices: tuple
+
+    def select(self, kept):
+        """The solutions at the kept positions, still tied to the full solve's signature."""
+        return ThreadSolve(self.signature, tuple(self.solutions[index] for index in kept),
+                           tuple(self.indices[index] for index in kept))
+
+
+def solve_signature(sites, ground_height_m, params, in_view=None):
+    """What a solve depends on: ordered snapped sites, solver jobs, the camera solve mask and the solver revision.
+    Picture-only controls stay out."""
+    ordered = tuple(_SolveSite(site.distance_m, tuple(site.point), site.contact_radius_m, site.flow_m3_s)
+                    for site in sites)
+    if in_view is not None and np.shape(in_view) != (len(sites),):
+        raise ValueError("The solve mask must have one entry per site")
+    mask = tuple(map(bool, in_view)) if np.any(in_view) else (True,) * len(sites)
+    jobs = tuple(thread_jobs(ordered, ground_height_m, params))
+    return _SolveSignature(slender_jet.SOLVER_REVISION, ordered, jobs, mask)
+
+
+def checked_threads(supplied, sites, ground_height_m, params, camera_mask):
+    """The supplied ThreadSolve when it was solved for these sites (a selection keeps the full solve's other sites
+    as donors), today's solver jobs, camera mask (camera_mask(sites, ground)) and solver revision; else raise."""
+    message = "Thread solutions do not match these sites, solver jobs, camera or solver revision. Solve again."
+    if (not isinstance(supplied, ThreadSolve) or len(sites) != len(supplied.indices)
+            or list(supplied.indices) != sorted(set(supplied.indices))):
+        raise ValueError(message)
+    original = list(supplied.signature.sites)
+    for index, site in zip(supplied.indices, sites):
+        original[index] = site
+    if supplied.signature != solve_signature(original, ground_height_m, params, camera_mask(original, ground_height_m)):
+        raise ValueError(message)
+    return supplied
+
+
 def solve_threads(sites, ground_height_m, params, in_view=None):
     """Solved threads for the sites, in site order; sites not in view reuse a solved one of similar flow."""
     return solve_thread_sets([(sites, ground_height_m, params, in_view)], params.solve_workers)[0]
@@ -64,19 +121,20 @@ def solve_thread_sets(sets, workers=0):
     Each thread keeps its own edge's job, so the solutions are the same."""
     plans, jobs = [], []
     for sites, ground_height_m, params, in_view in sets:
-        edge_jobs = thread_jobs(sites, ground_height_m, params)
-        solved = np.ones(len(sites), dtype=bool) if in_view is None or not np.any(in_view) else np.asarray(in_view)
+        signature = solve_signature(sites, ground_height_m, params, in_view)
+        edge_jobs, solved = signature.jobs, signature.mask
         indices = np.flatnonzero(solved)
-        plans.append((sites, solved, indices, len(jobs)))
+        plans.append((sites, signature, solved, indices, len(jobs)))
         jobs += [edge_jobs[index] for index in indices]
     found = slender_jet.solve_many(jobs, workers)
     results = []
-    for sites, solved, indices, first in plans:
+    for sites, signature, solved, indices, first in plans:
         solutions = dict(zip(indices, found[first:first + len(indices)]))
         flows = np.log([site.flow_m3_s for site in sites])
-        results.append([solutions[index] if solved[index]
+        ordered = tuple(solutions[index] if solved[index]
                         else solutions[indices[np.argmin(abs(flows[indices] - flows[index]))]]
-                        for index in range(len(sites))])
+                        for index in range(len(sites)))
+        results.append(ThreadSolve(signature, ordered, tuple(range(len(sites)))))
     return results
 
 
@@ -244,10 +302,12 @@ def shed_drops(axis_point, solution, ground_height_m, params, rng):
     columns read in step); drops past the ground are gone."""
     drift = rng.normal(0, params.column_drift_m_per_m, 2)
     drops = []
-    for piece in solution.shed:
+    piece_seeds = rng.integers(0, 2**63, len(solution.shed), dtype=np.int64)
+    for piece, piece_seed in zip(solution.shed, piece_seeds):
         if piece.time_s < params.warm_up_s:
             continue
-        if params.shed_drop_share < 1 and rng.random() >= params.shed_drop_share:
+        piece_rng = np.random.default_rng(piece_seed)
+        if piece_rng.random() >= params.shed_drop_share:
             continue
         true_diameter_m = 2 * float(slender_jet.sphere_radius_m(piece.volume_m3))
         elapsed_s = solution.time_s - piece.time_s
@@ -257,6 +317,6 @@ def shed_drops(axis_point, solution, ground_height_m, params, rng):
         if axis_point[2] - depth_m <= ground_height_m:
             continue
         diameter_m = true_diameter_m * params.render_scale
-        drops.append(drip_drops.drop_record(axis_point, depth_m, diameter_m, launch_speed_m_s, params, rng,
+        drops.append(drip_drops.drop_record(axis_point, depth_m, diameter_m, launch_speed_m_s, params, piece_rng,
                                            'solved', drift, drag_motion=(speed_m_s, elapsed_s)))
     return drops

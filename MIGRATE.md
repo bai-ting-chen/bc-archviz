@@ -1,81 +1,47 @@
-# MIGRATE: edge drips solved (slender-jet threads next to drawn ropes)
+# MIGRATE: signed edge-drip solves and explicit drainage inputs
 From: LAPTOP-25
 
 ## What changed
-- Edge-drip threads are solved by default (`materials.water.slender_jet`, `drip_threads`; water-edge-drips.md
-  §4.5). The drawn ropes stay as `EdgeDripParams(streams='drawn')` (`drawn_drips`, `drip_streams`, §4.5b), their
-  numbers in `EdgeDripParams.drawn` (`DrawnRopeParams`); `drip_streams.hanging_stream` takes a `Rope`.
-- `drip_sites.Site` is now `(distance_m, tip_point, point, region, flow, flow_m3_s, contact_radius_m)`.
-- `EdgeDripParams`: rope_*, chain_*, bulb_*, cone ratios, pendant_diameter_m, column_*_s, satellite,
-  drop_rope_diameter_ratio and drop_size_log_sigma moved to `EdgeDripParams.drawn`; breakup_share removed
-  (bag breakup by Weber number); flow_median_m3_s,
-  contact_radius_m, cone_height_in_contact_radii, jet_disturbance, warm_up_s, solved_depth_m,
-  solve_workers and scatter_diameter_m added.
-- `drip_cones.cone_rings(site_point, contact_radius_m, depths_m, radii_m, cone_height_m, axis_point=None)`;
-  `drip_drops.column` moved to `drawn_drips.column`.
-- `edge_drips.edge_drips` takes `sites=` and `head=` and also returns the solutions as `objects['threads']`.
-- `EdgeDripParams.jet_pulse` and `jet_pulse_hz` (slow flow surges per thread) are on by default; the solver
-  keeps each piece's momentum through remeshing, so drops no longer outrun free fall.
-- New: `airborne_drops.airborne_drops` for rain and floating droplets in front of the edge (§4.10).
-- New: per-column wind (`drip_wind`; `EdgeDripParams.wind_*`, off by default). Drops are mode shapes:
-  `drip_drops.ordinary_surface(axis_ratio, pear, sides, rings)`; `drip_threads.piece_rings` takes `rng`.
-- `EdgeDripParams.shutter_s` default is now 1/1000 (was 1/500, which smeared drops into flat-ended bars);
-  pass 1/500 to keep an older look. Drop pears are smaller and tail-up (`drip_drops.fresh_pear`).
-- Shed drops fall under air drag (`drip_drops.dragged_fall`), no longer in free fall: lower in a column
-  the drops spread unevenly and columns stop reading in step.
-- The exposure is drawn into every drop and rain drop (`EdgeDripParams.smear_s`, `AirborneParams.smear_s`,
-  1/1000); `shutter_s` default is now 1/2500. Pass `smear_s=0, shutter_s=1/1000` for the older look.
-  Wobble amplitude 0.6 (was 0.35). `AirborneParams.rain_size_scale` (default 1) enlarges rain.
-- `EdgeDripParams.thread_width_scale` (default 1) widens the continuous thread only; drops keep their size.
-- `EdgeDripParams.throw_m_s` (default off) bends each column into a slight parabola; `drip_wind.column_winds` now
-  takes the edge's outward direction.
-- Several edges in one scene: `drip_threads.solve_thread_sets` solves them in one worker pool (same water, less
-  idle time); `edge_drips.snap_sites` and `edge_drips(..., solutions=...)` take its results. Single-edge calls
-  are unchanged. `slender_jet.solve_many` now starts each job in its own process as a core frees.
-- Surface trickles: full water along the crown (was 63 %), wound inward (faces into the water) for the glints
-  of the falling drops, a rivulet's width (`EdgeDripParams.trickle_width_m`, 1.5-3 mm by flow) and a height
-  from the contact angle (`trickle_contact_angle_deg`, 28; `trickle_thickness_m` removed). Each trickle starts
-  where its path lies on the surface. `surface_trickles(sites, detach, ...)` is unchanged in its arguments.
-- New `water_highlights.water_highlights(scene, water_objects, subject_distance_m)`: highlight lights on the given
-  threads and drops only, and the high-contrast look, for rain-photograph sparkle; scenes without it render as
-  before.
-- Site flow from the rain: `EdgeDripParams.catchment_run_m` > 0 gives each site rain × its strip of edge
-  × the run (`drainage_flow`; `rain_mm_h`, `gather_reach_m`, `flow_unevenness_clip`), and smooth-nose
-  regions follow the flow (thinnest wrap). Default 0 keeps the flows drawn about the median.
-- Profiled sheets in the skill: `valley_drips.valley_edge_drips(sheets, ground_height_m, params,
-  downhill_xy)` with `sheet_valleys` and `valley_rivulet` (the valley's rivulet as the thread's head).
-- `EdgeDripParams.shed_drop_share` (default 1, picture-only) shows a share of the shed drops.
-- Solved threads and cones clear the roof: `drip_threads.hanging_axis` also clears the falling pieces and
-  keeps 0.5 mm off the solid; `drip_cones.clear_faces` (was `_clear_chords`) lifts any face of the wetted
-  back, flank or thread top that cuts a crease. Drawn-rope cones move by a fraction of a millimetre there.
-  It moves no vertex more than 2 mm (`MAX_FACE_RAISE_M`): deeper dips threw dark spikes sideways.
-- `EdgeDripParams.trickle_edge_fade_power` (default 1, picture-only): above 1 keeps full water nearer a
-  trickle's edges.
-- Slender jet: water grown out of a cap is at most 5 mm long (`slender_jet.LONGEST_CAP_GROWTH_M`). On a neck
-  about to pinch it grew metres long and the thread never finished; normal growth is under 4.2 mm, unchanged.
-
-- Solved-thread topology and falling-piece profiles are reused, and drop meshes allocate their final buffers
-  directly. A drops-off build can return an empty drop mesh.
-- A study that persists thread solutions should validate its ordered sites, solver jobs and camera solve mask,
-  and include `slender_jet.SOLVER_REVISION` in the cache key. Regenerate caches that lack these inputs.
-- Shed drops use their drag-solved speed for shape, breakup and blur. Above-terminal drops slow from their
-  release speed. Thread catches conserve momentum, and shed pieces keep their depths in order. The physics
-  correction increments the solve-cache revision.
-- An obstructed hanging-axis search tests clearance within 50 mm and warns if the best tested axis is still blocked.
-- New picture-only `EdgeDripParams.heavy_flow_m3_s` (keyword-only, default 0, off): sites wetter than it show drops
-  and thread width as if they carried that flow (`drip_threads.tamed_params`). Off leaves every build as before.
-- Solved columns default to `cull_shed_drops=True` and `shed_frame_margin=0.05`. Off-view sites keep their
-  threads. Set `cull_shed_drops=False` to keep shed drops for reflections and shadows.
+- `EdgeDripParams` takes keywords only. For example, replace `EdgeDripParams(17, 1.0, 0.5, 0.015)`
+  with `EdgeDripParams(seed=17, render_scale=1.0, wrap=0.5, tip_band_m=0.015)`. The `streams` default
+  is `'solved'`, and its other supported value is `'drawn'`. Any other value raises an error.
+- Pass `wrap=params.wrap` to `drip_detachment.detachment`. The parameter object supplies the default and
+  detachment requires the keyword.
+- Drawn-geometry settings (`rope_*`, `chain_*`, `bulb_*`, cone ratios, `pendant_diameter_m`,
+  `column_period_s`, `column_reach_fraction`, `column_max_gap_m`, `satellite_fraction`,
+  `drop_rope_diameter_ratio` and `drop_size_log_sigma`) live on `EdgeDripParams.drawn`
+  (`DrawnRopeParams`). `breakup_share` is removed. Drop breakup uses the Weber number.
+- `drip_sites.Site` takes `(distance_m, tip_point, point, region, flow, flow_m3_s, contact_radius_m)`.
+  Supply custom sites with `edge_drips(..., sites=...)`. A custom head goes in `head=`.
+- `drip_streams.hanging_stream` takes a `Rope`. `drip_drops.column` moved to `drawn_drips.column`.
+  Use `drip_drops.ordinary_surface(axis_ratio_value, pear, sides, rings)` for a mode-shaped drop
+  and `drip_wind.column_winds(sites, params, rng, outward)` for column winds.
+- `drip_cones.cone_rings(site_point, contact_radius_m, depths_m, radii_m, cone_height_m, axis_point=None)`
+  takes a profile and optional axis. `drip_cones.clear_faces` replaces `_clear_chords`.
+- Snap sites before solving. `drip_threads.solve_threads` and each result of `solve_thread_sets` return a
+  `ThreadSolve` (also `objects['threads']`); pass it whole to `edge_drips(..., solutions=...)`, which refuses it if
+  the sites, solver jobs, camera solve mask or solver revision changed. To show only some sites, pass them with
+  `solutions.select(kept)`. Plain solution lists and older caches are refused: solve again.
+- `drainage_flow.strip_widths_m` and `site_flows_m3_s` require `edge_bounds_m=(start_m, end_m)`
+  in place of `edge_length_m`; end strips reach the bounds, the gather reach applied to each side.
+  `valley_drips.valley_sites` takes the horizontal run and the across-coordinate bounds.
+- `trickle_thickness_m` is removed. Set `trickle_width_m` and `trickle_contact_angle_deg` to size the
+  section (§4.3).
+- Replace direct calls to `airborne_drops.stokes_speed_m_s` with `drip_drops.terminal_speed_m_s`
+  (diameter in mm). Floating and shed drops share the same terminal-speed model.
+- `EdgeDripParams.shutter_s` defaults to 1/2500 s. `EdgeDripParams.smear_s` and
+  `AirborneParams.smear_s` default to 1/1000 s.
+- `heavy_flow_m3_s` defaults to 0 m³/s (off). `cull_shed_drops` defaults to True and
+  `shed_frame_margin` to 0.05. Culling applies after drift and retains off-frame threads.
 
 ## Steps
-- In any study script of your own that builds `Site(...)` or passes the moved parameters, use the new
-  fields (rope parameters as `EdgeDripParams(streams='drawn', drawn=DrawnRopeParams(...))`); a study that
-  patched `drip_sites.drip_sites` to supply its sites passes `sites=` instead.
-- To rebuild a drawn-rope look as before: `streams='drawn', smear_s=0, shutter_s=1/500`.
-- Finished studies need no changes.
+- Update local callers to keyword parameters, explicit wrap and drainage bounds. Regenerate unsigned
+  solve caches before reusing them.
+- For a drawn-rope build using Cycles exposure blur alone, choose `streams='drawn'`, set `smear_s=0`
+  and set `shutter_s` to the intended exposure.
 
 ## Check after pull
-- `slender_jet_check.py` and `edge_drips_check.py` pass (water-edge-drips.md §3).
+- Run `slender_jet_check.py` with Blender's Python and `edge_drips_check.py` headless (water-edge-drips.md §3).
 
 # MIGRATE: forward-only, self-contained skill; study closure rebuilt
 From: LAPTOP-25

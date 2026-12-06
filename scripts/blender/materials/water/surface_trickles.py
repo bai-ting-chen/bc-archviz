@@ -3,25 +3,19 @@
 
 - Each trickle follows the fall line (drip_detachment.flow_path), laid onto the actual surface, with a
   slight meander, a width that necks and pools (0.3-2x) and an occasional dry gap.
-- Width: a rivulet's (trickle_width_m, more with more flow), not the drip's contact or rope, which are
-  2-3x wider. Height from the contact angle, h = w/2 tan(angle/2), so it grows with the width. A fixed
-  thickness on a wide trickle (261116 v39-v40, height/width 0.04) reads as a flat, faint film; v33's
-  trickles, 0.12, have body.
+- Width grows with flow (`trickle_width_m`), and height comes from the contact angle, h = w/2 tan(angle/2).
 - Cross-section is a lens, thinnest at the edges, so it meets the surface tangentially.
 - Water material: full water along the crown, fading to clear towards the edges (`trickle_edge_fade_power`
   above 1 keeps full water nearer the edges: a crisper trickle, picture-only); the underside lies on the
-  surface and is fully clear (surface_contact). A lens 0.5 mm high capped at THIN_WATER_SHARE water, like
-  the flat wet layer, does not read at all (261116 v35 against v33's visible trickles).
-- Faces wound inward, into the water, as 261116 v33's trickles were: Cycles then takes the band side as
-  water and the trickle as air, and total internal reflection gives the crown and edges the glints the
-  falling drops have. Wound outward (optically correct, clear underside) a trickle reads as a faint flat
-  line under this light at any contact angle up to 55 deg (v40 crop tests). A look choice, not optics.
+  surface and is fully clear (surface_contact).
+- Winding inward makes Cycles treat the roof side as water and the trickle as air. The reversed optical
+  interface gives the crown and edges highlights through total internal reflection.
 - Wet bridges: between neighbouring tip drips, a thin lens hangs along the edge from one cone shoulder to
   the next, sagging like a meniscus (the 2-D wall meniscus x/lc = acosh(2 lc/h) - sqrt(4 - h^2/lc^2)).
 """
 import numpy as np
 
-from materials.water import drip_detachment, drip_line, mesh_builders, seeded_noise, surface_contact
+from materials.water import drip_detachment, drip_line, drip_sites, mesh_builders, seeded_noise, surface_contact
 
 LENS_SIDES = 10
 GAP_SHARE = 0.38          # trickles longer than GAP_MIN_LENGTH_M with one dry interruption
@@ -32,9 +26,7 @@ BRIDGE_GAP_M = (0.024, 0.085)        # drips farther apart stay separate
 BRIDGE_RINGS = 32
 BRIDGE_LENS_M = (0.0004, 0.00015)    # half width and half height of a bridge's section
 SHOULDER_DEPTH_M = 0.0016            # bridges meet the cones this far below the contact
-ON_SURFACE_M = 0.002                 # a trickle starts where its path lies this close to the surface: points
-                                     # beyond a narrow top all snap to one spot on its back face, and those
-                                     # collapsed rings turned half of 261116's trickles inside out (v39-v40)
+ON_SURFACE_M = 0.002                 # start here to avoid collapsed rings where a path overhangs a narrow roof
 
 
 def trickle_width_m(site, params):
@@ -79,10 +71,11 @@ def wet_bridges(sites, projector, params, rng):
     positions_m = capillary_m * (np.arccosh(2 * capillary_m / heights_m) - np.sqrt(4 - (heights_m / capillary_m) ** 2))
     angles = np.arange(LENS_SIDES) * 2 * np.pi / LENS_SIDES
     bridges = []
+    bridge_seed = int(rng.integers(0, 2**63, dtype=np.int64))
     for first, second in zip(sites[:-1], sites[1:]):
         gap_m = second.distance_m - first.distance_m
         if not (first.region == second.region == 'tip' and BRIDGE_GAP_M[0] - 1e-9 <= gap_m < BRIDGE_GAP_M[1]
-                and rng.random() < BRIDGE_SHARE):
+                and drip_sites.site_rng(bridge_seed, first, 0).random() < BRIDGE_SHARE):
             continue
         start, end = (np.asarray(site.point) - [0, 0, SHOULDER_DEPTH_M] for site in (first, second))
         tangent = (end - start) / np.linalg.norm(end - start)
@@ -104,9 +97,10 @@ def wet_bridges(sites, projector, params, rng):
 
 def surface_trickles(sites, detach, projector, material, params, name='edge-drips-trickles', collection=None):
     """One mesh of closed trickle shells for all sites, with the wet bridges along the tip."""
-    rng = np.random.default_rng(params.seed + 31)
+    bridge_rng = np.random.default_rng(params.seed + 31)
     shells = []
     for site in sites:
+        rng = drip_sites.site_rng(params.seed, site, 31)
         rings, ring_clearness, lengths_m = trickle_rings(site, detach, projector, params, rng)
         gap = np.zeros(len(rings) - 1, dtype=bool)
         if lengths_m[-1] - params.roof_backrun_m > GAP_MIN_LENGTH_M and rng.random() < GAP_SHARE:
@@ -114,7 +108,7 @@ def surface_trickles(sites, detach, projector, material, params, name='edge-drip
             gap = abs(lengths_m[:-1] - centre_m) < rng.uniform(.004, .012)
         shells.append((rings, ring_clearness, gap))
     shells += [(rings, ring_clearness, np.zeros(len(rings) - 1, dtype=bool))
-               for rings, ring_clearness in wet_bridges(sites, projector, params, rng)]
+               for rings, ring_clearness in wet_bridges(sites, projector, params, bridge_rng)]
     vertices, faces, clearness, offset = [], [], [], 0
     for rings, ring_clearness, gap in shells:
         vertices.append(rings.reshape(-1, 3))

@@ -6,7 +6,7 @@
 - Shape by the speed a drop actually has: aerodynamic flattening scales with the Weber number, so with
   v^2. The Beard-Chuang axis ratio holds at terminal speed (~9 m/s); a drop 0-3 m below an edge moves at
   2-7 m/s and is nearly round, wobbling after pinch-off (viscous damping tau = R^2 / 5 nu, about 1 s for a 4.4 mm drop).
-- Every ordinary drop is a smooth closed body: a sphere deformed by its two lowest oscillation modes,
+- Ordinary drops below 1 mm are spheres. Larger ordinary drops are deformed by their two lowest modes,
   r = 1 + e2 P2(cos t) + e3 P3(cos t). e2 sets the axis ratio; e3 makes it a pear: a falling drop's flatter
   base, a fresh drop's tail towards its pinch-off side. A perfect sphere reads as a glass bead.
 - A drop breaks up in air only above the bag-breakup Weber number, rho_air v^2 D / gamma > 12 (Pilch &
@@ -29,13 +29,27 @@ PEAR_OF_WOBBLE = 0.25         # e3 of a fresh drop, per unit of axis-ratio wobbl
 FLATTEST_AXIS_RATIO = 0.85    # flatter drops seen from below read as discs and smear into bars
 BREAKUP_STAGES = ('disc', 'bowl', 'bag', 'burst')
 AIR_DENSITY_KG_M3 = 1.2
+AIR_VISCOSITY_PA_S = 1.81e-5
 SURFACE_TENSION_N_M = 0.072
 BAG_BREAKUP_WEBER = 12.0
 
 
 def terminal_speed_m_s(diameter_mm):
-    """Gunn-Kinzer fit for raindrop terminal speed (Atlas et al. 1973)."""
-    return 9.65 - 10.3 * np.exp(-0.6 * diameter_mm)
+    """Schiller–Naumann settling of small spherical drops, meeting the Atlas et al. rain fit."""
+    diameter_mm = np.asarray(diameter_mm)
+    rain_m_s = 9.65 - 10.3 * np.exp(-0.6 * diameter_mm)
+    if np.all(diameter_mm >= .6):
+        return rain_m_s
+    # The two fits cross between 0.5 and 0.6 mm. Below it solve the spherical drag balance
+    # v (1 + 0.15 Re^0.687) = v_Stokes with Newton's method.
+    diameter_m = np.minimum(diameter_mm, .6) / 1000
+    stokes_m_s = (998. - AIR_DENSITY_KG_M3) * GRAVITY_M_S2 * diameter_m ** 2 / (18 * AIR_VISCOSITY_PA_S)
+    speed_m_s = stokes_m_s
+    for _ in range(6):
+        reynolds = AIR_DENSITY_KG_M3 * diameter_m * speed_m_s / AIR_VISCOSITY_PA_S
+        correction = .15 * reynolds ** .687
+        speed_m_s = speed_m_s - (speed_m_s * (1 + correction) - stokes_m_s) / (1 + 1.687 * correction)
+    return np.maximum(rain_m_s, speed_m_s)
 
 
 def equilibrium_axis_ratio(diameter_mm):
@@ -56,11 +70,7 @@ def dragged_fall(speed_m_s, time_s, diameter_mm):
     Small drops lag big ones, so drops shed at an even rhythm spread out as they fall."""
     if time_s == 0:
         return 0.0, float(speed_m_s)
-    # Below the fit's usable range, continue at the small-droplet D squared scaling.
-    fit_floor_mm = .15
-    terminal_m_s = terminal_speed_m_s(max(diameter_mm, fit_floor_mm))
-    if diameter_mm < fit_floor_mm:
-        terminal_m_s *= (diameter_mm / fit_floor_mm) ** 2
+    terminal_m_s = terminal_speed_m_s(diameter_mm)
     # The exponential form gives the accelerating and decelerating branches with the same expression.
     scaled_time = GRAVITY_M_S2 * time_s / terminal_m_s
     start_ratio = speed_m_s / terminal_m_s
@@ -114,14 +124,20 @@ def scatter(tip, outward, ground_height_m, count, params):
     """Sparse rain and splash-off between the columns, in front of and below the edge."""
     if not count:
         return []
-    rng = np.random.default_rng(params.seed + 3)
-    distances_m = rng.uniform(0, drip_line.arc_lengths(tip)[-1], count)
+    placement, shape = np.random.SeedSequence([params.seed, 3]).spawn(2)
+    placement_rng = np.random.default_rng(placement)
+    shape_rng = np.random.default_rng(shape)
+    distances_m = placement_rng.uniform(0, drip_line.arc_lengths(tip)[-1], count)
     drops = []
     for point in drip_line.sample_polyline(tip, distances_m):
-        point[:2] += outward * rng.uniform(.04, .4)
-        depth_m = rng.uniform(.15, (point[2] - ground_height_m) * .95)
-        diameter_m = np.exp(rng.uniform(*np.log(params.scatter_diameter_m))) * params.render_scale
-        drops.append(drop_record(point, depth_m, diameter_m, 0.0, params, rng, 'scatter', np.zeros(2)))
+        minimum_depth_m = .15
+        maximum_depth_m = (point[2] - ground_height_m) * .95
+        if maximum_depth_m <= minimum_depth_m:
+            continue
+        point[:2] += outward * shape_rng.uniform(.04, .4)
+        depth_m = shape_rng.uniform(minimum_depth_m, maximum_depth_m)
+        diameter_m = np.exp(shape_rng.uniform(*np.log(params.scatter_diameter_m))) * params.render_scale
+        drops.append(drop_record(point, depth_m, diameter_m, 0.0, params, shape_rng, 'scatter', np.zeros(2)))
     return drops
 
 
@@ -166,11 +182,12 @@ def air_weber_number(diameter_mm, speed_m_s):
 
 def assign_shapes(drops, params):
     """Shape family and axis ratio per drop; drops above the bag-breakup Weber number take its stages."""
-    for index, drop in enumerate(drops):
+    for drop in drops:
         diameter_mm = drop['diameter_m'] / params.render_scale * 1000
         speed_m_s = drop['fall_speed_m_s']
         if air_weber_number(diameter_mm, speed_m_s) > BAG_BREAKUP_WEBER:
-            drop['shape'], drop['axis_ratio'], drop['pear'] = BREAKUP_STAGES[index % 4], .24, 0.0
+            stage = int(drop['phase_rad'] / (2 * np.pi) * len(BREAKUP_STAGES))
+            drop['shape'], drop['axis_ratio'], drop['pear'] = BREAKUP_STAGES[stage], .24, 0.0
         elif diameter_mm < 1:
             drop['shape'], drop['axis_ratio'], drop['pear'] = 'sphere', 1.0, 0.0
         else:
@@ -211,9 +228,8 @@ def drop_mesh(name, drops, material, collection, smear_s=0.0):
         axis = np.array([np.cos(drop['azimuth_rad']), np.sin(drop['azimuth_rad']), 0])
         local = (local * np.cos(angle) + np.cross(axis, local) * np.sin(angle)
                  + (local @ axis)[:, None] * axis * (1 - np.cos(angle)))
-        speed = drop['fall_speed_m_s']
         direction = np.r_[drop['drift'], -1]
-        velocity = direction / np.linalg.norm(direction) * speed
+        velocity = direction * drop['fall_speed_m_s']
         local = motion_blur.exposure_smear(local, velocity, smear_s)
         vertex_end, face_end = vertex_start + len(local), face_start + len(triangles)
         coordinates[vertex_start:vertex_end] = local + drop['centre_m']

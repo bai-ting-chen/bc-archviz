@@ -15,6 +15,7 @@ lost in the wrap), so a column is a parabola, drift = u t: bent most near the ed
 import numpy as np
 
 from materials.water.ballistic_sheet import GRAVITY_M_S2
+from materials.water.drip_sites import site_rng
 from materials.water.seeded_noise import clustered_noise
 
 RESPONSE_S = 0.6                     # drag response time of a 2-5 mm drop or thread (its terminal speed / g)
@@ -50,15 +51,17 @@ def column_winds(sites, params, rng, outward):
     """One ColumnWind per site: a speed drawn from `wind_m_s` (uniform), a direction about
     `wind_direction_deg`, and a throw off the edge drawn from `throw_m_s` (uniform) about the `outward`
     direction in plan; the water above the cone's height stays on the surface."""
-    throw_rng = np.random.default_rng(params.seed + 7)     # its own stream: the winds stay as they were
+    wind_seed = int(rng.integers(0, 2**63, dtype=np.int64))
     outward_deg = np.rad2deg(np.arctan2(outward[1], outward[0]))
     winds = []
     for site in sites:
+        wind_rng = site_rng(wind_seed, site, 0)
+        throw_rng = site_rng(params.seed, site, 7)
         throw_angle = np.deg2rad(outward_deg + throw_rng.uniform(-1, 1) * params.throw_spread_deg)
         throw = throw_rng.uniform(*params.throw_m_s) * np.array([np.cos(throw_angle), np.sin(throw_angle)])
-        angle = np.deg2rad(params.wind_direction_deg + rng.normal(0, params.wind_direction_spread_deg))
-        speed = rng.uniform(*params.wind_m_s)
+        angle = np.deg2rad(params.wind_direction_deg + wind_rng.normal(0, params.wind_direction_spread_deg))
+        speed = wind_rng.uniform(*params.wind_m_s)
         winds.append(ColumnWind(speed * np.array([np.cos(angle), np.sin(angle)]), params.wind_gust,
-                                int(rng.integers(0, 2 ** 31)),
+                                int(wind_rng.integers(0, 2 ** 31)),
                                 params.cone_height_in_contact_radii * site.contact_radius_m, throw))
     return winds

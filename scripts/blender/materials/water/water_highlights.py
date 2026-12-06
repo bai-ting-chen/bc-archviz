@@ -3,8 +3,8 @@ lights that light only the water, as a photographer lights rain.
 
 Under an even overcast sky every drop mirrors the same dull grey, and threads and drops read grey on grey.
 A bright patch of sky above the camera puts a white glint on the front of each drop and a core line down
-each thread; one beyond the drops rims them from behind. Linked to the water alone (Cycles light linking)
-and hidden from the camera, they leave the building, the ground and the sky as they were.
+each thread; one beyond the drops rims them from behind. Cycles links the lights to the given water
+objects and hides the lights from the camera. The optional AgX look changes contrast across the scene.
 Light the falling threads and drops only: lit rain over a bright sky turns into white specks, like snow, and lit
 surface trickles into bright wires on the surface.
 """

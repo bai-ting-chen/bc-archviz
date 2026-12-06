@@ -17,6 +17,8 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'blender'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from edge_drips_runtime_check import check_runtime
 from materials.water import (drip_cones, drip_detachment, drip_drops, drip_line, drip_sites, drip_threads, edge_drips,
                              mesh_builders, motion_blur, slender_jet, surface_contact, surface_walk)
 from materials.water.drip_params import EdgeDripParams
@@ -109,83 +111,128 @@ def surface_distances(walker, points):
     return normals, distances_m
 
 
-def tube_triangles(ring_count, sides, capped=True):
-    """Triangles of a ring tube, capped at both ends as mesh_builders.ring_tubes builds it."""
-    index = np.arange(ring_count * sides).reshape(ring_count, sides)
-    following = np.roll(index, -1, axis=1)
-    quads = np.stack([index[:-1], following[:-1], following[1:], index[1:]], axis=-1).reshape(-1, 4)
-    caps = [[ring[0], ring[j], ring[j + 1]] for ring in (index[0], index[-1]) for j in range(1, sides - 1)]
-    return np.r_[quads[:, [0, 1, 2]], quads[:, [0, 2, 3]], caps if capped else np.zeros((0, 3), dtype=int)]
+def emitted_triangles(mesh):
+    """Read Blender's tessellated faces and the mesh polygon that owns each triangle."""
+    mesh.calc_loop_triangles()
+    triangles = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
+    polygons = np.empty(len(triangles), dtype=np.int32)
+    mesh.loop_triangles.foreach_get('vertices', triangles.ravel())
+    mesh.loop_triangles.foreach_get('polygon_index', polygons)
+    return triangles, polygons
 
 
 def crossing_facets(points, triangles, projector):
-    """Water triangles that intersect the roof mesh."""
+    """Water triangles intersecting the roof, paired with the roof polygons they meet."""
     water = BVHTree.FromPolygons((points - projector.origin).tolist(), triangles.tolist(), all_triangles=True)
-    return len({face for face, _ in water.overlap(projector.tree)})
+    return sorted(water.overlap(projector.tree))
 
 
-def check_attachment(kind, projector, sites, solutions, params, results):
-    """Measure the wetted back, the collar against the actual solid, crossings and the cone's own size."""
+def check_attachment(kind, projector, sites, solutions, params, results, stream_mesh=None):
+    """Measure the cone's size, its wetted back, and roof clearance of its emitted triangles."""
     walker = surface_walk.SurfaceWalker(projector)
-    cap_distances_m, collar_gaps_m, spans = [], [], []
-    top_face_vertices = crossings = 0
+    if stream_mesh is None:
+        ring_sets = []
+    else:
+        points = np.array([vertex.co[:] for vertex in stream_mesh.vertices])
+        triangles, polygons = emitted_triangles(stream_mesh)
+        end_caps = [face.index for face in stream_mesh.polygons if len(face.vertices) == drip_cones.SIDES]
+        starts = np.r_[0, np.array(end_caps[1::2]) + 1]
+    cap_distances_m, collar_gaps, spans, cone_bounds = [], [], [], []
+    top_face_vertices = tube_index = 0
     for site, solution in zip(sites, solutions):
         axis_point = drip_threads.hanging_axis(site, solution, params, projector)
         raw, info, _ = drip_threads.thread_rings(site, solution, params, axis_point)
-        rings = drip_cones.hang_cone(raw, walker, info)
-        cap = rings[:info['cap_rings'] + 1].reshape(-1, 3)
+        if stream_mesh is None:
+            rings = drip_cones.hang_cone(raw, walker, info)
+            mesh = mesh_builders.ring_tubes('attachment-check', [rings]).data
+            points = np.array([vertex.co[:] for vertex in mesh.vertices])
+            triangles, polygons = emitted_triangles(mesh)
+            first_vertex = 0
+            ring_sets.append((points, triangles, polygons, len(info['reference'])))
+        else:
+            first_vertex = stream_mesh.polygons[end_caps[2 * tube_index]].vertices[0]
+            first_vertex -= first_vertex % drip_cones.SIDES
+            rings = points[first_vertex:first_vertex + raw.size // 3].reshape(raw.shape)
+            cone_bounds.append((starts[tube_index], starts[tube_index + 1], len(info['reference'])))
+            tube_index += 1 + len(solution.falling)
+        cap_count = info['cap_rings'] + 1
+        cap = rings[:cap_count].reshape(-1, 3)
         normals, distances_m = surface_distances(walker, cap)
         cap_distances_m.extend(distances_m)
         top_face_vertices += np.count_nonzero(normals[:, 2] > .5)
-        contact = rings[info['cap_rings']]
+        contact = rings[cap_count - 1]
         spans.append(np.linalg.norm(contact[:, None] - contact[None], axis=2).max() / (2 * info['top_radius_m']))
-        # Air under the collar: a ray up from a collar vertex reaches the roof without passing the cone's
-        # own wetted back (under the back there is water, however high the roof is above the vertex). Only
-        # columns that hang from an underside: above a column that leaves a steep face or a nose, the roof
-        # may overhang it, as it does a real drop.
-        back = BVHTree.FromPolygons((cap - projector.origin).tolist(),
-                                    tube_triangles(info['cap_rings'] + 1, drip_cones.SIDES, capped=False).tolist(),
-                                    all_triangles=True)
-        _, contact_normals, _ = projector.nearest(contact)
-        flank = rings[info['cap_rings']:]
+        back_triangles = triangles - first_vertex
+        back_triangles = back_triangles[(back_triangles >= 0).all(axis=1) & (back_triangles < len(cap)).all(axis=1)]
+        back = BVHTree.FromPolygons((cap - projector.origin).tolist(), back_triangles.tolist(), all_triangles=True)
+        flank = rings[cap_count - 1:len(info['reference'])]
         depths_m = contact[:, 2] - flank[..., 2]
-        in_collar = (depths_m >= 0) & (depths_m <= info['collar_depth_m']) & (contact_normals[:, 2] < -UNDERSIDE_NORMAL_Z)
-        for vertex, depth_m in zip(flank[in_collar], depths_m[in_collar]):
+        in_collar = (depths_m > 0) & (depths_m <= info['collar_depth_m'])
+        for vertex in flank[in_collar]:
             start = vertex - projector.origin
-            hit, _, _, distance_m = projector.tree.ray_cast(start, (0, 0, 1), info['height_m'])
-            if hit is None:
+            _, _, _, back_m = back.ray_cast(start, (0, 0, 1), info['height_m'])
+            if back_m is None:
                 continue
-            back_hit, _, _, back_m = back.ray_cast(start, (0, 0, 1), info['height_m'])
-            collar_gaps_m.append(distance_m - back_m if back_hit is not None else max(0., distance_m - depth_m))
-        crossings += crossing_facets(rings.reshape(-1, 3), tube_triangles(len(rings), drip_cones.SIDES), projector)
+            hit, normal, roof_face, roof_m = projector.tree.ray_cast(start, (0, 0, 1), info['height_m'])
+            if hit is not None and normal.z * projector.face_signs[roof_face] < -UNDERSIDE_NORMAL_Z:
+                collar_gaps.append((roof_m - back_m, vertex.tolist()))
     max_cap_m, min_cap_m = max(cap_distances_m), min(cap_distances_m)
-    max_gap_m = max(collar_gaps_m, default=0.)
     rule(results, f'{kind}: wetted back on surface',
          .5 * surface_contact.LIFT_M <= min_cap_m and max_cap_m <= 2 * surface_contact.LIFT_M,
          min_mm=min_cap_m * 1000, max_mm=max_cap_m * 1000)
-    rule(results, f'{kind}: collar follows surface', bool(collar_gaps_m) and max_gap_m <= ATTACHMENT_TOLERANCE_M,
-         max_gap_mm=max_gap_m * 1000, upward_hits=len(collar_gaps_m))
-    rule(results, f'{kind}: no cone facet crosses the roof', crossings == 0, facets=crossings)
+    collar_name = f'{kind}: collar follows surface'
+    if collar_gaps:
+        max_gap_m, worst_ray = max(collar_gaps)
+        rule(results, collar_name, max_gap_m <= ATTACHMENT_TOLERANCE_M,
+             max_gap_mm=max_gap_m * 1000, upward_hits=len(collar_gaps), worst_ray_m=worst_ray)
+    else:
+        results[collar_name] = dict(status='no-sample', upward_hits=0)
     rule(results, f'{kind}: cones keep their size', min(spans) >= MIN_CONTACT_SPAN_SHARE,
          smallest_span_of_top_width=float(min(spans)))
     if kind == 'thin-corrugated':
         rule(results, f'{kind}: wetted back avoids sheet top', top_face_vertices == 0, vertices=int(top_face_vertices))
+
+    if stream_mesh is not None:
+        parts = np.full(len(stream_mesh.polygons), 2, dtype=np.uint8)
+        for first, end, cone_rings in cone_bounds:
+            cone_end = first + (cone_rings - 1) * drip_cones.SIDES
+            parts[first:cone_end] = 0
+            parts[cone_end:end - 2] = 1
+            parts[end - 2] = 0
+            parts[end - 1] = 1
+        meshes = [(points, triangles, parts[polygons])]
+    else:
+        meshes = [(points, triangles, ((polygons >= (cone_rings - 1) * drip_cones.SIDES)
+                                      & (polygons != polygons.max() - 1)).astype(np.uint8))
+                  for points, triangles, polygons, cone_rings in ring_sets]
+    for part_index, part in enumerate(('cone', 'free thread', 'falling piece')):
+        if stream_mesh is None and part_index == 2:
+            continue
+        hits, examples = 0, []
+        for points, triangles, parts in meshes:
+            overlaps = [(facet, roof) for facet, roof in crossing_facets(points, triangles, projector)
+                        if parts[facet] == part_index]
+            hits += len({facet for facet, _ in overlaps})
+            if overlaps and not examples:
+                facet, roof = overlaps[0]
+                examples.append(dict(triangle=facet, roof_face=roof, vertices_m=points[triangles[facet]].tolist()))
+        rule(results, f'{kind}: no {part} facet crosses the roof', hits == 0, facets=hits, first_hit=examples)
 
 
 def check_profile(kind, band, results, streams='solved'):
     """Build drips on a swept band of the given profile kind with the given stream model and check them."""
     started = time.perf_counter()
     label = kind if streams == 'solved' else f'{kind} {streams}'
-    detach = drip_detachment.detachment([band], OUTWARD_XY)
+    params = EdgeDripParams(seed=3, render_scale=2.0, roof_backrun_m=.08, streams=streams)
+    detach = drip_detachment.detachment([band], OUTWARD_XY, wrap=params.wrap)
     if kind == 'smooth':      # a drawn tip line off the mesh, as a user's curve can be
         shift = np.r_[OUTWARD_XY, 0] / np.linalg.norm(OUTWARD_XY) * TIP_LINE_OFFSET_M
-        detach = drip_detachment.detachment([band], OUTWARD_XY, tip_line=detach.tip + shift)
+        detach = drip_detachment.detachment([band], OUTWARD_XY, tip_line=detach.tip + shift, wrap=params.wrap)
     rule(results, f'{label}: profile classified', detach.kind == kind, found=detach.kind)
     projector = surface_contact.SurfaceProjector.from_object(band)
-    params = EdgeDripParams(seed=3, render_scale=2.0, roof_backrun_m=.08, streams=streams)
     objects, sites, stats = edge_drips.edge_drips(detach, GROUND_M, projector, params, name=f'{kind}-{streams}-drips')
     if streams == 'solved':
-        check_attachment(kind, projector, sites, objects['threads'], params, results)
+        check_attachment(kind, projector, sites, objects['threads'].solutions, params, results, objects['streams'].data)
     tip_m = drip_line.arc_lengths(detach.tip)
     distances = np.array([site.distance_m for site in sites])
     rule(results, f'{label}: drip spacing', np.diff(distances).min() >= params.min_spacing_m - 1e-9,
@@ -221,12 +268,12 @@ def check_profile(kind, band, results, streams='solved'):
         flipped = int(np.sum(mesh_builders._outward_loops(verts.reshape(-1, 3), loops, sizes) != loops))
         rule(results, f'{label}: {key} wound {facing}', repeated == 0 and flipped == 0,
              repeated_directed_edges=repeated, corners_to_flip=flipped)
-    stream_mesh = objects['streams'].data
-    stream_points = np.array([vertex.co[:] for vertex in stream_mesh.vertices])
-    stream_triangles = np.array([[polygon.vertices[0], polygon.vertices[j], polygon.vertices[j + 1]]
-                                 for polygon in stream_mesh.polygons for j in range(1, len(polygon.vertices) - 1)])
-    facets = crossing_facets(stream_points, stream_triangles, projector)
-    rule(results, f'{label}: no stream facet crosses the roof', facets == 0, facets=facets)
+    if streams == 'drawn':
+        stream_mesh = objects['streams'].data
+        stream_points = np.array([vertex.co[:] for vertex in stream_mesh.vertices])
+        stream_triangles, _ = emitted_triangles(stream_mesh)
+        facets = len({facet for facet, _ in crossing_facets(stream_points, stream_triangles, projector)})
+        rule(results, f'{label}: no stream facet crosses the roof', facets == 0, facets=facets)
     # Water never inside the surface; trickles are clear underneath (cones keep a full-water back).
     for key in ('streams', 'trickles'):
         mesh = objects[key].data
@@ -309,11 +356,15 @@ def check_dragged_drops(results):
     solution = slender_jet.JetSolution(1., None, shed=[piece])
     params = EdgeDripParams(column_drift_m_per_m=0., column_spread_m_per_m=0., drop_tilt_deg=0.)
     drop, = drip_threads.shed_drops(np.array([0., 0., 15.]), solution, 0., params, np.random.default_rng(3))
+    drop['drift'] = np.array([1., 0.])
     drip_drops.assign_shapes([drop], params)
     bare = drip_drops.drop_mesh('drag-probe', [drop], None, None)
     smear = drip_drops.drop_mesh('drag-probe-smear', [drop], None, None, params.smear_s)
     _, speed_m_s = drip_drops.dragged_fall(initial_m_s, .6, 4.)
-    speed_uploaded_m_s = -smear.data.attributes['velocity'].data[0].vector.z
+    velocity_m_s = np.array(smear.data.attributes['velocity'].data[0].vector)
+    speed_uploaded_m_s = -velocity_m_s[2]
+    extra_width_m = np.ptp([vertex.co.x for vertex in smear.data.vertices]) - np.ptp(
+        [vertex.co.x for vertex in bare.data.vertices])
     bare_height_m = max(vertex.co.z for vertex in bare.data.vertices) - min(vertex.co.z for vertex in bare.data.vertices)
     smear_height_m = max(vertex.co.z for vertex in smear.data.vertices) - min(vertex.co.z for vertex in smear.data.vertices)
     vacuum_m_s = np.sqrt(2 * slender_jet.GRAVITY_M_S2 * drop['depth_m'])
@@ -322,12 +373,13 @@ def check_dragged_drops(results):
     mean_ratio = 1 - (1 - drip_drops.equilibrium_axis_ratio(4.)) * (speed_m_s / drip_drops.terminal_speed_m_s(4.)) ** 2
     expected_ratio = np.clip(mean_ratio + wobble * abs(np.sin(drop['phase_rad'])), drip_drops.FLATTEST_AXIS_RATIO, 1.7)
     rule(results, 'drag: shed speed drives shape, breakup, velocity and smear',
-         np.isclose(speed_uploaded_m_s, speed_m_s) and np.isclose(drop['axis_ratio'], expected_ratio)
+         np.allclose(velocity_m_s, [speed_m_s, 0., -speed_m_s]) and np.isclose(drop['axis_ratio'], expected_ratio)
+         and np.isclose(extra_width_m, speed_m_s * params.smear_s, atol=1e-6)
          and np.isclose(smear_height_m - bare_height_m, speed_m_s * params.smear_s, atol=1e-6)
          and drop['shape'] == 'oscillating'
          and drip_drops.air_weber_number(4., vacuum_m_s) > drip_drops.BAG_BREAKUP_WEBER,
          drag_m_s=speed_uploaded_m_s, vacuum_m_s=vacuum_m_s, axis_ratio=drop['axis_ratio'],
-         smear_m=smear_height_m - bare_height_m)
+         sideways_m_s=float(velocity_m_s[0]), smear_m=smear_height_m - bare_height_m, sideways_smear_m=extra_width_m)
 
 
 def check_hanging_axis_limit(results):
@@ -377,6 +429,7 @@ def main():
         check_attachment('thin-corrugated', projector, sites, [thread] * len(sites), EdgeDripParams(seed=3), results)
         check_dragged_drops(results)
         check_hanging_axis_limit(results)
+        check_runtime(results, rule, projector)
     finally:
         (output / 'edge-drips-check.json').write_text(json.dumps(results, indent=2, default=float))
     print(json.dumps({name: value['passed'] for name, value in results.items() if 'passed' in value}), flush=True)

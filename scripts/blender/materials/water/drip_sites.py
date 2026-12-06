@@ -21,12 +21,22 @@ class Site:
 REGION_FLOW_SHARE = {'tip': 1.0, 'belly': 0.4, 'bottom': 0.15}   # less water reaches belly and bottom sites
 
 
+def site_rng(seed, site, purpose):
+    """A reproducible random stream for one snapped site and purpose, independent of display order."""
+    site_words = np.array([site.distance_m, *site.point], dtype='<f8').view('<u4')
+    return np.random.default_rng(np.random.SeedSequence([seed, purpose, *site_words]))
+
+
 def site_distances(tip, params):
     """A fixed density of sites, favouring wet stretches, never closer than min_spacing_m; and each site's
     unevenness (lognormal about 1)."""
     length_m = drip_line.arc_lengths(tip)[-1]
+    if length_m == 0:
+        return np.empty(0), np.empty(0)
     rng = np.random.default_rng(params.seed)
     candidates_m = np.arange(params.min_spacing_m / 2, length_m, params.min_spacing_m / 3)
+    if not len(candidates_m):
+        candidates_m = np.array([length_m / 2])
     noise = seeded_noise.clustered_noise(candidates_m, params.seed, params.cluster_length_m,
                                          params.cluster_length_m * 2.3)
     # Exponential-race ordering samples without replacement, favouring wet stretches.
@@ -56,13 +66,18 @@ def drip_sites(detach, params):
 
     With params.catchment_run_m each site carries the rain on its catchment (drainage_flow) and its region
     follows its flow; otherwise flows are drawn about flow_median_m3_s and regions at random."""
+    use_catchment = params.catchment_run_m > 0
+    if (params.rain_mm_h if use_catchment else params.flow_median_m3_s) == 0:
+        return []
     distances_m, shares = site_distances(detach.tip, params)
+    if not len(distances_m):
+        return []
     rng = np.random.default_rng(params.seed + 1)
-    if params.catchment_run_m > 0:
+    if use_catchment:
         flows_m3_s = drainage_flow.site_flows_m3_s(distances_m, params.catchment_run_m, params.rain_mm_h,
                                                    np.clip(shares, *params.flow_unevenness_clip),
                                                    params.gather_reach_m,
-                                                   edge_length_m=drip_line.arc_lengths(detach.tip)[-1])
+                                                   edge_bounds_m=(0, drip_line.arc_lengths(detach.tip)[-1]))
         regions = regions_by_flow(detach, flows_m3_s)
         relative = flows_m3_s / np.median(flows_m3_s)
     else:

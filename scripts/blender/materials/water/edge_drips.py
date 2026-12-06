@@ -11,42 +11,36 @@ from collections import Counter
 
 import bpy
 import numpy as np
-from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
 
 from materials.water import (drawn_drips, drip_cones, drip_detachment, drip_drops, drip_sites, drip_threads,
                              drip_wind, edge_water, mesh_builders, motion_blur, surface_walk)
+from materials.water.camera_frame import CameraView
 from materials.water.surface_trickles import surface_trickles
 from materials.water.drip_params import EdgeDripParams
 
 VIEW_MARGIN = 0.1        # share of the frame around it that still counts as in view
 
 
-def _in_frame(point, margin):
-    return point.z > 0 and -margin < point.x < 1 + margin and -margin < point.y < 1 + margin
-
-
 def sites_in_view(sites, ground_height_m, scene=None):
-    """True for sites whose thread or drop column (site down to the ground) the scene camera sees;
-    None without a camera."""
+    """Which plumb site-to-ground segments meet the scene camera's solve frame; None without a camera."""
     scene = scene or bpy.context.scene
-    camera = scene.camera
-    if camera is None:
+    if scene.camera is None:
         return None
-    seen = []
-    for site in sites:
-        column = [np.r_[site.point[:2], height] for height in np.linspace(site.point[2], ground_height_m, 9)]
-        frame = [world_to_camera_view(scene, camera, Vector(point)) for point in column]
-        seen.append(any(_in_frame(point, VIEW_MARGIN) for point in frame))
-    return np.array(seen)
+    tops = np.asarray([site.point for site in sites]).reshape(-1, 3)
+    bottoms = tops.copy()
+    bottoms[:, 2] = np.minimum(ground_height_m, tops[:, 2])
+    return CameraView(scene).segments_in_frame(tops, bottoms, VIEW_MARGIN)
 
 
 def snap_sites(sites, projector):
     """Move each site onto the surface: a drawn tip line can sit off the mesh, and a cone hung from a point
     in the air reaches back to the surface as a flag. Every drip leaves from the surface itself."""
-    on_surface, _, _ = projector.nearest(np.array([site.point for site in sites]))
-    for site, point in zip(sites, on_surface):
-        site.point = point
+    if not sites:
+        return
+    on_surface, _, distances_m = projector.nearest(np.array([site.point for site in sites]))
+    for site, point, distance_m in zip(sites, on_surface, distances_m):
+        if distance_m > 1e-10:  # preserve an already-snapped point through repeat BVH projections
+            site.point = point
 
 
 def cone_head(walker, *, profile_cache=None):
@@ -58,39 +52,66 @@ def cone_head(walker, *, profile_cache=None):
     return head
 
 
-def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *, profile_cache=None, in_view=None):
-    """Every site's solved thread below its head (ring sets with per-ring velocities) and the drops it shed,
-    carried by the column's wind."""
-    if len(solutions) != len(sites):
-        raise ValueError(f"Expected {len(sites)} thread solutions, got {len(solutions)}")
+def _above_ground(rings, velocities, ground_height_m):
+    """Truncate a tube at the floor, interpolating its last ring and velocity."""
+    heights_m = rings[..., 2]
+    above = np.flatnonzero((heights_m > ground_height_m).any(axis=1))
+    if not len(above):
+        return rings[:0], velocities[:0]
+    last = above[-1]
+    if last + 1 < len(rings):
+        shares = np.clip((heights_m[last] - ground_height_m)
+                         / np.maximum(heights_m[last] - heights_m[last + 1], 1e-15), 0, 1)
+        end = rings[last] + shares[:, None] * (rings[last + 1] - rings[last])
+        velocity = velocities[last] + shares.mean() * (velocities[last + 1] - velocities[last])
+        rings = np.concatenate([rings[:last + 1], end[None]])
+        velocities = np.concatenate([velocities[:last + 1], velocity[None]])
+    if (rings[..., 2] < ground_height_m).any():
+        rings = rings.copy()
+        rings[..., 2] = np.maximum(rings[..., 2], ground_height_m)
+    return rings, velocities
+
+
+def solved_water(sites, solutions, head, detach, ground_height_m, params, *, profile_cache=None):
+    """Ring sets and per-ring velocities of the head and pieces, plus shed drops after column drift."""
     if profile_cache is None:
         profile_cache = {}
     scene = bpy.context.scene
-    camera = scene.camera if params.cull_shed_drops else None
-    if camera is not None and in_view is None:
-        in_view = sites_in_view(sites, ground_height_m, scene)
+    view = CameraView(scene) if params.cull_shed_drops and scene.camera else None
     winds = drip_wind.column_winds(sites, params, np.random.default_rng(params.seed + 6), detach.outward)
     ring_sets, velocities, drops = [], [], []
-    for index, (site, solution, wind) in enumerate(zip(sites, solutions, winds)):
+    for site, solution, wind in zip(sites, solutions, winds):
+        piece_rng = drip_sites.site_rng(params.seed, site, 1)
+        shed_rng = drip_sites.site_rng(params.seed, site, 2)
         site_params = drip_threads.tamed_params(site, params)
         tubes, axis_point = head(site, solution, site_params)
         tubes += [(piece, np.c_[np.zeros((len(piece_speeds), 2)), -piece_speeds])
                   for piece, piece_speeds in drip_threads.piece_rings(
-                      solution, params, axis_point, rng, profile_cache=profile_cache)]
+                      solution, params, axis_point, piece_rng, profile_cache=profile_cache)]
         for rings, ring_velocities in tubes:
+            rings, ring_velocities = _above_ground(rings, ring_velocities, ground_height_m)
+            if len(rings) < 2:
+                continue
             depths_m = axis_point[2] - rings[..., 2]
             ring_sets.append(np.concatenate([rings[..., :2] + wind.drift_m(depths_m), rings[..., 2:]], axis=-1))
             velocities.append(ring_velocities + np.c_[wind.speed_m_s(depths_m.mean(axis=1)), np.zeros(len(rings))])
-        if camera is not None and not in_view[index]:
+        column = drip_threads.shed_drops(axis_point, solution, ground_height_m, site_params,
+                                         shed_rng)
+        if not column:
             continue
-        for drop in drip_threads.shed_drops(axis_point, solution, ground_height_m, site_params, rng):
-            depth_m = drop['depth_m']
-            drop['centre_m'][:2] += wind.drift_m(depth_m)
-            if camera is not None:
-                projected = world_to_camera_view(scene, camera, Vector(drop['centre_m']))
-                if not _in_frame(projected, params.shed_frame_margin):
-                    continue
-            drop['drift'] += wind.speed_m_s(depth_m) / max(drop['fall_speed_m_s'], 1e-3)
+        depths_m = np.array([drop['depth_m'] for drop in column])
+        centres = np.array([drop['centre_m'] for drop in column])
+        centres[:, :2] += wind.drift_m(depths_m)
+        keep = np.ones(len(column), dtype=bool)
+        if view is not None:
+            x_px, y_px, depth_m = view.pixels(centres)
+            frame = np.c_[x_px, y_px] / view.size_px
+            margin = params.shed_frame_margin
+            keep = (depth_m > 0) & ((frame >= -margin) & (frame <= 1 + margin)).all(axis=1)
+        for index in np.flatnonzero(keep):
+            drop = column[index]
+            drop['centre_m'] = centres[index]
+            drop['drift'] += wind.speed_m_s(depths_m[index]) / max(drop['fall_speed_m_s'], 1e-3)
             drops.append(drop)
     return ring_sets, velocities, drops
 
@@ -107,39 +128,42 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
     (rings (n, SIDES, 3), velocities (n, 3)), and a point on the thread's plumb axis at the site's height
     (the falling pieces and drops follow it); default cone_head. A head of its own brings the water that
     feeds each site, so the surface trickles are left out.
-    `solutions`: the sites' solved threads, when several edges are solved together
-    (drip_threads.solve_thread_sets on sites already snapped with snap_sites).
+    `solutions`: a drip_threads.ThreadSolve (returned as objects['threads']; solve on sites snapped with
+    snap_sites, with the mask from sites_in_view). It is checked against the sites, solver jobs, camera and
+    solver revision and refused if any changed. To show only some sites, pass them with solutions.select(kept).
     """
     params = params or EdgeDripParams()
     material = edge_water.edge_water()
     sites = sites if sites is not None else drip_sites.drip_sites(detach, params)
     snap_sites(sites, projector)
-    walker = surface_walk.SurfaceWalker(projector)
-    rng = np.random.default_rng(params.seed + 5)
+    walker = surface_walk.SurfaceWalker(projector) if sites and (params.streams == 'drawn' or head is None) else None
     own_head = head is not None
     stats = dict(detachment=detach.kind, shares=list(detach.shares), sites=len(sites),
                  regions={region: sum(site.region == region for site in sites) for region in drip_detachment.REGIONS})
     if params.streams == 'drawn':
+        rng = np.random.default_rng(params.seed + 5)
         ropes = drawn_drips.site_ropes(sites, params, rng)
         ring_sets, velocities, drops = drawn_drips.site_water(sites, ropes, detach, walker, ground_height_m, params, rng)
         stats['ropes'] = sum(rope.rope for rope in ropes)
     else:
-        in_view = sites_in_view(sites, ground_height_m)
         if solutions is None:
-            solutions = drip_threads.solve_threads(sites, ground_height_m, params, in_view)
+            solutions = drip_threads.solve_threads(sites, ground_height_m, params, sites_in_view(sites, ground_height_m))
+        else:
+            solutions = drip_threads.checked_threads(solutions, sites, ground_height_m, params, sites_in_view)
         profiles = {}
-        ring_sets, velocities, drops = solved_water(sites, solutions, head or cone_head(walker, profile_cache=profiles),
-                                                    detach, ground_height_m, params, rng, profile_cache=profiles,
-                                                    in_view=in_view)
-        stats.update(solved=int(len(sites) if in_view is None or not in_view.any() else in_view.sum()),
-                     falling_pieces=sum(len(solution.falling) for solution in solutions))
+        ring_sets, velocities, drops = solved_water(sites, solutions.solutions,
+                                                    head or cone_head(walker, profile_cache=profiles),
+                                                    detach, ground_height_m, params, profile_cache=profiles)
+        stats.update(solved=sum(solutions.signature.mask[index] for index in solutions.indices),
+                     falling_pieces=sum(len(solution.falling) for solution in solutions.solutions))
     streams = mesh_builders.ring_tubes(name + '-streams', ring_sets, material, collection)
-    motion_blur.set_velocity(streams, np.repeat(np.concatenate(velocities), drip_cones.SIDES, axis=0))
+    if velocities:
+        motion_blur.set_velocity(streams, np.repeat(np.concatenate(velocities), drip_cones.SIDES, axis=0))
     shed = len(drops)
     drops += drip_drops.scatter(detach.tip, detach.outward, ground_height_m, round(shed * params.scatter_fraction), params)
     drip_drops.assign_shapes(drops, params)
     falling = drip_drops.drop_mesh(name + '-drops', drops, material, collection, params.smear_s)
-    trickles = None if own_head else surface_trickles(sites, detach, projector, material, params,
+    trickles = None if own_head or not sites else surface_trickles(sites, detach, projector, material, params,
                                                       name + '-trickles', collection)
     scene = bpy.context.scene
     motion_blur.enable_motion_blur(scene, params.shutter_s * scene.render.fps)

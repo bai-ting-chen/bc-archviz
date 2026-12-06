@@ -42,8 +42,10 @@ class DrawnRopeParams:
     satellite_fraction: float = 0.80
 
 
-@dataclass
+@dataclass(kw_only=True)
 class EdgeDripParams:
+    """Physical and picture controls for one edge-drip build."""
+
     seed: int = 17
     render_scale: float = 1.0                # water widths x this; size it from mm per pixel (§4.8)
     streams: str = 'solved'                  # 'solved' threads (slender_jet) or 'drawn' ropes (drawn_drips, §4.5b)
@@ -68,7 +70,7 @@ class EdgeDripParams:
     # §4.3 surface trickles
     roof_backrun_m: float = 0.30             # trickles start this far back over the top (out of view)
     trickle_meander_m: float = 0.006
-    trickle_width_m: tuple = (0.0015, 0.003)   # rivulet width (physical), by flow; 261116 v33 measured 2.2 mm
+    trickle_width_m: tuple = (0.0015, 0.003)   # rivulet width (physical), by flow
     trickle_width_factors: tuple = (0.3, 2.0)
     trickle_contact_angle_deg: float = 28.0    # water on glazed ceramic: height = width / 2 x tan(angle / 2)
     trickle_edge_fade_power: float = 1.0       # picture-only: >1 keeps full water nearer the edges (crisper)
@@ -90,10 +92,9 @@ class EdgeDripParams:
     solve_workers: int = 0                  # parallel solver processes; 0: all cores but one
     # §4.6 falling drops
     shed_drop_share: float = 1.0            # picture-only: share of the shed drops shown, picked at random
-    heavy_flow_m3_s: float = field(default=0.0, kw_only=True)  # picture-only: a wetter site shows drops and thread
-                                                            # width as if it carried this flow; 0: off
-    cull_shed_drops: bool = field(default=True, kw_only=True)      # skip shed drops outside the camera's view
-    shed_frame_margin: float = field(default=0.05, kw_only=True)  # fraction of the frame kept beyond each edge
+    heavy_flow_m3_s: float = 0.0            # picture-only: a wetter site shows drops and width as at this flow; 0: off
+    cull_shed_drops: bool = True            # skip shed drops outside the camera's view
+    shed_frame_margin: float = 0.05         # share of the frame kept beyond each edge
     scatter_diameter_m: tuple = (0.0004, 0.0026)  # rain and splash-off between the columns, log-uniform
     drop_tilt_deg: float = 8.0
     scatter_fraction: float = 0.70
@@ -102,3 +103,7 @@ class EdgeDripParams:
     # §4.9 camera
     smear_s: float = 1 / 1000               # the camera's exposure, drawn into each drop (motion_blur.exposure_smear)
     shutter_s: float = 1 / 2500             # Cycles' own blur on top; longer turns drops into flat-ended bars
+
+    def __post_init__(self):
+        if self.streams not in ('solved', 'drawn'):
+            raise ValueError(f"Unknown edge-drip streams mode: {self.streams!r}; use 'solved' or 'drawn'.")

@@ -11,6 +11,7 @@
   below it, where the cone meets a face, it rests against it with a flat back.
 """
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 from materials.water import surface_contact
 
@@ -23,8 +24,7 @@ CHORD_PASSES = 3               # rounds of raising the wetted back where its fac
 FLANK_PASSES = 8               # and the flank, which meets a tight curve at a steeper angle
 FLANK_BLEND_POWER = 2.0        # how fast the flank leaves the contact line's offset and height
 NEAR_SURFACE_M = 0.005         # flank and thread rings this close to the surface get their faces cleared
-MAX_FACE_RAISE_M = 0.002       # clear_faces moves no vertex further: a deeper dip is a cone wedged into the solid,
-                               # and pushing it out threw spikes 5 cm sideways (261116 v44)
+MAX_FACE_RAISE_M = 0.002       # limit local repairs on a cone wedged against the solid
 
 
 def circle(centre, radius_m):
@@ -202,3 +202,40 @@ def _clear_flank(shaped, cap_rings, projector):
     directions[:2] = 0                       # the wetted back's edge and the contact line stay where they are
     clear_faces(flank, directions, projector, passes=FLANK_PASSES)
     shaped[cap_rings:last] = flank[1:]
+    _clear_intersections(shaped[:last], projector)
+
+
+def _clear_intersections(rings, projector):
+    """Move a crossing facet's corners onto the nearest exterior face plane of the roof it crosses.
+
+    At a convex arris this puts its seam on the offset arris. A nonplanar quad may be tessellated
+    either way, so both diagonals must clear. All other vertices retain their existing clearance.
+    """
+    points = rings.reshape(-1, 3)
+    index = np.arange(len(points)).reshape(-1, SIDES)
+    following = np.roll(index, -1, axis=1)
+    quads = np.stack((index[:-1], following[:-1], following[1:], index[1:]), axis=-1).reshape(-1, 4)
+    triangles = quads[:, [[0, 1, 2], [0, 2, 3], [0, 1, 3], [1, 2, 3]]].reshape(-1, 3)
+    original = points.copy()
+    for _ in range(FLANK_PASSES):
+        tree = BVHTree.FromPolygons((points - projector.origin).tolist(), triangles.tolist(), all_triangles=True)
+        overlaps = tree.overlap(projector.tree)
+        if not overlaps:
+            return
+        faces_by_quad = {}
+        for triangle, face in overlaps:
+            faces_by_quad.setdefault(triangle // 4, set()).add(face)
+        for quad, faces in faces_by_quad.items():
+            corners = quads[quad]
+            best = None
+            for face in sorted(faces):
+                a, b, c = projector.triangles[face, 0]
+                normal = np.cross(b - a, c - a)
+                normal *= projector.face_signs[face] / max(np.linalg.norm(normal), 1e-30)
+                lift_m = np.maximum(surface_contact.LIFT_M - (points[corners] - a) @ normal, 0)
+                cost_m = lift_m.max()
+                if best is None or cost_m < best[0]:
+                    best = cost_m, points[corners] + lift_m[:, None] * normal
+            _, moved = best
+            if np.linalg.norm(moved - original[corners], axis=1).max() <= MAX_FACE_RAISE_M:
+                points[corners] = moved

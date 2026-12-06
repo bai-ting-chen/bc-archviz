@@ -1,8 +1,8 @@
 """Water reaching each drip site from the rain on the roof behind it
 (references/materials/water/water-edge-drips.md §4.2).
 
-A site carries the rain that falls on its catchment: the strip of edge it drains (half-way to the next site
-on either side) times the run of roof that drains over the edge there,
+A site carries the rain that falls on its catchment: the strip of edge it drains (half-way to a neighbour
+or to the edge end on either side) times the horizontal run of roof that drains over the edge there,
 
     flow = rain rate x strip width x run x unevenness.
 
@@ -15,18 +15,19 @@ grows small drips of its own (not drawn), so a lone site does not gather half a 
 import numpy as np
 
 
-def strip_widths_m(distances_m, gather_reach_m=None, *, edge_length_m=None):
-    """The edge length each site drains: half-way to its neighbours (at most gather_reach_m either side); an
-    end site as far again outward. A lone site drains the edge width capped by twice the gathering reach."""
-    if len(distances_m) <= 1:
-        width_m = edge_length_m if edge_length_m is not None else 2 * (gather_reach_m or 0.0)
-        if gather_reach_m:
-            width_m = min(width_m, 2 * gather_reach_m)
-        return np.full(len(distances_m), width_m)
-    gaps = np.diff(distances_m)
+def strip_widths_m(distances_m, gather_reach_m=None, *, edge_bounds_m):
+    """Length drained by each ordered site, to the midpoint with a neighbour or to the edge end."""
+    distances_m = np.asarray(distances_m)
+    if not len(distances_m):
+        return np.empty(0)
+    start_m, end_m = edge_bounds_m
+    half_gaps_m = np.diff(distances_m) / 2
+    left_m = np.r_[distances_m[0] - start_m, half_gaps_m]
+    right_m = np.r_[half_gaps_m, end_m - distances_m[-1]]
     if gather_reach_m:
-        gaps = np.minimum(gaps, 2 * gather_reach_m)
-    return (np.r_[gaps[0], gaps] + np.r_[gaps, gaps[-1]]) / 2
+        left_m = np.minimum(left_m, gather_reach_m)
+        right_m = np.minimum(right_m, gather_reach_m)
+    return left_m + right_m
 
 
 def unevenness(count, log_sigma, clip, rng):
@@ -34,8 +35,7 @@ def unevenness(count, log_sigma, clip, rng):
     return np.clip(rng.lognormal(0, log_sigma, count), *clip)
 
 
-def site_flows_m3_s(distances_m, run_m, rain_mm_h, shares, gather_reach_m=None, *, edge_length_m=None):
-    """Rain on each site's catchment, times its unevenness share. `run_m`: one run for the whole edge or one
-    per site."""
-    widths_m = strip_widths_m(distances_m, gather_reach_m, edge_length_m=edge_length_m)
+def site_flows_m3_s(distances_m, run_m, rain_mm_h, shares, gather_reach_m=None, *, edge_bounds_m):
+    """Rain on each site's catchment, using a single horizontal run or one per site."""
+    widths_m = strip_widths_m(distances_m, gather_reach_m, edge_bounds_m=edge_bounds_m)
     return rain_mm_h / 1000 / 3600 * widths_m * run_m * shares

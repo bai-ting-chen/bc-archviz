@@ -32,8 +32,8 @@ def smooth_shares(wrap):
     return (1 - wrap, wrap * 5 / 6, wrap / 6)
 
 
-def detachment(objects, outward_xy, *, world_matrices=None, tip_line=None, wrap=0.3):
-    """Analyse the chosen edge meshes and return where their water detaches."""
+def detachment(objects, outward_xy, *, wrap, world_matrices=None, tip_line=None):
+    """Analyse where water leaves the edge meshes, with a smooth nose's share past the tip from wrap."""
     contours = drip_line.nosing_profile(objects, outward_xy, world_matrices=world_matrices, tip_line=tip_line,
                                         top_angles_deg=TOP_ANGLES_DEG)
     kinked = set(contours) == {0.0, 90.0} and np.array_equal(contours[0.0], contours[90.0])
