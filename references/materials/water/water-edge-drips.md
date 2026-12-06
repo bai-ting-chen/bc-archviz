@@ -342,6 +342,7 @@ Drawn ropes stay only for a look the solver cannot reach, and to rebuild earlier
   between. By default, only columns in the camera view emit shed drops. A shed drop's centre must fall
   inside the frame plus a 5 % margin after wind drift. The threads remain, and the scatter follows the
   retained sheds. Disable `cull_shed_drops` when off-frame drops need to contribute reflections or shadows.
+  261116 v46: drops 131,600 → 26,900, render 43 → 2.5 min, scene 1.85 → 0.94 GB, no pop at the frame edge.
 - **Shape by the speed a drop has:** flattening scales with the Weber number, so with v². The Beard–Chuang
   axis ratio b/a = 1.075 − 0.075 D[mm] holds at terminal speed (≈ 9 m/s). A drop 0–3 m below an edge moves
   at 2–7 m/s, so it is nearly round in the mean, but it leaves the thread far from round and swings
@@ -440,6 +441,9 @@ drips; `columns` are each drip column's top and bottom point).
 - **Only open air:** none under a shelter (a ray up meets it), none within `column_clearance_m` of a drip
   column, none in front of a column within `screen_clearance_px` of it in the picture. The field must not
   cross the threads.
+- **Apart from the roof water:** the field keeps its real rain rate when `EdgeDripParams.rain_mm_h` is raised
+  for ropes (§4.2). 261116 v46: 80 mm/h at the defaults beside 640 mm/h roof water, about 29,000 rain and
+  20,000 floating drops; over the bright overcast sky, unlit by highlights, they read as fine grey streaks.
 - **Very subtle:** over a dark underside the full rain reads as a shower. Show a share of its drops
   (`rain_share`) when the brief wants the field barely there; keep the size spectrum.
 - Between `near_m` and `far_m` from the camera: nearer drops are large blurred blobs, farther ones are
