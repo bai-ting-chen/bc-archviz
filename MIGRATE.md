@@ -54,6 +54,11 @@ From: LAPTOP-25
 - Slender jet: water grown out of a cap is at most 5 mm long (`slender_jet.LONGEST_CAP_GROWTH_M`). On a neck
   about to pinch it grew metres long and the thread never finished; normal growth is under 4.2 mm, unchanged.
 
+- Solved-thread topology and falling-piece profiles are reused, and drop meshes allocate their final buffers
+  directly. A drops-off build can return an empty drop mesh.
+- A study that persists thread solutions should validate its ordered sites, solver jobs and camera solve mask,
+  and include `slender_jet.SOLVER_REVISION` in the cache key. Regenerate caches that lack these inputs.
+
 ## Steps
 - In any study script of your own that builds `Site(...)` or passes the moved parameters, use the new
   fields (rope parameters as `EdgeDripParams(streams='drawn', drawn=DrawnRopeParams(...))`); a study that

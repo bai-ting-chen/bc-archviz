@@ -114,7 +114,16 @@ def thread_widths(depths_m, radii_m, free_from_m, params):
     return radii_m * factor * params.render_scale
 
 
-def hanging_axis(site, solution, params, projector):
+def _piece_profile(piece, profile_cache):
+    if profile_cache is None:
+        return piece.profile()
+    key = id(piece)
+    if key not in profile_cache:
+        profile_cache[key] = piece.profile()
+    return profile_cache[key]
+
+
+def hanging_axis(site, solution, params, projector, *, profile_cache=None):
     """The point the thread's plumb axis passes through at the site's height: the site itself, or moved out
     straight out from the surface just far enough that the thread below its cone and the pieces falling on
     the same axis clear the solid by AXIS_CLEARANCE_M."""
@@ -127,7 +136,7 @@ def hanging_axis(site, solution, params, projector):
     probe = np.linspace(0, below.sum() - 1, min(AXIS_PROBE_RINGS, below.sum())).astype(int)
     depths_m, radii_m = depths_m[below][probe], radii_m[below][probe]
     for piece in solution.falling:           # a fresh drop is about twice the thread's width and swings wider
-        piece_depths_m, piece_radii_m = piece.profile()
+        piece_depths_m, piece_radii_m = _piece_profile(piece, profile_cache)
         near = piece_depths_m <= reach_m
         depths_m = np.r_[depths_m, piece_depths_m[near]]
         radii_m = np.r_[radii_m, piece_radii_m[near] * params.render_scale * PIECE_WIDTH_MARGIN]
@@ -187,11 +196,11 @@ def fresh_drop_profile(piece, rng):
     return depths_m, radii * radius_m
 
 
-def piece_rings(solution, params, axis_point, rng):
+def piece_rings(solution, params, axis_point, rng, *, profile_cache=None):
     """(rings, ring speeds) of every piece falling within the solved depth on the thread's axis."""
     found = []
     for piece in solution.falling:
-        depths_m, radii_m = piece.profile()
+        depths_m, radii_m = _piece_profile(piece, profile_cache)
         if np.ptp(depths_m) <= DROP_LENGTH_IN_RADII * slender_jet.sphere_radius_m(piece.volume_m3):
             depths_m, radii_m = fresh_drop_profile(piece, rng)
         depths_m, radii_m, speeds = resampled_profile(depths_m, radii_m, piece)

@@ -46,24 +46,29 @@ def snap_sites(sites, projector):
         site.point = point
 
 
-def cone_head(walker):
+def cone_head(walker, *, profile_cache=None):
     """The default head: the site's cone laid on the surface, with its solved thread below on its axis."""
     def head(site, solution, params):
-        axis_point = drip_threads.hanging_axis(site, solution, params, walker.projector)
+        axis_point = drip_threads.hanging_axis(site, solution, params, walker.projector, profile_cache=profile_cache)
         rings, cone_info, speeds = drip_threads.thread_rings(site, solution, params, axis_point)
         return [(drip_cones.hang_cone(rings, walker, cone_info), np.c_[np.zeros((len(speeds), 2)), -speeds])], axis_point
     return head
 
 
-def solved_water(sites, solutions, head, detach, ground_height_m, params, rng):
+def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *, profile_cache=None):
     """Every site's solved thread below its head (ring sets with per-ring velocities) and the drops it shed,
     carried by the column's wind."""
+    if len(solutions) != len(sites):
+        raise ValueError(f"Expected {len(sites)} thread solutions, got {len(solutions)}")
+    if profile_cache is None:
+        profile_cache = {}
     winds = drip_wind.column_winds(sites, params, np.random.default_rng(params.seed + 6), detach.outward)
     ring_sets, velocities, drops = [], [], []
     for site, solution, wind in zip(sites, solutions, winds):
         tubes, axis_point = head(site, solution, params)
         tubes += [(piece, np.c_[np.zeros((len(piece_speeds), 2)), -piece_speeds])
-                  for piece, piece_speeds in drip_threads.piece_rings(solution, params, axis_point, rng)]
+                  for piece, piece_speeds in drip_threads.piece_rings(
+                      solution, params, axis_point, rng, profile_cache=profile_cache)]
         for rings, ring_velocities in tubes:
             depths_m = axis_point[2] - rings[..., 2]
             ring_sets.append(np.concatenate([rings[..., :2] + wind.drift_m(depths_m), rings[..., 2:]], axis=-1))
@@ -109,8 +114,9 @@ def edge_drips(detach, ground_height_m, projector, params=None, collection=None,
         in_view = sites_in_view(sites, ground_height_m)
         if solutions is None:
             solutions = drip_threads.solve_threads(sites, ground_height_m, params, in_view)
-        ring_sets, velocities, drops = solved_water(sites, solutions, head or cone_head(walker), detach,
-                                                    ground_height_m, params, rng)
+        profiles = {}
+        ring_sets, velocities, drops = solved_water(sites, solutions, head or cone_head(walker, profile_cache=profiles),
+                                                    detach, ground_height_m, params, rng, profile_cache=profiles)
         stats.update(solved=int(len(sites) if in_view is None or not in_view.any() else in_view.sum()),
                      falling_pieces=sum(len(solution.falling) for solution in solutions))
     streams = mesh_builders.ring_tubes(name + '-streams', ring_sets, material, collection)

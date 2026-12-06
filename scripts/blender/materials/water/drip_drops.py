@@ -15,6 +15,8 @@
 - Drop velocity is a per-vertex attribute (motion_blur.set_velocity); the exposure is drawn into each drop
   (motion_blur.exposure_smear) and Cycles' short shutter only softens it.
 """
+from functools import lru_cache
+
 import numpy as np
 
 from materials.water import drip_line, mesh_builders, motion_blur
@@ -89,6 +91,8 @@ def drop_record(point, depth_m, diameter_m, launch_speed_m_s, params, rng, kind,
 
 def scatter(tip, outward, ground_height_m, count, params):
     """Sparse rain and splash-off between the columns, in front of and below the edge."""
+    if not count:
+        return []
     rng = np.random.default_rng(params.seed + 3)
     distances_m = rng.uniform(0, drip_line.arc_lengths(tip)[-1], count)
     drops = []
@@ -115,9 +119,23 @@ def mode_profile(axis_ratio_value, pear, rings):
     return radius * scale, (height - centroid) * scale
 
 
-def ordinary_surface(axis_ratio_value, pear, sides, rings):
-    """Smooth closed drop of unit equivalent radius (mode_profile)."""
-    return mesh_builders.revolve(np.column_stack(mode_profile(axis_ratio_value, pear, rings)), sides)
+def ordinary_surface(axis_ratio_value, pear, sides, rings, *, share_triangles=False):
+    """Smooth closed drop of unit equivalent radius (mode_profile). Shared triangles are read-only."""
+    profile = np.column_stack(mode_profile(axis_ratio_value, pear, rings))
+    return mesh_builders.revolve(profile, sides, share_triangles=share_triangles)
+
+
+@lru_cache(maxsize=3)
+def _unit_sphere(sides, rings):
+    return ordinary_surface(1.0, 0.0, sides, rings, share_triangles=True)
+
+
+def _drop_tessellation(diameter_m):
+    if diameter_m < .004:
+        return 16, 10
+    if diameter_m < .010:
+        return 24, 14
+    return 32, 20
 
 
 def air_weber_number(diameter_mm, speed_m_s):
@@ -143,13 +161,30 @@ def assign_shapes(drops, params):
 def drop_mesh(name, drops, material, collection, smear_s=0.0):
     """All drops as one mesh with a per-vertex fall velocity, each drawn smeared over smear_s of its fall
     (motion_blur.exposure_smear)."""
-    coordinates, faces, velocities, offset = [], [], [], 0
-    for drop in drops:
-        sides, rings = (16, 10) if drop['diameter_m'] < .004 else (24, 14) if drop['diameter_m'] < .010 else (32, 20)
+    staged = {}
+    vertex_count = face_count = 0
+    for index, drop in enumerate(drops):
         if drop['shape'] in ('bowl', 'bag', 'burst'):
-            local, triangles = staged_surface(drop['shape'], drop['phase_rad'])
+            local, triangles = staged[index] = staged_surface(drop['shape'], drop['phase_rad'])
         else:
-            local, triangles = ordinary_surface(drop['axis_ratio'], drop['pear'], sides, rings)
+            local, triangles = _unit_sphere(*_drop_tessellation(drop['diameter_m']))
+        vertex_count += len(local)
+        face_count += len(triangles)
+
+    coordinates = np.empty((vertex_count, 3), dtype=np.float32)
+    faces = np.empty((face_count, 3), dtype=np.int32)
+    velocities = np.empty_like(coordinates)
+    vertex_start = face_start = 0
+    for index, drop in enumerate(drops):
+        if index in staged:
+            local, triangles = staged[index]
+        else:
+            sides, rings = _drop_tessellation(drop['diameter_m'])
+            if drop['axis_ratio'] == 1.0 and drop['pear'] == 0.0:
+                local, triangles = _unit_sphere(sides, rings)
+            else:
+                local, triangles = ordinary_surface(drop['axis_ratio'], drop['pear'], sides, rings,
+                                                    share_triangles=True)
         local = local * drop['diameter_m'] / 2
         angle = np.deg2rad(drop['tilt_deg'])
         axis = np.array([np.cos(drop['azimuth_rad']), np.sin(drop['azimuth_rad']), 0])
@@ -159,12 +194,13 @@ def drop_mesh(name, drops, material, collection, smear_s=0.0):
         direction = np.r_[drop['drift'], -1]
         velocity = direction / np.linalg.norm(direction) * speed
         local = motion_blur.exposure_smear(local, velocity, smear_s)
-        coordinates.append(local + drop['centre_m'])
-        faces.append(triangles + offset)
-        offset += len(local)
-        velocities.append(np.tile(velocity, (len(local), 1)))
-    obj = mesh_builders.from_arrays(name, np.concatenate(coordinates), np.concatenate(faces), material, collection)
-    motion_blur.set_velocity(obj, np.concatenate(velocities))
+        vertex_end, face_end = vertex_start + len(local), face_start + len(triangles)
+        coordinates[vertex_start:vertex_end] = local + drop['centre_m']
+        np.add(triangles, vertex_start, out=faces[face_start:face_end])
+        velocities[vertex_start:vertex_end] = velocity
+        vertex_start, face_start = vertex_end, face_end
+    obj = mesh_builders.from_arrays(name, coordinates, faces, material, collection)
+    motion_blur.set_velocity(obj, velocities)
     return obj
 
 

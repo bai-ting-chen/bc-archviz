@@ -61,7 +61,8 @@ def drip_sites(detach, params):
     if params.catchment_run_m > 0:
         flows_m3_s = drainage_flow.site_flows_m3_s(distances_m, params.catchment_run_m, params.rain_mm_h,
                                                    np.clip(shares, *params.flow_unevenness_clip),
-                                                   params.gather_reach_m)
+                                                   params.gather_reach_m,
+                                                   edge_length_m=drip_line.arc_lengths(detach.tip)[-1])
         regions = regions_by_flow(detach, flows_m3_s)
         relative = flows_m3_s / np.median(flows_m3_s)
     else:

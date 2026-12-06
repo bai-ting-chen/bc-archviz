@@ -208,6 +208,25 @@ class _Disturbance:
         return float(np.sum(self.amplitudes * np.sin(2 * np.pi * self.frequencies_hz * time_s + self.phases)))
 
 
+SOLVER_REVISION = 1
+
+
+@dataclass
+class _Topology:
+    ends: tuple
+    cap: np.ndarray
+    single: np.ndarray
+    bottom_caps: np.ndarray
+    top_bases: np.ndarray
+    pairs: np.ndarray
+    hanging: np.ndarray
+    rising: np.ndarray
+    dynamic: np.ndarray
+    left_body: np.ndarray
+    right_body: np.ndarray
+    cap_neighbours: np.ndarray
+
+
 class SlenderJet:
     """The state of one thread and its pieces, advanced in time by `run`."""
 
@@ -226,13 +245,21 @@ class SlenderJet:
         self.time_s = 0.0
         self.steps = 0
         self.shed = []
-        self._ends_cache = None                                             # cleared on every topology change
+        self._ends_cache = None
+        self._joined_snapshot = None
+        self._topology_cache = None
+        self._tracking_momentum = False
+        self._momentum_before = None
 
     # -- structure ---------------------------------------------------------------------------------------
     def _ends(self):
         """Element masks: the top and the bottom element of each piece, and the caps among them."""
         if self._ends_cache is None:
-            self._ends_cache = self._find_ends()
+            if not np.array_equal(self._joined_snapshot, self.joined):
+                self._joined_snapshot = self.joined.copy()
+                self._topology_cache = None
+            self._ends_cache = (self._find_ends() if self._topology_cache is None
+                                else self._topology_cache.ends)
         return self._ends_cache
 
     def _find_ends(self):
@@ -249,55 +276,85 @@ class SlenderJet:
         caps[0] = False
         return top, bottom, caps
 
-    def _radii(self, top, bottom, caps):
-        """Element radii: from volume and length; a cap's base radius from its neighbour (a sphere for a
-        piece of one or two elements)."""
-        joined, volumes = self.joined, self.volumes_m3
+    def _topology(self):
+        ends = self._ends()
+        if self._topology_cache is None:
+            top, bottom, caps = ends
+            cap = np.flatnonzero(caps)
+            single = top[cap] & bottom[cap]
+            hanging = cap[bottom[cap] & ~top[cap]]
+            rising = cap[top[cap] & ~bottom[cap]]
+            pair_mask = (rising + 1 < len(bottom)) & bottom[np.minimum(rising + 1, len(bottom) - 1)]
+            dynamic = self.joined & ~caps
+            self._topology_cache = _Topology(
+                ends, cap, cap[single], hanging, rising + 1, rising[pair_mask],
+                hanging[~top[hanging - 1]], rising[~pair_mask], dynamic,
+                np.r_[True, dynamic[:-1]], np.r_[dynamic[1:], False],
+                np.clip(np.where(bottom[cap], cap - 1, cap + 1), 0, len(top) - 1))
+        return self._topology_cache
+
+    def _body_radii(self):
+        joined = self.joined
         lengths = np.where(joined, np.maximum(np.diff(self.depths_m), 1e-12), 1.0)
-        radii = np.where(joined, np.sqrt(volumes / (np.pi * lengths)), 0.0)
-        dynamic = joined & ~caps
+        return lengths, np.where(joined, np.sqrt(self.volumes_m3 / (np.pi * lengths)), 0.0)
+
+    def _cap_radii(self, topology):
+        """Base radius of each cap, from its neighbour or from the volume of a round piece."""
+        _, radii = self._body_radii()
         cap_radii = radii.copy()
-        cap = np.flatnonzero(caps)
+        top, bottom, _ = topology.ends
+        cap, neighbour = topology.cap, topology.cap_neighbours
         single = top[cap] & bottom[cap]
-        neighbour = np.clip(np.where(bottom[cap], cap - 1, cap + 1), 0, len(joined) - 1)
+        dynamic, volumes = topology.dynamic, self.volumes_m3
         own = volumes[cap]
         cap_radii[cap] = np.where(single, sphere_radius_m(own),
                                   np.where(dynamic[neighbour], radii[neighbour],
                                            sphere_radius_m(own + volumes[neighbour])))   # two caps: one sphere
-        return lengths, radii, cap_radii, dynamic
+        return cap_radii
 
-    def _node_volumes(self, top, bottom, caps, dynamic):
+    def _node_volumes(self):
         """The water each node carries: half of each dynamic element beside it; a cap rides on its base node;
         a one-element piece is shared by its two nodes."""
         volumes = self.volumes_m3
         node_volumes = np.zeros(len(self.depths_m))
-        shared = np.where(dynamic | (caps & top & bottom), volumes / 2, 0.0)
+        topology = self._topology()
+        top, bottom, caps = topology.ends
+        shared = np.where(topology.dynamic | (caps & top & bottom), volumes / 2, 0.0)
         node_volumes[:-1] += shared
         node_volumes[1:] += shared
-        base_of_bottom = np.flatnonzero(caps & bottom & ~top)
-        base_of_top = np.flatnonzero(caps & top & ~bottom) + 1
+        base_of_bottom, base_of_top = topology.bottom_caps, topology.top_bases
         np.add.at(node_volumes, base_of_bottom, volumes[base_of_bottom])
         np.add.at(node_volumes, base_of_top, volumes[base_of_top - 1])
         return node_volumes
 
-    def _piece_momenta(self, bounds):
+    def _piece_momenta(self, bounds, node_volumes=None):
         """(momentum, volume) of the water between each pair of node bounds, on the solver's node masses."""
-        top, bottom, caps = self._ends()
-        dynamic = self._radii(top, bottom, caps)[3]
-        node_volumes = self._node_volumes(top, bottom, caps, dynamic)
+        if node_volumes is None:
+            node_volumes = self._node_volumes()
         return [(float(np.dot(node_volumes[first:last], self.speeds_m_s[first:last])),
                  float(node_volumes[first:last].sum())) for first, last in zip(bounds[:-1], bounds[1:])]
 
     def _piece_bounds(self):
         return np.r_[0, np.flatnonzero(~self.joined) + 1, len(self.depths_m)]
 
+    def _before_remesh_write(self):
+        if self._tracking_momentum and self._momentum_before is None:
+            bounds = self._piece_bounds()
+            self._momentum_before = bounds, len(self.depths_m), self._piece_momenta(bounds)
+
     def _keeping_momentum(self, change):
         """Run a remeshing change, then shift each piece's speeds evenly so it keeps the momentum it had.
         Moving water between nodes (a removed node, a cap that takes over its neighbour's water) otherwise
         hands a small piece a speed it never had."""
-        bounds, node_count = self._piece_bounds(), len(self.depths_m)
-        before = self._piece_momenta(bounds)
-        change()
+        self._tracking_momentum = True
+        try:
+            change()
+        finally:
+            snapshot, self._momentum_before = self._momentum_before, None
+            self._tracking_momentum = False
+        if snapshot is None:
+            return
+        bounds, node_count, before = snapshot
         self._ends_cache = None
         if len(self.depths_m) != node_count:          # nodes added or removed, pieces kept: bounds by piece order
             bounds = self._piece_bounds()
@@ -311,12 +368,12 @@ class SlenderJet:
     # -- forces ------------------------------------------------------------------------------------------
     def _accelerations(self):
         """Node accelerations, the largest stable time step, and the element radii."""
-        top, bottom, caps = self._ends()
-        lengths, radii, cap_radii, dynamic = self._radii(top, bottom, caps)
+        topology = self._topology()
+        dynamic = topology.dynamic
+        lengths, radii = self._body_radii()
         depths, volumes = self.depths_m, self.volumes_m3
         centres = .5 * (depths[1:] + depths[:-1])
-        left_ok = np.concatenate(([True], dynamic[:-1]))
-        right_ok = np.concatenate((dynamic[1:], [False]))
+        left_ok, right_ok = topology.left_body, topology.right_body
         # neighbours for the slope and bend; beside a cap or a gap the profile is mirrored (zero slope)
         left_radii = np.where(left_ok, np.concatenate(([self.conditions.contact_radius_m], radii[:-1])), radii)
         left_centres = np.where(left_ok, np.concatenate((depths[:1], centres[:-1])), centres - lengths)
@@ -338,7 +395,7 @@ class SlenderJet:
         force = np.zeros(len(depths))
         force[:-1] += tension
         force[1:] -= tension
-        node_volumes = self._node_volumes(top, bottom, caps, dynamic)
+        node_volumes = self._node_volumes()
         accelerations = force / (DENSITY_KG_M3 * np.maximum(node_volumes, 1e-18)) + self.conditions.gravity_m_s2
         capillary = np.sqrt(DENSITY_KG_M3 * lengths ** 4 / (SURFACE_TENSION_N_M * safe_radii))
         viscous = DENSITY_KG_M3 * lengths ** 2 / (6 * VISCOSITY_PA_S)
@@ -347,21 +404,20 @@ class SlenderJet:
 
     def _place_caps(self):
         """Tip nodes follow their cap's base; the cap's height comes from its volume and base radius."""
-        top, bottom, caps = self._ends()
-        _, _, cap_radii, _ = self._radii(top, bottom, caps)
-        cap = np.flatnonzero(caps)
-        single = cap[top[cap] & bottom[cap]]                                  # one-element piece: a sphere
-        hanging = cap[bottom[cap] & ~top[cap]]
-        rising = cap[top[cap] & ~bottom[cap]]
+        topology = self._topology()
+        if not len(topology.cap):
+            return
+        cap_radii = self._cap_radii(topology)
+        single = topology.single
         depths, speeds, volumes = self.depths_m, self.speeds_m_s, self.volumes_m3
         centres = .5 * (depths[single] + depths[single + 1])
         mean_speeds = .5 * (speeds[single] + speeds[single + 1])
+        self._before_remesh_write()
         depths[single], depths[single + 1] = centres - cap_radii[single], centres + cap_radii[single]
         speeds[single], speeds[single + 1] = mean_speeds, mean_speeds
         # A two-element piece is two caps on one base, each sizing the other: held as a sphere, as a single
         # element is, or it collapses into a disc that a merge then carries into the thread.
-        pairs = rising[np.isin(rising + 1, hanging)]
-        rising, hanging = rising[~np.isin(rising, pairs)], hanging[~np.isin(hanging, pairs + 1)]
+        pairs, rising, hanging = topology.pairs, topology.rising, topology.hanging
         totals = volumes[pairs] + volumes[pairs + 1]
         radii = sphere_radius_m(totals)
         volumes[pairs], volumes[pairs + 1] = totals / 2, totals / 2
@@ -395,13 +451,14 @@ class SlenderJet:
 
     def _split_long(self):
         _, _, caps = self._ends()
-        _, radii, _, _ = self._radii(*self._ends())
+        _, radii = self._body_radii()
         lengths = np.diff(self.depths_m)
         split = np.flatnonzero(self.joined & ~caps & (lengths > 2 * self._target_lengths(radii)))
         if not len(split):
             return
         middles = .5 * (self.depths_m[split] + self.depths_m[split + 1])
         speeds = .5 * (self.speeds_m_s[split] + self.speeds_m_s[split + 1])
+        self._before_remesh_write()
         self.volumes_m3[split] /= 2
         self.depths_m = np.insert(self.depths_m, split + 1, middles)
         self.speeds_m_s = np.insert(self.speeds_m_s, split + 1, speeds)
@@ -412,7 +469,7 @@ class SlenderJet:
         """Merge each element shorter than half its target into its shorter neighbour by removing the node
         between them (a neighbouring cap swells: the bulb gathers the retracting thread)."""
         _, _, caps = self._ends()
-        _, radii, _, _ = self._radii(*self._ends())
+        _, radii = self._body_radii()
         lengths = np.diff(self.depths_m)
         target = self._target_lengths(radii)
         joined = self.joined
@@ -431,6 +488,7 @@ class SlenderJet:
         if not nodes:
             return
         nodes = np.array(nodes)
+        self._before_remesh_write()
         self.volumes_m3[nodes - 1] += self.volumes_m3[nodes]
         self.depths_m = np.delete(self.depths_m, nodes)
         self.speeds_m_s = np.delete(self.speeds_m_s, nodes)
@@ -440,11 +498,12 @@ class SlenderJet:
     def _pinch(self):
         """Break necks thinner than PINCH_RADIUS_M between two joined neighbours; their water goes to them."""
         _, _, caps = self._ends()
-        _, radii, _, _ = self._radii(*self._ends())
+        _, radii = self._body_radii()
         interior = self.joined & ~caps & np.r_[False, self.joined[:-1]] & np.r_[self.joined[1:], False]
         for neck in np.flatnonzero(interior & (radii < PINCH_RADIUS_M)):
             if neck == 0 or not (self.joined[neck] and self.joined[neck - 1] and self.joined[neck + 1]):
                 continue
+            self._before_remesh_write()
             self.volumes_m3[neck - 1] += self.volumes_m3[neck] / 2
             self.volumes_m3[neck + 1] += self.volumes_m3[neck] / 2
             self.volumes_m3[neck] = 0.0
@@ -474,10 +533,13 @@ class SlenderJet:
 
     def _fall_together(self, meeting):
         """The two pieces at each meeting gap take their common speed (momentum kept), each shifted evenly."""
+        if not len(meeting):
+            return
         bounds = self._piece_bounds()
+        node_volumes = self._node_volumes()
         for gap in meeting:
             upper = int(np.searchsorted(bounds, gap, side='right')) - 1         # the piece ending at node gap
-            momenta = self._piece_momenta(bounds[upper:upper + 3])
+            momenta = self._piece_momenta(bounds[upper:upper + 3], node_volumes)
             common = sum(momentum for momentum, _ in momenta) / max(sum(volume for _, volume in momenta), 1e-18)
             for piece, (momentum, volume) in enumerate(momenta):
                 if volume > 0:
@@ -505,6 +567,7 @@ class SlenderJet:
             return
         element = int(np.searchsorted(self.depths_m, depth_m)) - 1
         if 0 < element < len(self.joined) - 1:
+            self._before_remesh_write()
             self.volumes_m3[element - 1] += self.volumes_m3[element] / 2
             self.volumes_m3[element + 1] += self.volumes_m3[element] / 2
             self.volumes_m3[element] = 0.0
@@ -515,7 +578,7 @@ class SlenderJet:
         element of the base's radius between the base and the cap, so gravity and surface tension shape a
         swelling bulb rather than a rigid cap."""
         top, bottom, caps = self._ends()
-        _, _, cap_radii, _ = self._radii(top, bottom, caps)
+        cap_radii = self._cap_radii(self._topology())
         height = CAP_HEIGHT_IN_RADII * cap_radii
         hemispheres = np.pi * height * (3 * cap_radii ** 2 + height ** 2) / 6
         extra = self.volumes_m3 - hemispheres
@@ -532,6 +595,7 @@ class SlenderJet:
                 new_index = element + 1
             else:
                 continue
+            self._before_remesh_write()
             self.volumes_m3[element] = hemispheres[element]
             self.depths_m = np.insert(self.depths_m, at, depth)
             self.speeds_m_s = np.insert(self.speeds_m_s, at, self.speeds_m_s[base])

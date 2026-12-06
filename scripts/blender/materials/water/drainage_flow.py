@@ -15,9 +15,14 @@ grows small drips of its own (not drawn), so a lone site does not gather half a 
 import numpy as np
 
 
-def strip_widths_m(distances_m, gather_reach_m=None):
+def strip_widths_m(distances_m, gather_reach_m=None, *, edge_length_m=None):
     """The edge length each site drains: half-way to its neighbours (at most gather_reach_m either side); an
-    end site as far again outward."""
+    end site as far again outward. A lone site drains the edge width capped by twice the gathering reach."""
+    if len(distances_m) <= 1:
+        width_m = edge_length_m if edge_length_m is not None else 2 * (gather_reach_m or 0.0)
+        if gather_reach_m:
+            width_m = min(width_m, 2 * gather_reach_m)
+        return np.full(len(distances_m), width_m)
     gaps = np.diff(distances_m)
     if gather_reach_m:
         gaps = np.minimum(gaps, 2 * gather_reach_m)
@@ -29,7 +34,8 @@ def unevenness(count, log_sigma, clip, rng):
     return np.clip(rng.lognormal(0, log_sigma, count), *clip)
 
 
-def site_flows_m3_s(distances_m, run_m, rain_mm_h, shares, gather_reach_m=None):
+def site_flows_m3_s(distances_m, run_m, rain_mm_h, shares, gather_reach_m=None, *, edge_length_m=None):
     """Rain on each site's catchment, times its unevenness share. `run_m`: one run for the whole edge or one
     per site."""
-    return rain_mm_h / 1000 / 3600 * strip_widths_m(distances_m, gather_reach_m) * run_m * shares
+    widths_m = strip_widths_m(distances_m, gather_reach_m, edge_length_m=edge_length_m)
+    return rain_mm_h / 1000 / 3600 * widths_m * run_m * shares

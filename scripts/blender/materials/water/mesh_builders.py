@@ -1,4 +1,5 @@
 """Water meshes: closed sheets, string tubes, drop spheroids and bubble domes."""
+from functools import lru_cache
 from itertools import chain
 
 import bpy
@@ -75,7 +76,9 @@ def from_arrays(name, verts, faces, material=None, collection=None, smooth=True,
     camera inside an unbounded volume and refracts the wrong way).
     """
     if isinstance(faces, np.ndarray) and faces.ndim == 2:
-        loops, sizes = faces.ravel().astype(np.int64), np.full(len(faces), faces.shape[1])
+        index_type = np.int32 if faces.dtype == np.int32 else np.int64
+        loops = faces.ravel().astype(index_type, copy=False)
+        sizes = np.full(len(faces), faces.shape[1])
     else:
         sizes = np.fromiter((len(face) for face in faces), np.int64, len(faces))
         loops = np.fromiter(chain.from_iterable(faces), np.int64, int(sizes.sum()))
@@ -153,10 +156,11 @@ def tubes(name, strings, material=None, collection=None, sides=6):
     return from_arrays(name, np.concatenate(verts) if verts else np.zeros((0, 3)), faces, material, collection)
 
 
-def revolve(profile, sides):
+def revolve(profile, sides, *, share_triangles=False):
     """Closed surface of revolution about z from (radius, height) pairs, first and last on the axis.
 
     Listed from top to bottom, the triangles face outward. Returns points (N, 3) and triangles (M, 3).
+    Shared triangles are read-only.
     """
     profile = np.asarray(profile, float)
     angles = np.arange(sides) * 2 * np.pi / sides
@@ -164,14 +168,22 @@ def revolve(profile, sides):
     ring_points = np.stack([rings[:, :1] * np.cos(angles), rings[:, :1] * np.sin(angles),
                             np.repeat(rings[:, 1:], sides, axis=1)], axis=-1).reshape(-1, 3)
     points = np.vstack([[0, 0, profile[0, 1]], ring_points, [0, 0, profile[-1, 1]]])
-    index = 1 + np.arange(len(rings) * sides).reshape(len(rings), sides)
+    triangles = _revolve_triangles(len(rings), sides)
+    return points, triangles if share_triangles else triangles.copy()
+
+
+@lru_cache(maxsize=16)
+def _revolve_triangles(rings, sides):
+    index = 1 + np.arange(rings * sides).reshape(rings, sides)
     following = np.roll(index, -1, axis=1)
-    last = len(points) - 1
+    last = rings * sides + 1
     top = np.c_[np.zeros(sides), index[0], following[0]]
     middle = np.r_[np.stack([index[:-1], index[1:], following[1:]], axis=-1).reshape(-1, 3),
                    np.stack([index[:-1], following[1:], following[:-1]], axis=-1).reshape(-1, 3)]
     bottom = np.c_[np.full(sides, last), following[-1], index[-1]]
-    return points, np.r_[top, middle, bottom].astype(np.int32)
+    triangles = np.r_[top, middle, bottom].astype(np.int32)
+    triangles.flags.writeable = False
+    return triangles
 
 
 def ring_tubes(name, ring_sets, material=None, collection=None):

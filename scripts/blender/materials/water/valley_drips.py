@@ -23,7 +23,8 @@ def valley_sites(detach, valley_across_m, frame, sheet_run_m, params, rng):
     tip_across_m = detach.tip @ frame.across
     distances_m = np.interp(valley_across_m, tip_across_m, drip_line.arc_lengths(detach.tip))
     shares = drainage_flow.unevenness(len(distances_m), params.flow_log_sigma, params.flow_unevenness_clip, rng)
-    flows_m3_s = drainage_flow.site_flows_m3_s(valley_across_m, sheet_run_m, params.rain_mm_h, shares)
+    flows_m3_s = drainage_flow.site_flows_m3_s(valley_across_m, sheet_run_m, params.rain_mm_h, shares,
+                                             edge_length_m=float(np.ptp(tip_across_m)))
     return [Site(float(distance_m), tip_point, tip_point.copy(), 'tip', float(share), float(flow_m3_s), 0.0)
             for distance_m, tip_point, share, flow_m3_s
             in zip(distances_m, drip_line.sample_polyline(detach.tip, distances_m), shares, flows_m3_s)]
