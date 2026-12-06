@@ -10,6 +10,7 @@ outside the camera's view reuse the solution of a solved site with the most simi
 most in reflections).
 """
 import warnings
+from dataclasses import replace
 
 import numpy as np
 
@@ -224,6 +225,17 @@ def piece_rings(solution, params, axis_point, rng, *, profile_cache=None):
         depths_m, radii_m, speeds = resampled_profile(depths_m, radii_m, piece)
         found.append((_circles(axis_point, depths_m, radii_m * params.render_scale), speeds))
     return found
+
+
+def tamed_params(site, params):
+    """Picture-only (§4.6): a site wetter than params.heavy_flow_m3_s shows its shed drops and thread width as if it
+    carried that flow (drops in proportion, width by its square root), so the heaviest ropes stop outweighing the
+    rest; the solve is unchanged."""
+    if not params.heavy_flow_m3_s or site.flow_m3_s <= params.heavy_flow_m3_s:
+        return params
+    share = params.heavy_flow_m3_s / site.flow_m3_s
+    return replace(params, shed_drop_share=params.shed_drop_share * share,
+                   thread_width_scale=params.thread_width_scale * share ** 0.5)
 
 
 def shed_drops(axis_point, solution, ground_height_m, params, rng):

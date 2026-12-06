@@ -62,6 +62,8 @@ From: LAPTOP-25
   release speed. Thread catches conserve momentum, and shed pieces keep their depths in order. The physics
   correction increments the solve-cache revision.
 - An obstructed hanging-axis search tests clearance within 50 mm and warns if the best tested axis is still blocked.
+- New picture-only `EdgeDripParams.heavy_flow_m3_s` (keyword-only, default 0, off): sites wetter than it show drops
+  and thread width as if they carried that flow (`drip_threads.tamed_params`). Off leaves every build as before.
 - Solved columns default to `cull_shed_drops=True` and `shed_frame_margin=0.05`. Off-view sites keep their
   threads. Set `cull_shed_drops=False` to keep shed drops for reflections and shadows.
 

@@ -72,7 +72,8 @@ def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *
     winds = drip_wind.column_winds(sites, params, np.random.default_rng(params.seed + 6), detach.outward)
     ring_sets, velocities, drops = [], [], []
     for index, (site, solution, wind) in enumerate(zip(sites, solutions, winds)):
-        tubes, axis_point = head(site, solution, params)
+        site_params = drip_threads.tamed_params(site, params)
+        tubes, axis_point = head(site, solution, site_params)
         tubes += [(piece, np.c_[np.zeros((len(piece_speeds), 2)), -piece_speeds])
                   for piece, piece_speeds in drip_threads.piece_rings(
                       solution, params, axis_point, rng, profile_cache=profile_cache)]
@@ -82,7 +83,7 @@ def solved_water(sites, solutions, head, detach, ground_height_m, params, rng, *
             velocities.append(ring_velocities + np.c_[wind.speed_m_s(depths_m.mean(axis=1)), np.zeros(len(rings))])
         if camera is not None and not in_view[index]:
             continue
-        for drop in drip_threads.shed_drops(axis_point, solution, ground_height_m, params, rng):
+        for drop in drip_threads.shed_drops(axis_point, solution, ground_height_m, site_params, rng):
             depth_m = drop['depth_m']
             drop['centre_m'][:2] += wind.drift_m(depth_m)
             if camera is not None:

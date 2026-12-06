@@ -340,7 +340,10 @@ Drawn ropes stay only for a look the solver cannot reach, and to rebuild earlier
   down. Wind fans out each column as it falls. A sparse scatter of rain falls between the columns.
 - **Shown share:** a rope carrying several mL/s sheds a dense curtain of drops; `shed_drop_share`
   (picture-only, like `render_scale`) shows a random share of them, for long ropes with sparse drops
-  between. By default, only columns in the camera view emit shed drops. A shed drop's centre must fall
+  between. `heavy_flow_m3_s` (picture-only, `drip_threads.tamed_params`) evens out the ropes: a site wetter
+  than it shows its drops and thread width as if it carried that flow, drops in proportion and width by the
+  square root (flows spread about 14x, 1-14.5 mL/s in 261116 v49, and above 2-3 mL/s a drip turns into a
+  rope and its dense curtain). By default, only columns in the camera view emit shed drops. A shed drop's centre must fall
   inside the frame plus a 5 % margin after wind drift. The threads remain, and the scatter follows the
   retained sheds. Disable `cull_shed_drops` when off-frame drops need to contribute reflections or shadows.
   261116 v46: drops 131,600 → 26,900, render 43 → 2.5 min, scene 1.85 → 0.94 GB, no pop at the frame edge.
@@ -366,6 +369,7 @@ Drawn ropes stay only for a look the solver cannot reach, and to rebuild earlier
 | Parameter | Value |
 |---|---|
 | `shed_drop_share` | 1 (picture-only; sparse drops under long ropes: about 0.25) |
+| `heavy_flow_m3_s` | 0, off (picture-only; 261116 v51: 4e-6) |
 | `cull_shed_drops`, `shed_frame_margin` | True, 0.05 of the frame width and height beyond each edge |
 | `scatter_diameter_m` | 0.4–2.6 mm, log-uniform |
 | `scatter_fraction` | 0.7 of the shed drops |
