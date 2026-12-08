@@ -125,7 +125,7 @@ Rule: Name new files and folders in lowercase kebab-case and Python files in sna
 Read: [pipeline.md](references/scene/pipeline.md)
 
 **AST_04 — Proposing Materials And Shop Assets**  
-Rule: Send every candidate (textures, plants, models) for the user's review in one list across all sources (Poly Haven, Quixel, Maxtree and others), preferred first, each with its source, id, real size and why it fits; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them through the user's Fab sign-in, under the free Professional licence of the Fab Standard License. Maxtree is paid: the user buys and downloads.  
+Rule: Send every candidate (textures, plants, models) for the user's review in one list across all sources (Quixel, Poly Haven, Maxtree and others), preferred first, each with its source, id, real size and why it fits; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them through the user's Fab sign-in, under the free Professional licence of the Fab Standard License. Maxtree is paid: the user buys and downloads.  
 Read: [texture-selection.md](references/materials/texture-selection.md), [sources.md](references/workflow/sources.md)
 
 ### Safety

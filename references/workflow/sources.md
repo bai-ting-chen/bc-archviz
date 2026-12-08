@@ -7,9 +7,9 @@ procedure in its topic reference.
 ## Assets
 | Source | Gives | Access | Licence / cost | Who downloads | Procedure |
 |---|---|---|---|---|---|
-| Poly Haven | materials, HDRIs | public API (`polyhaven_fetch.py`) | CC0 | agent | *Poly Haven* below |
-| Quixel Megascans (Fab) | materials, 3D models, plants, decals, brushes | built-in browser pane (`fab-search.js`, `fab-download.js`) + `fab_fetch.py`, RULES AST_04 | free, Fab Standard License (since Nov 2026) | agent, after the user's picks | *Quixel on Fab* below |
+| Quixel Megascans (Fab) | materials (first choice, [texture-selection.md](../materials/texture-selection.md)), 3D models, plants, decals, brushes | built-in browser pane (`fab-search.js`, `fab-download.js`) + `fab_fetch.py`, RULES AST_04 | free, Fab Standard License (since Nov 2026) | agent, after the user's picks | *Quixel on Fab* below |
 | Quixel Megaplants (Fab) | procedural trees; Blender only via USD | built-in browser pane (`fab-search.js`, `fab-download.js`) + `fab_fetch.py`, RULES AST_04 | free, Fab Standard License | agent, after the user's picks | *Quixel on Fab* below |
+| Poly Haven | materials, HDRIs | public API (`polyhaven_fetch.py`) | CC0 | agent | *Poly Haven* below |
 | Maxtree | plant models (single models and volumes) | public Store API (`maxtree_search.py`), RULES AST_04 | paid per model or volume | user | *Maxtree* below |
 | 3ds Max files | models from the user's own libraries | local files | per file | user | [max-import.md](../scene/max-import.md) |
 | IES files | measured light distributions | manufacturer sites | per manufacturer | user or agent | [ies-profiles.md](../scene/lighting/ies-profiles.md) |

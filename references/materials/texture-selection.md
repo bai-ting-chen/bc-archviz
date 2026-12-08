@@ -4,7 +4,7 @@ Use when: choosing a texture source or method for a surface, then scaling it and
 ## Choosing and scaling a texture
 | Case | Method | Criteria and checks |
 |---|---|---|
-| A scan fits (Poly Haven or local map) | scanned map, hit the target albedo with a per-channel gain (steps 3-4) | measured mean near the target (a map whose mean sits far from it will not scale cleanly); no rows of tie holes, strong directional stains or visible repeat on a large jointless surface, however good its mean |
+| A scan fits (Quixel Megascans, Poly Haven or local map) | scanned map, hit the target albedo with a per-channel gain (steps 3-4) | measured mean near the target (a map whose mean sits far from it will not scale cleanly); no rows of tie holes, strong directional stains or visible repeat on a large jointless surface, however good its mean |
 | Clean white finish (concrete, plaster, mortar) | steps 1–4 for the scan, then flat target plus a fraction of a scan's tonal variation: Mix(flat albedo, scaled scan, fac), fac set from the shot; desaturate, soften the normal map; leave out panel joints and tie holes unless the design has them | a good scan still reads dirty at its own contrast; white paint and plaster sit near 0.8 albedo, cement mortar lower |
 | Aggregate, chip or grain pattern | size is a design choice: take it from the brief or the reference; bake to a seamless image (numpy, tileable via FFT noise + wrapped stamps) when the renderer has no procedural textures (LuxCore) | judge the size at the shot's scale |
 | Formwork or panel texture with joints at its tile edges | tiled map with UVs offset by a fraction of a tile (see Tiled maps with joints below) | no joint line on the camera axis; no grid the reference doesn't have |
@@ -19,12 +19,14 @@ Use when: choosing a texture source or method for a surface, then scaling it and
   `renderer.luxcore.luxcore.textured_material` — native LuxCore tree (Randomized Tiling).
 
 ### Scaling and UV steps
-1. **Shortlist from a contact sheet:** Poly Haven thumbnails
-   (`cdn.polyhaven.com/asset_img/thumbs/<id>.png?width=300`) for 10-20 candidates in one image.
+1. **Shortlist from a contact sheet, Quixel Megascans first:** its range is wider and its scans are
+   better, so search it before Poly Haven (`asset_sheet.py`, sources.md › Quixel on Fab); its
+   listings state the scan size. Then search Poly Haven in the same pass: thumbnails
+   (`cdn.polyhaven.com/asset_img/thumbs/<id>.png?width=300`) for 10-20 candidates in one image;
    `api.polyhaven.com/assets?t=textures` filtered by id/tags finds what `polyhaven_fetch.py
-   search <category>` misses. Search Quixel Megascans in the same pass (`asset_sheet.py`,
-   sources.md › Quixel on Fab); their listings state the scan size. Then send the fits from both
-   sources as one candidate list for review (RULES AST_04), for example:
+   search <category>` misses. Send the fits from both sources as one candidate list for review
+   (RULES AST_04), a Megascans fit ahead of a Poly Haven fit unless the Poly Haven one clearly
+   fits better, for example:
 
    | Pick | Source | Id | Asset | Real size | Download | Why it fits |
    |---|---|---|---|---|---|---|
