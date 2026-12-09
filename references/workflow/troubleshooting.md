@@ -21,7 +21,7 @@ Fix: correct the first check that fails, then relaunch. See [machine-setup.md](m
 Seen as: `Blender connection timed out at 127.0.0.1:9876`
 Cause: Blender is running but has not answered in time: a render or a long script holds it.
 Fix: check what Blender is doing before sending more; never relaunch while a render runs.
-Split long scripts into shorter calls. See [machine-setup.md](machine-setup.md) › MCP tools.
+Split long scripts into shorter calls. See [machine-setup.md](machine-setup.md) › MCP tools. A job that cannot be split (a fine volume grid, a long render): register it with `bpy.app.timers.register`, return at once, and wait for its output file; Blender keeps working after a call times out.
 
 ### Blender MCP returns nothing or garbage
 Seen as: `Empty response from Blender`, `Invalid response from Blender at 127.0.0.1:9876: …` or

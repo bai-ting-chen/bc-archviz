@@ -48,7 +48,8 @@ Volumetric fog and mist with a density taken from the visibility distance; local
 
 **Steam over hot water** (a hot tub, a heated pool) is a small local volume, not site fog: `steam()`,
 density = noise × a fade with height above the water, forward-scattering (anisotropy ~0.5). Steps 1–3
-do not apply; step 5 does.
+do not apply; step 5 does. It gives soft wisps only. Vapor that carries the shot (a continuous field with
+swirls, tails and denser cores) is its own method: [vapor.md](vapor.md).
 
 | Parameter | Value |
 |---|---|

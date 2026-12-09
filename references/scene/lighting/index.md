@@ -36,7 +36,8 @@ the cheat sheet of common values. The camera and its exposure are in `references
 4. **Grey check.** Render once with a neutral grey override (view layer *Material Override*, albedo
    ~0.5) before judging materials. Check: light direction, falloff and contrast read as intended.
    A fault seen here is a lighting fault; fix it here, not in the materials.
-5. **Atmosphere.** Fog and mist: [fog.md](fog.md).
+5. **Atmosphere.** Fog and mist by visibility: [fog.md](fog.md). Low vapor with visible shape over warm water:
+   [vapor.md](vapor.md).
 
 | Source | Use for | Units and traps |
 |---|---|---|

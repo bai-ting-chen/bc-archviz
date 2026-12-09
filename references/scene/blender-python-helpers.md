@@ -15,6 +15,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `effects`
 
 - `anisotropy`: `anisotropy` — Directional microfacet roughness shared by reflective and transmissive materials.
+- `condensation`: `RunParams`, `DampParams`, `runs_mask`, `BeadParams`, `bead_zone`, `beads_mask`, `damp_mask`, `wall_wet_mask`, `FoggedGlassParams`, `fogged_glass`, `wet_look` — Condensation in a hot, humid room: beads, runs and damp patches on walls; fog, beads and run tracks on glass.
 - `flow_chart`: `add_flow_chart` — Flow chart of an edge surface: every vertex gets (distance along the edge, 0, -distance down the profile) in metres, so masks can be painted in flow coordinates (references/effects/wet-surfaces.md §4.3).
 - `variation_macro_tone`: `macro_tone` — World-space macro tone with independently switched albedo and roughness outputs.
 - `variation_per_unit_shading`: `unit_key`, `set_unit_keys`, `unit_values`, `random_tone_material` — Unit keys and independently hashed material variations.
@@ -224,9 +225,12 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `scene.lighting`
 
 - `atmosphere`: `sigma_from_visibility`, `fog_volume`, `volume_render_settings` — Volumetric Mie fog and mist with visibility-based extinction.
+- `density_slice`: `sample`, `save` — Save a flat slice of a volume's density grid as a grey image, to look at the grid without rendering it.
 - `emitter_shading`: `lens_luminance`, `lit_once`, `emitter` — Visible emitter luminance and ray visibility.
 - `hdri`: `world_hdri`, `hdri_analyse`, `world_hdri_lux`, `sun_from_direction` — HDRI worlds for day, night or interiors, scaled in physical units, plus a test sun.
 - `ies_fixture`: `ies_light` — IES-distributed light fixtures in photometric units.
 - `ies_profile`: `ies_read` — LM-63 type C photometric profile parsing.
 - `light_fixtures`: `downlight`, `led_strip`, `panel_light` — Photometric spot, strip and panel fixtures.
 - `photometry`: `ev100` — Photometric conversions shared by lights, the physical camera and the HDRI world.
+- `vapor_field`: `FieldParams`, `density_group`, `build` — Vapor over water as one continuous field: a layer of uneven thickness, torn open in places, carried through eddies.
+- `vapor_grid`: `VaporGridParams`, `vapor_material`, `warp`, `billows`, `flow_through_eddies`, `density_volume` — Vapor as a density grid: evaluate a density field on cubic voxels, carry it through an eddy flow, shade it as Mie scatter.

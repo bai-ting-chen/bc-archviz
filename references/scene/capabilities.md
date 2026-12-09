@@ -45,6 +45,8 @@ What the pipeline can do and which technique does it; each row was proved with a
 | Modelled grass blades | Principled + Translucent, per-instance tone + dry patches (`materials.vegetation.vegetation.blade_material`) | solid |
 | Wet lawn / wet ground | dry^gamma + water coat (`materials.vegetation.vegetation.WET_BLADE_DEFAULTS`, `materials.ground.ground.ground_material(wet_gamma)`) | solid, control-proved |
 | Volumetric fog / mist | Volume Scatter Mie, sigma = 3.912/V (`atmosphere.fog_volume`) | solid, control-proved (1.000) |
+| Low vapor over warm water: one field with swirls, tails, dense and empty areas | Geometry Nodes density grid on cubic voxels, carried through a curl-noise flow (Grid Voxelize, Grid Advect), clumps laid over, Mie scatter ([vapor.md](lighting/vapor.md)) | used (one study); grid control `vapor_field_check.py`; `scene.lighting.vapor_field` |
+| Condensation on walls, ceiling and glass | bead zone as the source, beads and runs as a water film, damp patches without a coat, fogged pane with cleared run tracks ([condensation.md](../effects/condensation.md)) | test (one study); graph control `condensation_graph_check.py`; `effects.condensation` |
 | Runoff / leak streaks below drip edges | GN raycast drip-edge field + streak shader (`effects.wear.add_leak_field`, `add_runoff`) | solid, control-proved |
 | Concrete cracks | corner shrinkage cracks + patchy Voronoi map-cracking (`effects.wear.add_cracks`) | solid, control-proved |
 | Glazing distortion | roller wave + IGU pillowing bump (`materials.glass.glass.glass_distortion`) | solid |

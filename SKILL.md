@@ -48,11 +48,11 @@ Read the files for the stage you are in.
 - [Terrain](references/scene/environment/terrain.md): naturally sloped ground around a building pad
 
 ### 3. Camera, light and materials (→ GAT_03)
-- [Lighting](references/scene/lighting/index.md): HDRI, lumens, IES fixtures, fog; the cheat sheet of common values
+- [Lighting](references/scene/lighting/index.md): HDRI, lumens, IES fixtures, fog, vapor over water; the cheat sheet of common values
 - [Camera](references/scene/camera/camera.md): view, verticals, exposure, white balance, depth of field
 - [Reference match](references/scene/reference-match.md): recreating a reference image, camera first
 - [Materials](references/materials/index.md): general rules, material families (water in `materials/water/`) and
-  shared effects (`references/effects/`: wear, variation, wet surfaces, caustics, anisotropy); the index routes all three
+  shared effects (`references/effects/`: wear, variation, wet surfaces, condensation, caustics, anisotropy); the index routes all three
 
 ### 4. Look rounds and controls (→ GAT_04)
 - [Renderer choice](references/renderer/renderer-choice.md): Cycles, or LuxCore for caustics
@@ -77,7 +77,7 @@ Reference folders and code folders use the same topic names. Each code folder's 
 | Research (reference library, new methods, video) | `references/research/` | `scripts/research/` |
 | Scene: Rhino and Max import, camera, reference match, lighting, environment | `references/scene/` | `scripts/blender/core/`, `scripts/blender/scene/`, `scripts/scene/` |
 | Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` |
-| Effects: caustics, variation, wet surfaces | `references/effects/` | `scripts/blender/effects/` |
+| Effects: caustics, variation, wet surfaces, condensation | `references/effects/` | `scripts/blender/effects/` |
 | Wear by mechanism and shared locations/patterns | `references/effects/wear/` | `scripts/blender/effects/wear/` |
 | Renderer: Cycles and LuxCore, finals | `references/renderer/` | `scripts/blender/renderer/` |
 | Review: controls, validation | `references/review/` | `scripts/controls/`, `scripts/review/` |

@@ -30,6 +30,19 @@
 - Node-group menu inputs (e.g. *Scatter on Surface* "Instance Type") take the item name as a
   string: `node.inputs["Instance Type"].default_value = "Collection"`.
 
+## Volume grids (Geometry Nodes)
+- **Grid Advect does nothing, without a warning, unless the voxels are exact cubes.** Volume Cube spaces its
+  samples (resolution − 1) apart: make each side a whole number of voxels and set resolution = count + 1.
+  Proved with a constant velocity: a sphere moves 0.5 m on cubic voxels and 0 m with one extra sample on one axis.
+- **Grid Voxelize before Grid Advect.** A uniform region is stored as one value per 8-voxel block, and the flow
+  writes into such a block only along its faces: thin vapor lands on a lattice of bars and boxes 8 voxels apart.
+- A voxel at the background value may be inactive and cannot receive anything carried into it: keep a tiny
+  value everywhere (1e-4).
+- Grid Curl and Grid Advect work in world units (metres, seconds).
+- Field to Grid items: `node.grid_items.new("VECTOR", "Name")`; the socket then carries that name.
+- A grid has no values to read from Python: sample it onto mesh vertices with Sample Grid and read the
+  attribute (`scene.lighting.density_slice`).
+
 ## Mesh / scene
 - Subdivision adaptive (5.x): the properties live on the **Subdivision Surface modifier** —
   `mod.use_adaptive_subdivision`, `mod.adaptive_space='PIXEL'`, `mod.adaptive_pixel_size`. The old
@@ -51,6 +64,9 @@
 
 ## MCP
 - `execute_blender_code`: `result` must be a dict, not a string.
+- A second Blender started with `--factory-startup` while another Blender is open moves the extensions' Python
+  wheels aside (`extensions/.local/.../site-packages` ends up holding only `.~stale~` folders). Start Blender
+  normally once afterwards and check an extension import (`import rhino3dm`) before relying on it.
 - Shader Attribute node on a missing attribute returns 0 (not an error) — gate masks that
   treat 0 as meaningful.
 
