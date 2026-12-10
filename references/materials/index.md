@@ -61,7 +61,7 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 | [Variation: Per Unit, Shading](../effects/variation-per-unit-shading.md) | `effects.variation_per_unit_shading` |
 | [Variation: Per Unit, Geometry](../effects/variation-per-unit-geometry.md) | no builder yet |
 | [Variation: Macro Tone](../effects/variation-macro-tone.md) | `effects.variation_macro_tone` |
-| [Condensation](../effects/condensation.md) (beads, runs, damp, fogged glass) | `effects.condensation` |
+| [Condensation](../effects/condensation.md) (drops, streams, fogged glass, damp wall, ceiling drips) | `effects.condensation_simulation`, `effects.condensation_surface`, `effects.condensation_drips` |
 | [Wet Surfaces](../effects/wet-surfaces.md) | `materials.vegetation.vegetation.WET_BLADE_DEFAULTS`, `materials.ground.ground.ground_material`, `materials.water.wet_wall_proxy` |
 | [Caustics](../effects/caustics.md) | `geometry_node_caustics`; LuxCore `renderer.luxcore` |
 

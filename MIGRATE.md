@@ -1135,4 +1135,19 @@ From: LAPTOP-25
 ## Check after pull
 - `scripts/controls/water/edge_drips_check.py` passes every check.
 
+# MIGRATE: condensation rebuilt as a simulation
+From: LAPTOP-25
+
+## What changed
+- Removed: `scripts/blender/effects/condensation.py` (`effects.condensation`: `RunParams`, `BeadParams`, `DampParams`,
+  `FoggedGlassParams`, `runs_mask`, `bead_zone`, `beads_mask`, `damp_mask`, `wall_wet_mask` with run, damp and bead
+  params, `fogged_glass(name, params, ...)`) and `scripts/controls/effects/condensation_graph_check.py`. A study script
+  that imports `effects.condensation` now fails.
+- `wet_look` moved unchanged to `effects.condensation_surface.wet_look`.
+
+## Check after pull
+- `grep -rnE "effects\.condensation\b|effects import condensation\b|condensation_graph_check" scripts/ references/ SKILL.md` returns nothing.
+- `python scripts/controls/effects/condensation_check.py` (MCP venv python) ends with "condensation_check passed".
+- `python scripts/workflow/structure_check.py` reports 0 problems.
+
 Remove each section after applying it; delete this file when none is left.

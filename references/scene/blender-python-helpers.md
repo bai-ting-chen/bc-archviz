@@ -15,7 +15,9 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `effects`
 
 - `anisotropy`: `anisotropy` — Directional microfacet roughness shared by reflective and transmissive materials.
-- `condensation`: `RunParams`, `DampParams`, `runs_mask`, `BeadParams`, `bead_zone`, `beads_mask`, `damp_mask`, `wall_wet_mask`, `FoggedGlassParams`, `fogged_glass`, `wet_look` — Condensation in a hot, humid room: beads, runs and damp patches on walls; fog, beads and run tracks on glass.
+- `condensation_drips`: `DripParams`, `recent_falls`, `ring_heights`, `add_rings`, `build_falling_drops` — Drops that fall from a condensing ceiling: the ones in the air at this instant, and the rings on the pool.
+- `condensation_simulation`: `CondensationParams`, `enlarged`, `CondensationResult`, `cap_volume_factor`, `overlapping_pairs`, `simulate`, `save`, `load` — Dropwise condensation on a vertical surface: one model that grows the drop field and the streams.
+- `condensation_surface`: `footprint_axes`, `bake_masks`, `mask_image`, `remove_objects_with_data`, `surface_frame`, `cap_mesh`, `build_drops`, `fogged_glass`, `wall_wet_mask`, `wet_look`, `drop_highlights` — Put a condensation simulation on a surface in Blender: drop geometry, and one mask image for the shaders.
 - `flow_chart`: `add_flow_chart` — Flow chart of an edge surface: every vertex gets (distance along the edge, 0, -distance down the profile) in metres, so masks can be painted in flow coordinates (references/effects/wet-surfaces.md §4.3).
 - `variation_macro_tone`: `macro_tone` — World-space macro tone with independently switched albedo and roughness outputs.
 - `variation_per_unit_shading`: `unit_key`, `set_unit_keys`, `unit_values`, `random_tone_material` — Unit keys and independently hashed material variations.
