@@ -2,23 +2,30 @@
 
 Part A, plain python (MCP venv python), no render:
     python scripts/controls/effects/condensation_check.py
-simulates a wall patch, a ceiling patch and a slider case with fixed seeds, checks the model's rules and
-prints the numbers as JSON. Part B runs too when bpy imports, without rendering:
+simulates a wall patch, a ceiling patch and a slider case with fixed seeds, checks the model's rules, the
+choice of drops for a camera (one-pixel rule, thinning towards an edge), the veil's mean cover and the pool
+edge (meniscus rise, rings mirrored by the walls), and prints the numbers as JSON. Part B runs too when bpy
+imports, without rendering:
     blender -b --python-exit-code 1 --python scripts/controls/effects/condensation_check.py
-builds the drops, the mask image, the fogged glass and a wet wall material for a 1 x 1 m surface and checks
-objects, attributes and nodes. Fails on the first broken check list.
+builds the drops, the mask image, the fogged glass, a wet wall material with its veil and light spots, and the
+pool's wet mark for a 1 x 1 m surface and checks objects, attributes and nodes. Fails on the first broken
+check list.
 """
 import dataclasses
 import json
+import math
 import os
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
+from effects import condensation_masks as masks  # noqa: E402
 from effects import condensation_simulation as simulation  # noqa: E402
+from effects import condensation_visible_drops as visible_drops  # noqa: E402
+from materials.water import pool_edge  # noqa: E402
 
-# real-size sealed wall (references/effects/condensation.md step 1), small enough to run in seconds
+# real-size sealed wall (references/effects/condensation.md step 2), small enough to run in seconds
 WALL = simulation.CondensationParams(width_m=0.10, height_m=0.15, seed=7, streams_per_m=40.0, contact_angle_deg=50.0,
                                      smallest_radius_m=0.00015, slide_radius_m=0.0036)
 # falls_per_m2 high, so a small patch ends after a few falls
@@ -28,6 +35,15 @@ SMALL_SLIDER = dataclasses.replace(WALL, seed=9, largest_slider_radius_m=0.001)
 SCALE = 3.0
 SCALE_TOLERANCE = 0.02                  # share
 PERCENTILES = [5, 50, 95, 99.9, 100]
+# a synthetic camera 0.6 m in front of the wall patch: 36 mm sensor, 50 mm lens, 3000 px frame (a pixel about
+# 0.14 mm on the patch); drops at least 4 px wide stay geometry
+CAMERA_POSITION_M = (0.05, 0.075, 0.6)
+SENSOR_WIDTH_MM, FOCAL_LENGTH_MM, FRAME_WIDTH_PX, LEAST_PX = 36.0, 50.0, 3000, 4.0
+THINNING_FADE_M = 0.05                  # the wall patch's drops thin out towards x = 0 over this distance
+VEIL_PIXEL_M, VEIL_MEAN_COVER = 0.012, 0.55
+MEAN_TOLERANCE = 0.01                   # share
+MENISCUS_RISE_AT_40_DEG_M = 0.0023      # sqrt(2 (1 - sin 40 deg)) x 2.7 mm capillary length
+MENISCUS_TOLERANCE = 0.05               # share
 
 
 def overlap_depths(result):
@@ -100,47 +116,129 @@ def check_without_blender(problems):
     numbers["small_slider"] = {"tracks": len(lengths), "longest_track_mm": round(1000.0 * max(lengths, default=0.0), 2)}
     if max(lengths, default=0.0) < 10.0 * SMALL_SLIDER.largest_slider_radius_m:
         problems.append("a slider held below its stop radius does not travel (longest track %.1f mm)" % (1000.0 * max(lengths, default=0.0)))
+
+    check_drop_choice(problems, numbers, wall)
+    check_veil(problems, numbers, wall)
+    check_pool_edge(problems, numbers)
     return numbers
 
 
+def check_drop_choice(problems, numbers, wall):
+    """The one-pixel rule keeps exactly the drops at least LEAST_PX wide; thinning keeps a share that falls to 0
+    at the edge and is whole beyond the fade."""
+    frame_matrix = np.identity(4)                                    # the patch in the world's x-y plane
+    shown = visible_drops.drops_wider_than_pixels(wall, frame_matrix, CAMERA_POSITION_M, SENSOR_WIDTH_MM, FOCAL_LENGTH_MM,
+                                                  FRAME_WIDTH_PX, LEAST_PX)
+    distance_m = np.hypot(np.hypot(wall.x_m - CAMERA_POSITION_M[0], wall.y_m - CAMERA_POSITION_M[1]), CAMERA_POSITION_M[2])
+    width_px = 2.0 * wall.radius_m * FOCAL_LENGTH_MM * FRAME_WIDTH_PX / (distance_m * SENSOR_WIDTH_MM)
+    wide_enough = width_px >= LEAST_PX
+    numbers["pixel_rule"] = {"drops": int(wall.x_m.size), "kept": int(shown.x_m.size), "narrowest_kept_px": round(float(width_px[wide_enough].min()), 3)}
+    if shown.x_m.size != int(wide_enough.sum()) or not np.array_equal(shown.x_m, wall.x_m[wide_enough]):
+        problems.append("the one-pixel rule kept %d drops, %d are at least %.0f px wide" % (shown.x_m.size, wide_enough.sum(), LEAST_PX))
+    if not 0 < shown.x_m.size < wall.x_m.size:
+        problems.append("the one-pixel rule case keeps all or none of the drops: not a test")
+
+    thinned = visible_drops.thin_towards_edge(wall, wall.x_m, THINNING_FADE_M, seed=7)
+    kept_share = []
+    for low_m, high_m in ((0.0, 0.1 * THINNING_FADE_M), (0.45 * THINNING_FADE_M, 0.55 * THINNING_FADE_M), (THINNING_FADE_M, wall.params.width_m)):
+        before = int(((wall.x_m >= low_m) & (wall.x_m < high_m)).sum())
+        after = int(((thinned.x_m >= low_m) & (thinned.x_m < high_m)).sum())
+        kept_share.append(round(after / max(before, 1), 3))
+    numbers["thinning"] = {"kept_share_at_edge_middle_beyond": kept_share}
+    if not (kept_share[0] < 0.15 and abs(kept_share[1] - 0.5) < 0.1 and kept_share[2] == 1.0):
+        problems.append("thinning keeps %s of the drops at the edge, mid-fade and beyond (want <0.15, about 0.5, 1)" % kept_share)
+
+
+def check_veil(problems, numbers, wall):
+    """The veil raster's mean cover is the asked mean."""
+    pixel_m = wall.params.smallest_radius_m / 0.5
+    cover, fog, stream = masks.bake_masks(wall, pixel_m, refog_steps=12)
+    veil_cover, _veil_fog, _veil_stream = masks.veil_rasters(cover, fog, stream, pixel_m, VEIL_PIXEL_M, VEIL_MEAN_COVER)
+    numbers["veil"] = {"raster_px": list(veil_cover.shape), "mean_cover": round(float(veil_cover.mean()), 4), "asked": VEIL_MEAN_COVER}
+    if abs(float(veil_cover.mean()) / VEIL_MEAN_COVER - 1.0) > MEAN_TOLERANCE:
+        problems.append("veil mean cover %.4f, asked %.2f" % (veil_cover.mean(), VEIL_MEAN_COVER))
+
+
+def check_pool_edge(problems, numbers):
+    """Meniscus rise at 40 degrees; the walls' mirror images of the falls; the grid's fine edge cells."""
+    rise_m = pool_edge.meniscus_rise_m(40.0)
+    falls = (np.array([1.0, 2.5]), np.array([0.5, 3.0]), np.array([0.4, 1.2]), np.array([0.002, 0.003]))
+    bounds_m = (0.0, 4.0, 0.0, 6.0)
+    mirrored = pool_edge.with_wall_reflections(falls, bounds_m)
+    want_x = np.concatenate([falls[0], -falls[0], 8.0 - falls[0], falls[0], falls[0]])
+    want_y = np.concatenate([falls[1], falls[1], falls[1], -falls[1], 12.0 - falls[1]])
+    lines_m = pool_edge.edge_refined_grid_lines(0.0, 1.0, 0.01)
+    cells_m = np.diff(lines_m)
+    numbers["pool_edge"] = {"meniscus_rise_mm": round(1000.0 * rise_m, 3), "falls_with_images": int(mirrored[0].size),
+                            "edge_cell_mm": round(1000.0 * float(cells_m[0]), 3), "middle_cell_mm": round(1000.0 * float(np.median(cells_m)), 3)}
+    if abs(rise_m / MENISCUS_RISE_AT_40_DEG_M - 1.0) > MENISCUS_TOLERANCE:
+        problems.append("meniscus rise %.3f mm at 40 deg, want 2.3 mm" % (1000.0 * rise_m))
+    if not (np.allclose(mirrored[0], want_x) and np.allclose(mirrored[1], want_y)
+            and np.array_equal(mirrored[2], np.tile(falls[2], 5)) and np.array_equal(mirrored[3], np.tile(falls[3], 5))):
+        problems.append("with_wall_reflections does not give the falls and their four mirror images")
+    if not (math.isclose(lines_m[0], 0.0) and math.isclose(lines_m[-1], 1.0) and np.all(cells_m > 0.0)):
+        problems.append("edge_refined_grid_lines does not run from start to end in increasing steps")
+
+
 def check_in_blender(problems, numbers):
-    """Part B: drops, mask image and both materials for a 1 x 1 m surface, counted."""
+    """Part B: drops, mask image, both materials, the wall's veil and light spots and the pool's wet mark for a
+    1 x 1 m surface, counted."""
     import bpy
+    from effects import condensation_drops, condensation_glass, condensation_wall
     from effects import condensation_surface as surface
+    from materials.shared.node_graph import NodeGraph
+    from materials.water import pool_wet_mark
 
     result = simulation.simulate(simulation.enlarged(dataclasses.replace(WALL, width_m=1.0, height_m=1.0, growth_patch_m=0.5, streams_per_m=4.0), 8.0))
     frame = surface.surface_frame("condensation-check-frame", (0.0, 0.0, 0.0), (1, 0, 0), (0, 0, 1))
     pixel_m = result.params.smallest_radius_m / 0.5
-    cover, fog, stream = surface.bake_masks(result, pixel_m, refog_steps=12)
+    cover, fog, stream = masks.bake_masks(result, pixel_m, refog_steps=12)
     image = surface.mask_image("condensation-check-mask", cover, fog, stream)
-    drops = surface.build_drops("condensation-check-drops", result, frame)
+    drops = condensation_drops.build_drops("condensation-check-drops", result, frame, cast_shadow=False)
     caps = [scene_object for scene_object in bpy.data.objects if scene_object.name.startswith("condensation-check-drops-cap-")]
     attributes = {attribute.name for attribute in drops.data.attributes}
     instancing = drops.modifiers[0].node_group
     size_m = (1.0, 1.0)
-    glass = surface.fogged_glass("condensation-check-glass", image, frame, size_m)
-    bare_glass = surface.fogged_glass("condensation-check-glass-bare", image, frame, size_m, fog=False, drop_interface=False)
+    glass = condensation_glass.fogged_glass("condensation-check-glass", image, frame, size_m)
+    bare_glass = condensation_glass.fogged_glass("condensation-check-glass-bare", image, frame, size_m, fog=False, drop_interface=False)
 
-    from materials.shared.node_graph import NodeGraph
     wall = bpy.data.materials.new("condensation-check-wall")
     graph = NodeGraph(wall)
     shader = graph.node("ShaderNodeBsdfPrincipled", (1500, 200))
-    film, damp = surface.wall_wet_mask(graph, [(image, frame, size_m)])
+    film, damp = condensation_wall.wall_wet_mask(graph, [(image, frame, size_m)])
+    position = graph.node("ShaderNodeNewGeometry", (-1400, 2600)).outputs["Position"]
+    nodes_before_mark = len(wall.node_tree.nodes)
+    damp = graph.math("MAXIMUM", damp, pool_wet_mark.wet_mark(graph, position, pool_z_m=0.0), (1000, 1200))
+    wet_mark_nodes = len(wall.node_tree.nodes) - nodes_before_mark - 1
     dry_colour = graph.node("ShaderNodeRGB", (0, 400)).outputs[0]
     dry_roughness = graph.node("ShaderNodeValue", (0, 0)).outputs[0]
-    colour, roughness = surface.wet_look(graph, shader, dry_colour, dry_roughness, film, damp)
+    colour, roughness = condensation_wall.wet_look(graph, shader, dry_colour, dry_roughness, film, damp)
     graph.link(colour, shader.inputs["Base Color"])
     graph.link(roughness, shader.inputs["Roughness"])
     graph.link(shader.outputs[0], graph.node("ShaderNodeOutputMaterial", (1800, 200)).inputs["Surface"])
+
+    veil_image = surface.mask_image("condensation-check-veil", *masks.veil_rasters(cover, fog, stream, pixel_m, VEIL_PIXEL_M, VEIL_MEAN_COVER))
+    nodes_before_veil = len(wall.node_tree.nodes)
+    condensation_wall.veil(wall, [(veil_image, frame, size_m)], colour=(0.5, 0.55, 0.62), amount=0.38, roughness_gain=0.5,
+                           patch_per_m=1.3, grows_in_z_m=(0.0, 0.3))
+    veil_nodes = len(wall.node_tree.nodes) - nodes_before_veil
+    spot_image = surface.mask_image("condensation-check-spots", masks.light_spot_raster(result, pixel_m, (0.5, 2.0)), fog, stream)
+    nodes_before_spots = len(wall.node_tree.nodes)
+    condensation_wall.light_spots(wall, [(spot_image, frame, size_m)])
+    spot_nodes = len(wall.node_tree.nodes) - nodes_before_spots
 
     def count(tree, kind):
         return sum(1 for node in tree.nodes if node.bl_idname == kind)
 
     numbers["blender"] = {"points": len(drops.data.vertices), "caps": len(caps), "mask_px": list(image.size),
                           "glass_nodes": len(glass.node_tree.nodes), "bare_glass_nodes": len(bare_glass.node_tree.nodes),
-                          "wall_image_lookups": count(wall.node_tree, "ShaderNodeTexImage")}
+                          "wall_image_lookups": count(wall.node_tree, "ShaderNodeTexImage"),
+                          "wet_mark_nodes": wet_mark_nodes, "veil_nodes": veil_nodes, "light_spot_nodes": spot_nodes,
+                          "drops_cast_shadow": drops.visible_shadow}
+    # a mask lookup is 10 nodes; the veil adds 8 to it (11 growing in with height), the light spots 2; the wet mark is 17
     expected = {"points": int(result.x_m.size), "caps": 7, "mask_px": [int(round(1.0 / pixel_m))] * 2,
-                "glass_nodes": 23, "bare_glass_nodes": 17, "wall_image_lookups": 1}
+                "glass_nodes": 23, "bare_glass_nodes": 17, "wall_image_lookups": 3,
+                "wet_mark_nodes": 17, "veil_nodes": 21, "light_spot_nodes": 12, "drops_cast_shadow": False}
     for key, value in expected.items():
         if numbers["blender"][key] != value:
             problems.append("blender %s is %s, expected %s" % (key, numbers["blender"][key], value))

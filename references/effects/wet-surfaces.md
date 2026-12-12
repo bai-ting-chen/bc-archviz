@@ -26,7 +26,7 @@ Specific layers are described in §4. Generic layers are written once, in their 
   patch mask).
 - Wet look, soil: `materials.ground.ground.ground_material(wet_gamma=1.4)` darkens the whole ground and
   multiplies its roughness by `wet_rough` (0.6). It adds no coat and no mask: damp soil, not a water film.
-- Other materials: the Gamma node and coat values of §4.1 on their own Principled; `effects.condensation_surface.wet_look`
+- Other materials: the Gamma node and coat values of §4.1 on their own Principled; `effects.condensation_wall.wet_look`
   applies them by a film mask and a damp mask.
 - Wet extent behind falling water: `scripts/blender/materials/water/wet_wall_proxy.py` (`materials.water.wet_wall_proxy`),
   `build_proxy(lip, pool_z, WetParams)`; `falling_film_assembly.falling_film(wet_proxy=...)` replaces the proxy mesh in place.

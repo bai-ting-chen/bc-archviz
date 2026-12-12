@@ -4,7 +4,7 @@
     e.g.  ... _wip/simulation glass-v01 width_m=0.5 height_m=0.8 slide_radius_m=0.0034
 
 Keys are the fields of effects.condensation_simulation.CondensationParams (a range as bead_radius_share=0.1,0.28); picture_scale=5 makes all the water
-five times larger than life (a surface seen from across a room; references/effects/condensation.md step 8).
+five times larger than life (a surface seen from across a room; references/effects/condensation.md steps 1-2).
 Writes <output-folder>/<name>.npz (read it in Blender with condensation_simulation.load) and <name>.png
 (fog grey, swept tracks darker the younger they are, running ones blue; drops light, beads amber, heads blue).
 Run with the MCP venv python (numpy, Pillow).

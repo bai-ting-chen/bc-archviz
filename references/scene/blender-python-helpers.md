@@ -16,8 +16,13 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 - `anisotropy`: `anisotropy` — Directional microfacet roughness shared by reflective and transmissive materials.
 - `condensation_drips`: `DripParams`, `recent_falls`, `ring_heights`, `add_rings`, `build_falling_drops` — Drops that fall from a condensing ceiling: the ones in the air at this instant, and the rings on the pool.
+- `condensation_drops`: `remove_objects_with_data`, `cap_mesh`, `build_drops`, `drop_highlights` — Condensation drops as geometry in Blender: one spherical cap per simulated drop, and lights that reach only the drops.
+- `condensation_glass`: `fogged_glass` — The pane that carries condensation in Blender: fog between the drops, cleared in the tracks, glass to water under a drop.
+- `condensation_masks`: `footprint_axes`, `bake_masks`, `averaged`, `veil_rasters`, `light_spot_raster` — Bake a condensation result into rasters for the shaders: drop cover, fog and stream, the veil, the light spots.
 - `condensation_simulation`: `CondensationParams`, `enlarged`, `CondensationResult`, `cap_volume_factor`, `overlapping_pairs`, `simulate`, `save`, `load` — Dropwise condensation on a vertical surface: one model that grows the drop field and the streams.
-- `condensation_surface`: `footprint_axes`, `bake_masks`, `mask_image`, `remove_objects_with_data`, `surface_frame`, `cap_mesh`, `build_drops`, `fogged_glass`, `wall_wet_mask`, `wet_look`, `drop_highlights` — Put a condensation simulation on a surface in Blender: drop geometry, and one mask image for the shaders.
+- `condensation_surface`: `surface_frame`, `mask_image`, `masks_in_frame` — Place a condensation simulation on a surface in Blender: the surface frame, the packed mask image and its lookup.
+- `condensation_visible_drops`: `keep_drops`, `drops_wider_than_pixels`, `thin_towards_edge` — Choose which simulated drops become geometry: those wide enough to cover a pixel, thinned out towards a zone's edge.
+- `condensation_wall`: `wall_wet_mask`, `wet_look`, `veil`, `light_spots` — Condensation on an opaque wall or ceiling in Blender: wet and damp masks, the wet look, the veil and the light spots.
 - `flow_chart`: `add_flow_chart` — Flow chart of an edge surface: every vertex gets (distance along the edge, 0, -distance down the profile) in metres, so masks can be painted in flow coordinates (references/effects/wet-surfaces.md §4.3).
 - `variation_macro_tone`: `macro_tone` — World-space macro tone with independently switched albedo and roughness outputs.
 - `variation_per_unit_shading`: `unit_key`, `set_unit_keys`, `unit_values`, `random_tone_material` — Unit keys and independently hashed material variations.
@@ -162,8 +167,10 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `impact_splash`: `splash` — Foot splash; water impact fields and geometry.
 - `mesh_builders`: `from_arrays`, `film_sheet`, `tubes`, `revolve`, `ring_tubes`, `spheroids` — Water meshes: closed sheets, string tubes, drop spheroids and bubble domes.
 - `motion_blur`: `fall_speed`, `set_velocity`, `film_velocity`, `falling_velocity`, `exposure_smear`, `enable_motion_blur` — Motion blur for still water: a per-vertex `velocity` attribute (m/s) read by Cycles deformation motion blur (references/materials/water/water-free-falling-film.md §4.9).
+- `pool_edge`: `meniscus_rise_m`, `edge_refined_grid_lines`, `pool_bounds_m`, `add_meniscus`, `with_wall_reflections` — Where a pool's water meets its walls: the meniscus, the rings the walls send back, and a grid fine at the edges.
 - `pool_material`: `pool_water`, `thin_wall_copy` — Pool volume materials and thin-wall copies for open water shells.
 - `pool_ripples`: `RippleParams`, `grid`, `height_field`, `slope_stats` — Pool-surface height field around falling water: craters, crowns, rings, wall-parallel fronts, chop (references/materials/water/water-ripple.md).
+- `pool_wet_mark`: `wet_mark` — The damp mark a pool leaves on its wall, as a shader mask with no top edge (RULES MAT_03).
 - `ripple_bump`: `save_height_exr`, `height_range_mm`, `install_bump` — Write ripple heights as EXR images and install their lip-local bump mapping.
 - `seeded_noise`: `smoothstep`, `clustered_noise`, `unit_noise` — Smooth, irregular, seeded 1-D noise: the single noise source for the water fields (metres in, [-1, 1] out).
 - `sheet_valleys`: `SheetFrame`, `coordinate`, `world_vertices`, `end_arris`, `valleys`, `valley_points`, `roof_slope`, `sheet_detachment` — Where a corrugated or profiled sheet drips: the lowest point of each valley on its cut low end (references/materials/water/water-edge-drips.md §4.2b).

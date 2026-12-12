@@ -1150,4 +1150,26 @@ From: LAPTOP-25
 - `python scripts/controls/effects/condensation_check.py` (MCP venv python) ends with "condensation_check passed".
 - `python scripts/workflow/structure_check.py` reports 0 problems.
 
+# MIGRATE: condensation modules split by job
+From: LAPTOP-25
+
+## What changed
+- `effects.condensation_surface` keeps only `surface_frame`, `mask_image` and `masks_in_frame` (was the private
+  `_masks_in_frame`). The rest moved, unchanged in behaviour:
+  - to `effects.condensation_masks` (numpy): `bake_masks`, `footprint_axes`, `STREAM_FILM_SHARE`;
+  - to `effects.condensation_drops`: `build_drops`, `cap_mesh`, `drop_highlights`, `remove_objects_with_data`,
+    `OUTLINE_LEVELS`;
+  - to `effects.condensation_glass`: `fogged_glass`;
+  - to `effects.condensation_wall`: `wall_wet_mask`, `wet_look`.
+  A study script that calls these through `effects.condensation_surface` now fails with AttributeError.
+- `bake_masks(result, pixel_m, refog_steps, wet_tail_m=0.3, wet_tail_cover=0.55, seed=0)`: `swept_track_film` and
+  `stream_gather_m` are gone (a swept track carries no film; water only behind a running head).
+- `wall_wet_mask(graph, surface_masks, damp_under_drops=0.4, damp_in_traces=0.5)`: the default damp under drops
+  fell from 0.9 to 0.4, and traces are damp by default; pass the old values to keep an older look.
+
+## Check after pull
+- `grep -rnE "condensation_surface\.(bake_masks|build_drops|fogged_glass|wall_wet_mask|wet_look|footprint_axes|remove_objects_with_data|drop_highlights|cap_mesh)" scripts/ references/` returns nothing.
+- `python scripts/controls/effects/condensation_check.py` (MCP venv python) ends with "condensation_check passed".
+- `python scripts/workflow/structure_check.py` reports 0 problems.
+
 Remove each section after applying it; delete this file when none is left.

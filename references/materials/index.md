@@ -39,7 +39,7 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 | [Fabric](fabric/fabric.md) | `materials.fabric.fabric` |
 | Ground shader | `materials.ground.ground` |
 | [Vegetation](vegetation/vegetation.md) | `materials.vegetation.vegetation` |
-| Water: [Surface](water/water-surface.md) | `materials.water.pool_material`, `materials.water.water_mesh` |
+| Water: [Surface](water/water-surface.md) (pool body; its edge at the walls) | `materials.water.pool_material`, `materials.water.water_mesh`, `materials.water.pool_edge`, `materials.water.pool_wet_mark` |
 | Water: [Free-Falling Film](water/water-free-falling-film.md) | `materials.water.falling_film_assembly.falling_film` (`materials.water.ballistic_sheet`, `materials.water.film_surfaces`, `materials.water.film_fields`, `materials.water.film_fragments`) |
 | Water: [Attached Film](water/water-attached-film.md) | none yet; reuses the free-falling field layers (`materials.water.film_fields`) |
 | Water: [Ripple](water/water-ripple.md) | `materials.water.pool_ripples`, `materials.water.ripple_bump` |
@@ -61,7 +61,7 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 | [Variation: Per Unit, Shading](../effects/variation-per-unit-shading.md) | `effects.variation_per_unit_shading` |
 | [Variation: Per Unit, Geometry](../effects/variation-per-unit-geometry.md) | no builder yet |
 | [Variation: Macro Tone](../effects/variation-macro-tone.md) | `effects.variation_macro_tone` |
-| [Condensation](../effects/condensation.md) (drops, streams, fogged glass, damp wall, ceiling drips) | `effects.condensation_simulation`, `effects.condensation_surface`, `effects.condensation_drips` |
+| [Condensation](../effects/condensation.md) (drops, streams and traces, fogged glass, wall veil, ceiling drips) | `effects.condensation_simulation`, `effects.condensation_masks`, `effects.condensation_visible_drops`, `effects.condensation_surface`, `effects.condensation_drops`, `effects.condensation_glass`, `effects.condensation_wall`, `effects.condensation_drips` |
 | [Wet Surfaces](../effects/wet-surfaces.md) | `materials.vegetation.vegetation.WET_BLADE_DEFAULTS`, `materials.ground.ground.ground_material`, `materials.water.wet_wall_proxy` |
 | [Caustics](../effects/caustics.md) | `geometry_node_caustics`; LuxCore `renderer.luxcore` |
 
@@ -88,7 +88,7 @@ Water comes in three build methods: choose the method by the shot, then the file
 | Water (kind) | File |
 |---|---|
 | Rain dripping off an edge: trickles, cones, streams, drops, wet areas (procedural still) | [water-edge-drips.md](water/water-edge-drips.md); `materials.water.edge_drips` |
-| Pool, still water, wind ripples | [water-surface.md](water/water-surface.md) |
+| Pool, still water, wind ripples; the pool's edge at its walls (meniscus, wet mark) | [water-surface.md](water/water-surface.md) |
 | Sheet thrown off a lip, falling free | [water-free-falling-film.md](water/water-free-falling-film.md) |
 | Film clinging to a wall or glass | [water-attached-film.md](water/water-attached-film.md) |
 | Ripples and waves from impacts; choppy plunge pools | [water-ripple.md](water/water-ripple.md) |

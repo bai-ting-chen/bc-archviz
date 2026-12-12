@@ -17,7 +17,7 @@ import bmesh
 import bpy
 import numpy as np
 
-from effects.condensation_surface import remove_objects_with_data
+from effects.condensation_drops import remove_objects_with_data
 from materials.shared.dielectric import WATER_IOR, dielectric
 
 GRAVITY_M_S2 = 9.81
@@ -100,18 +100,24 @@ def add_rings(water, falls, params):
     return int((age_s > 0.0).sum())
 
 
-def build_falling_drops(name, falls, ceiling_z_m, pool_z_m, volume_factor, left_behind_radius_share):
+def build_falling_drops(name, falls, ceiling_z_m, pool_z_m, volume_factor, left_behind_radius_share, size_scale=1.0, clear_of=None):
     """The drops in the air, as slightly drawn-out spheres at the height their fall time gives, never below the
-    pool surface at pool_z_m. Still, not blurred: at a shutter of 1/20 s a real falling drop would be a streak."""
+    pool surface at pool_z_m. Still, not blurred: at a shutter of 1/20 s a real falling drop would be a streak.
+    size_scale multiplies each sphere's radius (a ceiling simulated at a picture scale gives drops that large).
+    clear_of = (point_xyz in m, distance in m) leaves out a drop nearer than that distance to the point, usually the camera:
+    a drop at 4.5x life size 1.45 m in front of the lens rendered as a bright ball 26 px wide."""
     remove_objects_with_data([scene_object for scene_object in bpy.data.objects if scene_object.name.startswith(name + "-")])
     water = dielectric("condensation-water", WATER_IOR)
     fall_x, fall_y, age_s, contact_radius_m = falls
     built = []
     for index in np.flatnonzero(age_s < 0.0):
+        fallen_m = 0.5 * GRAVITY_M_S2 * float(age_s[index]) ** 2
+        position = (float(fall_x[index]), float(fall_y[index]), max(ceiling_z_m - fallen_m, pool_z_m))
+        if clear_of is not None and math.dist(position, clear_of[0]) < clear_of[1]:
+            continue
         # the falling volume is the hanging drop's minus what stays on the ceiling
         volume = volume_factor * contact_radius_m[index] ** 3 * (1.0 - left_behind_radius_share ** 3)
-        radius_m = (3.0 * volume / (4.0 * math.pi)) ** (1.0 / 3.0)
-        fallen_m = 0.5 * GRAVITY_M_S2 * float(age_s[index]) ** 2
+        radius_m = size_scale * (3.0 * volume / (4.0 * math.pi)) ** (1.0 / 3.0)
         mesh = bpy.data.meshes.new("%s-%d" % (name, len(built)))
         ball = bmesh.new()
         bmesh.ops.create_uvsphere(ball, u_segments=24, v_segments=16, radius=radius_m)
@@ -121,7 +127,7 @@ def build_falling_drops(name, falls, ceiling_z_m, pool_z_m, volume_factor, left_
         ball.free()
         drop = bpy.data.objects.new(mesh.name, mesh)
         bpy.context.scene.collection.objects.link(drop)
-        drop.location = (float(fall_x[index]), float(fall_y[index]), max(ceiling_z_m - fallen_m, pool_z_m))
+        drop.location = position
         drop.scale = (0.92, 0.92, 1.18)
         mesh.materials.append(water)
         built.append(drop)
