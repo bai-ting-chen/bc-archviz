@@ -1172,4 +1172,18 @@ From: LAPTOP-25
 - `python scripts/controls/effects/condensation_check.py` (MCP venv python) ends with "condensation_check passed".
 - `python scripts/workflow/structure_check.py` reports 0 problems.
 
+# MIGRATE: Quixel on Fab over plain HTTP, browser scripts removed
+From: LAPTOP-25
+
+## What changed
+- `scripts/scene/assets/fab-search.js` and `fab-download.js` are deleted. `fab_search.py <out.json>`
+  searches (same rows, plus `format`); `fab_fetch.py <picks.json>` takes picked rows and gets its own
+  signed links, signed out. No built-in browser pane and no Fab sign-in.
+- Old `<topic>-links.json` files from `fabDownloadLinks` no longer work: their links expired anyway.
+
+## Check after pull
+- `python scripts/scene/assets/fab_search.py <tmp>/rows.json --query plaster --max-results 2`
+  (MCP venv python) writes 2 rows with an `id`.
+- `rg "fab-search|fab-download|fabSearch" scripts references` finds nothing.
+
 Remove each section after applying it; delete this file when none is left.

@@ -7,8 +7,8 @@ procedure in its topic reference.
 ## Assets
 | Source | Gives | Access | Licence / cost | Who downloads | Procedure |
 |---|---|---|---|---|---|
-| Quixel Megascans (Fab) | materials (first choice, [texture-selection.md](../materials/texture-selection.md)), 3D models, plants, decals, brushes | built-in browser pane (`fab-search.js`, `fab-download.js`) + `fab_fetch.py`, RULES AST_04 | free, Fab Standard License (since Nov 2026) | agent, after the user's picks | *Quixel on Fab* below |
-| Quixel Megaplants (Fab) | procedural trees; Blender only via USD | built-in browser pane (`fab-search.js`, `fab-download.js`) + `fab_fetch.py`, RULES AST_04 | free, Fab Standard License | agent, after the user's picks | *Quixel on Fab* below |
+| Quixel Megascans (Fab) | materials (first choice, [texture-selection.md](../materials/texture-selection.md)), 3D models, plants, decals, brushes | plain HTTP, no sign-in (`fab_search.py`, `fab_fetch.py`), RULES AST_04 | free, Fab Standard License (since Nov 2026) | agent, after the user's picks | *Quixel on Fab* below |
+| Quixel Megaplants (Fab) | procedural trees; Blender only via USD | plain HTTP, no sign-in (`fab_search.py`, `fab_fetch.py`), RULES AST_04 | free, Fab Standard License | agent, after the user's picks | *Quixel on Fab* below |
 | Poly Haven | materials, HDRIs | public API (`polyhaven_fetch.py`) | CC0 | agent | *Poly Haven* below |
 | Maxtree | plant models (single models and volumes) | public Store API (`maxtree_search.py`), RULES AST_04 | paid per model or volume | user | *Maxtree* below |
 | 3ds Max files | models from the user's own libraries | local files | per file | user | [max-import.md](../scene/max-import.md) |
@@ -50,29 +50,27 @@ used in published work.
 
 ## Quixel on Fab (RULES AST_04)
 Two sellers: `Quixel Megascans` (Blender takes the texture-set zip, FBX or glTF) and
-`Quixel Megaplants` (only listings with `usd` import into Blender). Plain HTTP gets a Cloudflare 403,
-so the catalog is read in the app's built-in browser pane (`mcp__Claude_Browser__*`), which runs on
-this machine even while hidden. Claude in Chrome is not used: it may drive a Chrome on another machine.
-Browse and download only through the scripts below (navigate, javascript, host scripts), never by clicking
-or from screenshots.
-1. Open `https://www.fab.com/sellers/Quixel%20Megascans` in the pane.
-2. In one `javascript_tool` call send the text of `scripts/scene/assets/fab-search.js` followed by
-   `await fabSearch({query, type, category, max_results})` (options in the file header). Each row
-   holds the Megascans id, title, category, tags, formats, scan size, texel density, maps, plant
-   species, Fab link and thumbnail. Category slugs come from a row's `category` path (`a/b` → `a--b`).
-3. Save the rows to `<study>/_wip/fab/<topic>.json`, run
-   `python scripts/scene/assets/asset_sheet.py <topic>.json <topic>-sheet.png` and judge the sheet.
-4. Send the fits as the candidate list (RULES AST_04) with each Fab link, download file and size
-   (`file`, `size_mb`; the first file is the largest, so name a smaller one when 2K is enough).
-   Megaplants have no id: give the USD file name and check it names the listed species.
-5. After the user's picks, in the same tab send `fab-search.js`, `scripts/scene/assets/fab-download.js`
-   and `await fabDownloadLinks(picks)` in one call. "not signed in" → show the pane and ask the user
-   to sign in there once with "remember me" (or import only the fab.com and epicgames.com cookies
-   through the pane's ⋮ menu).
-6. The links expire within minutes: save them straight away to `<study>/_wip/fab/<topic>-links.json`
-   and run `python scripts/scene/assets/fab_fetch.py <topic>-links.json` (`ARCHVIZ_PROJECT=<study>`).
-   It saves each pick to `library/local/<id>/`, checks the size, unzips, writes `meta.json` and
-   deletes the zip. Check the map names carry the id, then delete the links file.
+`Quixel Megaplants` (only listings with `usd` import into Blender). Both are free. Fab's website
+endpoints answer plain HTTP and give free listings' download links without sign-in, so no browser
+is used. They are undocumented: if they stop answering, ask the user before falling back to a browser.
+Scripts in `scripts/scene/assets/` (MCP venv python); options are in each file's docstring.
+1. `python fab_search.py <study>/_wip/fab/<topic>.json --query <words> [--type material]
+   [--category <slug>] [--seller "Quixel Megaplants"] [--max-results 48]`. Each row holds the
+   Megascans id, title, category, tags, formats, scan size, texel density, maps, plant species, Fab
+   link, thumbnail, download file and size. Category slugs come from a row's `category` path (`a/b` → `a--b`).
+2. `python asset_sheet.py <topic>.json <topic>-sheet.png` and judge the sheet.
+3. Send the fits as the candidate list (RULES AST_04) with each Fab link, download file and size
+   (`file`, `size_mb`; the row names the largest file, so name a smaller one when 2K is enough:
+   `_8k` → `_2k`). Megaplants have no id: give the USD file name and check it names the listed species.
+4. After the user's picks, save the picked rows with `file` set to `<study>/_wip/fab/<topic>-picks.json`
+   and run `python fab_fetch.py <topic>-picks.json` (`ARCHVIZ_PROJECT=<study>`). It checks each
+   listing is free at the professional licence, gets a fresh signed link, saves the pick to
+   `library/local/<id>/`, checks the size, unzips, writes `meta.json` (row, licence, source) and
+   deletes the zip. Check the map names carry the id.
+
+**Library entry.** A signed-out download does not add the listing to the user's Fab library. The user
+adds listings there, if they want the entry, in the Epic Games Launcher's Fab tab, which stays
+signed in. Never ask for their password or sign-in codes.
 
 ## Maxtree (RULES AST_04)
 Plant models read over plain HTTP from the shop's public Store API; its own search knows Latin names only.

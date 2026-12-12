@@ -18,7 +18,8 @@ def report_missing(asset_id,search):
     """Log a named default's procedural fallback and Fab search once per missing id."""
     if asset_id not in _missing_reported:
         print('surface-wear: missing ' + asset_id + '; procedural fallback; Fab search: '
-              + 'fabSearch({q:"' + search + '",max:48}) (match id ' + asset_id + ')',flush=True)
+              + 'fab_search.py search <out.json> --query "' + search + '" --max-results 48 (match id '
+              + asset_id + ')',flush=True)
         _missing_reported.add(asset_id)
 
 

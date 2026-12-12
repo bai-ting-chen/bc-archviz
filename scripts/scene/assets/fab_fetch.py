@@ -1,19 +1,22 @@
-"""Download the user's Quixel picks from fab-download.js links into <project>/library/local/<id>/.
+"""Download the user's Quixel picks from Fab into <project>/library/local/<id>/, signed out.
 
 Usage (MCP venv python; env ARCHVIZ_PROJECT=<study> as for polyhaven_fetch.py):
-    python fab_fetch.py <links.json>
-links.json is the list fabDownloadLinks() returned. Each pick is unzipped into its own folder
-with a meta.json (the search row without the signed link); the zip is deleted afterwards.
+    python fab_fetch.py <picks.json>
+picks.json holds fab_search.py rows, each with `file` set to the chosen download. Fab gives a
+signed link (valid a few minutes) for free listings without sign-in; paid ones answer 403. Each pick
+is unzipped into its own folder with a meta.json (the search row and licence); the zip is deleted.
 """
 import json
 import os
 import sys
 import zipfile
 
+from fab_search import fab_json
 from polyhaven_config import PROJECT_ROOT
 from polyhaven_http import _download
 
 LOCAL_LIBRARY_DIR = os.path.join(PROJECT_ROOT, "library", "local")
+LICENSE = "Fab Standard License (professional)"
 
 
 def folder_name(pick):
@@ -31,17 +34,33 @@ def unzip_inside(zip_path, dst):
         z.extractall(root)
 
 
+def signed_link(pick):
+    """A fresh signed link and the size in bytes of pick['file']; refuses a listing that is not free."""
+    uid = pick["link"].rsplit("/listings/", 1)[1]
+    listing = fab_json(f"/i/listings/{uid}")
+    if not any(offer["slug"] == "professional" and offer["priceTier"]["price"] == 0 for offer in listing["licenses"]):
+        raise RuntimeError(f"{pick['title']}: the professional licence is not free")
+    for code in [f["assetFormatType"]["code"] for f in listing["assetFormats"]]:
+        listing_format = fab_json(f"/i/listings/{uid}/asset-formats/{code}") or {}
+        file = next((f for f in listing_format.get("files", []) if f["name"] == pick["file"]), None)
+        if file:
+            info = fab_json(f"/i/listings/{uid}/asset-formats/{code}/files/{file['uid']}/download-info")
+            return info["downloadInfo"][0]["downloadUrl"], file["size"]
+    raise RuntimeError(f"{uid}: no file named {pick['file']}")
+
+
 def fetch(pick):
     """Download one pick, check its size, unzip it and write its meta.json; return the folder."""
+    url, size = signed_link(pick)
     dst = os.path.join(LOCAL_LIBRARY_DIR, folder_name(pick))
     zip_path = os.path.join(dst, pick["file"])
-    _download(pick["url"], zip_path)
-    if os.path.getsize(zip_path) != pick["size"]:
-        raise RuntimeError(f"{pick['file']}: size {os.path.getsize(zip_path)} != {pick['size']}")
+    _download(url, zip_path)
+    if os.path.getsize(zip_path) != size:
+        raise RuntimeError(f"{pick['file']}: size {os.path.getsize(zip_path)} != {size}")
     unzip_inside(zip_path, dst)
     os.remove(zip_path)
-    meta = {k: v for k, v in pick.items() if k not in ("url", "thumb")}
-    meta["source"] = "Quixel on Fab"
+    meta = {k: v for k, v in pick.items() if k not in ("thumb", "size_mb")}
+    meta.update(size=size, license=LICENSE, source="Quixel on Fab")
     with open(os.path.join(dst, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
     return dst

@@ -1,6 +1,6 @@
 """Tile asset thumbnails into one labelled contact sheet.
 
-Rows come from fab-search.js (Quixel on Fab) or maxtree_search.py --out (Maxtree).
+Rows come from fab_search.py (Quixel on Fab) or maxtree_search.py --out (Maxtree).
 Usage (MCP venv python, it has Pillow):
     python asset_sheet.py <rows.json> <sheet.png> [--columns 4]
 Thumbnails are cached next to the sheet in thumbs/. Each tile is labelled with the asset id
