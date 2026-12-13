@@ -1186,4 +1186,21 @@ From: LAPTOP-25
   (MCP venv python) writes 2 rows with an `id`.
 - `rg "fab-search|fab-download|fabSearch" scripts references` finds nothing.
 
+# MIGRATE: Fab library claim scripts, keyring in the host python
+From: LAPTOP-25
+
+## What changed
+- New `scripts/scene/assets/epic_login.py`, `fab_claim_all.py` and `fab-claim-loop.ps1` add free
+  Quixel listings to the user's Fab library (sources.md › Quixel on Fab › Library entry).
+- The host python needs `keyring`. The Epic login lives in each machine's Windows Credential Manager
+  and claim progress in `~/.bc-archviz/fab-claim/`; neither travels with the repo.
+
+## Steps
+- `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\pip install keyring`
+- Sign-in only if this machine will run claims: the user runs `epic_login.py login` themselves.
+
+## Check after pull
+- `python scripts/scene/assets/epic_login.py status` (MCP venv python) prints a login state, no error.
+- `python scripts/scene/assets/fab_claim_all.py --dry-run` ends with "Total: <n> unique listings".
+
 Remove each section after applying it; delete this file when none is left.

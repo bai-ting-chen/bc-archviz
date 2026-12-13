@@ -73,9 +73,20 @@ Scripts in `scripts/scene/assets/` (MCP venv python); options are in each file's
    → `techDetails.threeDModel`). Every Megaplants USD lists 0: its two materials (`Tileable_Material` bark,
    `TwoSided_Material` leaves) are empty shaders. Take its maps from the Unreal pack (*Unreal packs* below).
 
-**Library entry.** A signed-out download does not add the listing to the user's Fab library. The user
-adds listings there, if they want the entry, in the Epic Games Launcher's Fab tab, which stays
-signed in. Never ask for their password or sign-in codes.
+**Library entry** (RULES AST_04). A signed-out download does not add the listing to the user's Fab
+library. The claim below adds every free Quixel listing there; rerun it to pick up listings added
+since the last run. It is unofficial (it signs in as the Epic Games Launcher and uses Fab's private
+`/p/authenticate`), so run it only when the user asks.
+1. Login: `python epic_login.py status`. "No Epic login stored" or a refresh expiry in the past → the
+   user runs `python epic_login.py login` in their own terminal. Epic's page shows a JSON reply; they
+   paste only its `authorizationCode` into the hidden prompt. The renewable login lands in Windows
+   Credential Manager and lasts about a year from each run.
+2. `python fab_claim_all.py --dry-run` (signed out) checks the catalog counts.
+3. Run `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/scene/assets/fab-claim-loop.ps1` in a
+   Terminal-panel tab, not through a Codex run (the launcher stops what a run leaves behind). It skips
+   what is owned or done, claims at about 1,800 listings an hour, reruns after errors, and ends with
+   `claimed, already owned, not free, failed` in `~/.bc-archviz/fab-claim/claim-run.log`.
+Single listings can also be added by hand in the Epic Games Launcher's Fab tab.
 
 ## Unreal packs (RULES AST_04, AST_05)
 For a listing whose maps or models Fab ships only in `unreal-engine` format. Needs Unreal Engine 5.9 with

@@ -23,7 +23,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
 |---|---|
 | Blender | `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` |
 | MCP | server `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\blender-mcp.exe` (user scope, `claude mcp get blender`); add-on `mcp` autostarts on 127.0.0.1:9876 |
-| Host python | MCP venv `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\python` (numpy, Pillow) for every host tool in `scripts/research/`, `scripts/review/`, `scripts/scene/`, `scripts/workflow/` |
+| Host python | MCP venv `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\python` (numpy, Pillow, keyring) for every host tool in `scripts/research/`, `scripts/review/`, `scripts/scene/`, `scripts/workflow/` |
 | Blender helpers | `scripts/blender/` ([blender-python-helpers.md](../scene/blender-python-helpers.md)); `core.archviz` re-exports the everyday ones |
 | Caustics renderer | LuxCore via the BlendLuxCore extension ([luxcore.md](../renderer/luxcore.md)) |
 | Controls | `scripts/controls/`: rerun after a Blender upgrade (`blender -b --factory-startup --python …`) |
@@ -45,7 +45,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
   `system.use_online_access = True` (required even for localhost), MCP `use_autostart` and port
   9876, Cycles `compute_device_type = OPTIX` + `refresh_devices()`.
 - Server: unzip the `.mcpb` into `%LOCALAPPDATA%\BlenderMCP\app`,
-  `python -m venv %LOCALAPPDATA%\BlenderMCP\venv`, then `venv\Scripts\pip install app numpy pillow`
+  `python -m venv %LOCALAPPDATA%\BlenderMCP\venv`, then `venv\Scripts\pip install app numpy pillow keyring`
   (Python ≥ 3.10). A venv can't be moved; rebuild it.
 - Claude Code, user scope: `claude mcp add-json blender
   '{"type":"stdio","command":"<LOCALAPPDATA>/BlenderMCP/venv/Scripts/blender-mcp.exe","env":{...}}'
