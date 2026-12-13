@@ -8,7 +8,8 @@ procedure in its topic reference.
 | Source | Gives | Access | Licence / cost | Who downloads | Procedure |
 |---|---|---|---|---|---|
 | Quixel Megascans (Fab) | materials (first choice, [texture-selection.md](../materials/texture-selection.md)), 3D models, plants, decals, brushes | plain HTTP, no sign-in (`fab_search.py`, `fab_fetch.py`), RULES AST_04 | free, Fab Standard License (since Nov 2026) | agent, after the user's picks | *Quixel on Fab* below |
-| Quixel Megaplants (Fab) | procedural trees; Blender only via USD | plain HTTP, no sign-in (`fab_search.py`, `fab_fetch.py`), RULES AST_04 | free, Fab Standard License | agent, after the user's picks | *Quixel on Fab* below |
+| Quixel Megaplants (Fab) | procedural trees: USD geometry with **no textures**, maps only in the Unreal pack (RULES AST_05) | USD: plain HTTP, no sign-in (`fab_search.py`, `fab_fetch.py`); maps: Unreal MCP (`unreal_fab.py`), RULES AST_04 | free, Fab Standard License | agent, after the user's picks | *Quixel on Fab*, *Unreal packs* below |
+| Fab Unreal-only listings | assets whose textures or models Fab ships only as an Unreal pack (Megaplants maps, Megascans 3D trees) | Unreal MCP in an open UE 5.9 editor, the user's Fab sign-in (`unreal_fab.py`) | free or owned listings, Fab Standard License | agent, after the user's picks | *Unreal packs* below |
 | Poly Haven | materials, HDRIs | public API (`polyhaven_fetch.py`) | CC0 | agent | *Poly Haven* below |
 | Maxtree | plant models (single models and volumes) | public Store API (`maxtree_search.py`), RULES AST_04 | paid per model or volume | user | *Maxtree* below |
 | 3ds Max files | models from the user's own libraries | local files | per file | user | [max-import.md](../scene/max-import.md) |
@@ -68,9 +69,33 @@ Scripts in `scripts/scene/assets/` (MCP venv python); options are in each file's
    `library/local/<id>/`, checks the size, unzips, writes `meta.json` (row, licence, source) and
    deletes the zip. Check the map names carry the id.
 
+5. Check the maps (RULES AST_05): Fab lists `texturesCount` per format (`/i/listings/<uid>/asset-formats/<code>`
+   → `techDetails.threeDModel`). Every Megaplants USD lists 0: its two materials (`Tileable_Material` bark,
+   `TwoSided_Material` leaves) are empty shaders. Take its maps from the Unreal pack (*Unreal packs* below).
+
 **Library entry.** A signed-out download does not add the listing to the user's Fab library. The user
 adds listings there, if they want the entry, in the Epic Games Launcher's Fab tab, which stays
 signed in. Never ask for their password or sign-in codes.
+
+## Unreal packs (RULES AST_04, AST_05)
+For a listing whose maps or models Fab ships only in `unreal-engine` format. Needs Unreal Engine 5.9 with
+Epic's Unreal MCP running in an open editor ([machine-setup.md](machine-setup.md) › Unreal Engine).
+Scripts in `scripts/scene/assets/` (MCP venv python, `ARCHVIZ_PROJECT=<study>`); run them from PowerShell,
+because Git Bash rewrites `/Game/...` into a Windows path (or set `MSYS_NO_PATHCONV=1`).
+1. Find the listing: `python unreal_fab.py library <words>` (what the user owns) or `search <words>`
+   (all of Fab). If it says nobody is signed in, the user signs in once on the page that
+   `FabToolset.FabSignIn` opens in their default browser.
+2. After the user's pick: `python unreal_fab.py install <listing_id>`. It only starts the download.
+   The pack lands in the project's `Content/` when the editor log says "Fab workflow completed".
+3. `python unreal_fab.py export-maps /Game/<pack folder> <name> <fab_url>`: every texture as TGA to
+   `library/local/<name>/textures/`, the material instances' values (tints, roughness, translucency,
+   season colours) to `material-values.json`, and `meta.json`. Build the Blender material from these
+   values. Megaplants maps are packed: `_CA` colour plus alpha, `_NT` normal (RG) plus translucency,
+   `_C` bark colour, `_NAH` bark normal (RG) plus AO and height; check each channel before wiring.
+4. Geometry: for Megaplants keep the USD from *Quixel on Fab*. Its UVs match the pack's maps, and the
+   Unreal meshes are wind-animated skeletal meshes with instanced leaves. Exporting meshes from Unreal is not tested yet.
+5. Prove the fit: `python uv_texture_fit.py <model> <map.tga> <out.png> [--material TwoSided]` draws the
+   UVs in red over the map; leaf outlines must sit on the scanned leaves.
 
 ## Maxtree (RULES AST_04)
 Plant models read over plain HTTP from the shop's public Store API; its own search knows Latin names only.

@@ -58,5 +58,24 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
   an `[mcp_servers.blender.env]` table; check with `codex mcp list`. A project used from Codex gets
   an `AGENTS.md` that only names the skill.
 
+## Unreal Engine (for Fab Unreal packs)
+Only needed to export maps that Fab ships only as Unreal packs (the procedure is in sources.md › Unreal packs).
+1. Launcher: `winget install --id EpicGames.EpicGamesLauncher --exact --silent --accept-package-agreements`.
+   The user signs in; never enter their password.
+2. Engine: the launcher has no command line for this, so the user clicks it: **Develop → Unreal Engine →**
+   install the latest 5.x (5.9 tested; untick Android, iOS and Linux in Options). It installs to
+   `%USERPROFILE%\Epic Games\UE_5.9`; `HKLM\SOFTWARE\EpicGames\Unreal Engine\5.9 InstalledDirectory` names it.
+3. Project: a small export project in `%USERPROFILE%\Documents\Unreal Projects\<name>` (an Unreal project name
+   takes no hyphens). Its `.uproject` enables `ModelContextProtocol`, `EditorToolset`, `FileSystemToolset`,
+   `ProceduralVegetationEditor`, `PythonScriptPlugin`, `Fab`, `USDImporter`; its
+   `Config/DefaultEditorPerProjectUserSettings.ini` holds
+   `[/Script/ModelContextProtocol.ModelContextProtocolSettings]` `bAutoStartServer=True`.
+4. Open the project in `UnrealEditor.exe`; Unreal MCP answers at `http://127.0.0.1:8000/mcp`.
+   Claude Code, user scope: `claude mcp add --transport http --scope user unreal-mcp http://127.0.0.1:8000/mcp`.
+   Host scripts reach it through `scripts/scene/assets/unreal_mcp.py`; Python sent to `execute_python`
+   returns its last expression, and `print` goes to the editor's Output Log only.
+5. Fab inside the editor needs its own sign-in: the first `unreal_fab.py library` reports it, and
+   `FabToolset.FabSignIn` opens the page in the default browser for the user.
+
 Last full check: Blender 5.3.0 and BlendLuxCore 2.11.1, headless controls and a Cycles final in the
 open UI; not yet checked: the Esc cancel path, a LuxCore final in the open UI, `import_3dm`.

@@ -128,6 +128,10 @@ Read: [pipeline.md](references/scene/pipeline.md)
 Rule: Send every candidate (textures, plants, models) for the user's review in one list across all sources (Quixel, Poly Haven, Maxtree and others), preferred first, each with its source, id, real size and why it fits; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them, signed out, under the free Professional licence of the Fab Standard License. Maxtree is paid: the user buys and downloads.  
 Read: [texture-selection.md](references/materials/texture-selection.md), [sources.md](references/workflow/sources.md)
 
+**AST_05 — Rendering An Asset With Its Own Textures**  
+Rule: A downloaded asset renders only with its own texture maps. Before it enters a scene, count its maps, check every image loads and its UVs land on them, and say so in the report. If maps are missing, get them from another format of the same listing (an Unreal pack, exported through Unreal MCP), or choose another asset; never author a substitute material, texture or colour for it. Changes to its real maps that follow a documented effect (wetness, the asset's own season colours) are allowed.  
+Read: [sources.md](references/workflow/sources.md)
+
 ### Safety
 
 **SAF_01 — Operating The User’s Blender**  
