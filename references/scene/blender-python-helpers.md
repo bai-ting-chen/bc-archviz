@@ -92,6 +92,31 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 - `metal`: `polished_steel`
 
+## `materials.modular.build`
+
+- `assemble`: `place_units`, `build_modular` — Build jointed walls and floors from charts: instanced 3D units plus one continuous joint surface.
+- `closures`: `core_mesh`, `closures` — Closed backing and full-depth bearing beds at declared chart interfaces.
+- `jointed_section`: `joint_object`, `build_section` — Build the joint surface of one chart and place its units.
+- `mortar`: `border`, `cell`, `strike_depth_mm`, `mortar_mesh`, `fillet_mesh` — Build a continuous strike from joint sections or welded joint lips.
+- `placement`: `Chart`, `batches` — Group physical pieces by their chart frame before choosing Blender instances.
+- `strike_shell`: `shell` — Close a partition of the exposed strike without caps inside the mortar.
+- `sweeps`: `sweep`, `impressions` — Sweep joint sections in the local chart, mitring each ring at a fold.
+- `units`: `prototype`, `box_grid`, `unit_mesh` — Closed rounded boxes.
+- `upload`: `add_attribute`, `new_mesh`, `link_object` — Upload millimetre vertices, fields and linked objects to Blender.
+
+## `materials.modular.layout`
+
+- `bonds`: `brick_panel`, `planks`, `board_impressions` — Course grammars for brickwork, timber flooring and formwork impressions.
+- `brick`: `Brick` — Brick stock and bond dimensions in millimetres.
+- `courses`: `Stock`, `course_faces`, `units_for_row`, `sloped_course` — Lay out a sequence of stock faces along one course.
+- `coverage`: `Clearance`, `measure` — Measure clearances independently from joint extraction by sweeping each axis.
+- `glass`: `joint_widths_mm`, `glass_panels` — Paired developed elevations of a curved glass-block panel.
+- `joints`: `Joint`, `network` — Intersect opposing edge intervals to build a continuous joint graph.
+- `paving`: `paving` — Cover a rectangular paving field with two-cell orthogonal tiles.
+- `profiles`: `Section`, `section` — Closed mortar sections in transverse and outward millimetres.
+- `records`: `exact_mm`, `normalize`, `Face`, `Unit`, `Layout`, `variation` — Physical units and their visible rectangles in a developed surface.
+- `wall`: `pier_wall` — Develop the four exposed segments of a Flemish wall with an end pier.
+
 ## `materials.shared`
 
 - `albedo`: `albedo_material`

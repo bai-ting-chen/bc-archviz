@@ -76,6 +76,12 @@ Only needed to export maps that Fab ships only as Unreal packs (the procedure is
    returns its last expression, and `print` goes to the editor's Output Log only.
 5. Fab inside the editor needs its own sign-in: the first `unreal_fab.py library` reports it, and
    `FabToolset.FabSignIn` opens the page in the default browser for the user.
+6. Megaplants trees draw as loose triangles until `Config/DefaultEngine.ini` sets these, then restart.
+   Under `[/Script/Engine.RendererSettings]`: `r.Nanite.Foliage=1`, `r.SkinCache.CompileShaders=1`,
+   `r.SkinCache.DefaultBehavior=1`, `r.Nanite.AllowSkinnedMeshes=1`. Under
+   `[/Script/WindowsTargetPlatform.WindowsTargetSettings]`: `DefaultGraphicsRHI=DefaultGraphicsRHI_DX12`,
+   `-D3D12TargetedShaderFormats=PCD3D_SM5`, `+D3D12TargetedShaderFormats=PCD3D_SM6` (Nanite foliage needs shader model 6).
+7. Close Unreal before a Blender render: on 32 GB, run one heavy job at a time.
 
 Last full check: Blender 5.3.0 and BlendLuxCore 2.11.1, headless controls and a Cycles final in the
 open UI; not yet checked: the Esc cancel path, a LuxCore final in the open UI, `import_3dm`.

@@ -67,6 +67,9 @@
 - A second Blender started with `--factory-startup` while another Blender is open moves the extensions' Python
   wheels aside (`extensions/.local/.../site-packages` ends up holding only `.~stale~` folders). Start Blender
   normally once afterwards and check an extension import (`import rhino3dm`) before relying on it.
+- `bpy.ops.wm.read_factory_settings()` in a normally started background Blender disables the extensions and deletes
+  their wheels the same way, with the same repair. To start empty, delete the objects instead.
+- Blender's Python has numpy but not scipy: do sparse solves and graph work with the host Python, or in numpy.
 - Shader Attribute node on a missing attribute returns 0 (not an error) — gate masks that
   treat 0 as meaningful.
 

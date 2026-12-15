@@ -103,8 +103,12 @@ because Git Bash rewrites `/Game/...` into a Windows path (or set `MSYS_NO_PATHC
    season colours) to `material-values.json`, and `meta.json`. Build the Blender material from these
    values. Megaplants maps are packed: `_CA` colour plus alpha, `_NT` normal (RG) plus translucency,
    `_C` bark colour, `_NAH` bark normal (RG) plus AO and height; check each channel before wiring.
-4. Geometry: for Megaplants keep the USD from *Quixel on Fab*. Its UVs match the pack's maps, and the
-   Unreal meshes are wind-animated skeletal meshes with instanced leaves. Exporting meshes from Unreal is not tested yet.
+4. Geometry: the Megaplants USD from *Quixel on Fab* fits the pack's maps, but its branches are reduced, baked
+   cards. For a fuller tree export the Unreal assembly: with the Procedural Vegetation Editor export the tree as a
+   StaticMesh with Nanite foliage kept, read `NaniteAssemblyData` from the mesh's Nanite settings (parts and their
+   placements), export the trunk and each part as FBX and rebuild the placements as instances in Blender. Merging
+   every leaf into one mesh instead runs out of memory at 32 GB.
+   Judge a tree in Unreal only with the settings in [machine-setup.md](machine-setup.md) › Unreal Engine step 6.
 5. Prove the fit: `python uv_texture_fit.py <model> <map.tga> <out.png> [--material TwoSided]` draws the
    UVs in red over the map; leaf outlines must sit on the scanned leaves.
 
@@ -118,3 +122,9 @@ Plant models read over plain HTTP from the shop's public Store API; its own sear
    (e.g. `V113_Olea_europaea_03`), its volume (the user may own the whole volume), height range and link.
 3. The user downloads the chosen models into the study's `library/local/`; check the file names
    against the ids.
+4. Import the FBX (`bpy.ops.wm.fbx_import`; units are cm, so scale 0.01). It carries geometry, UVs and material names
+   but no maps: the vendor says FBX materials are set up by hand. Each variant is one object at one level of detail.
+5. Maps: `*_normal.jpg` is OpenGL (wire it directly), `*_normal_directx.jpg` is not for Blender; glossiness, opacity and
+   normal are Non-Color; albedo and translucency are sRGB. Build the materials as in
+   [vegetation.md](../materials/vegetation/vegetation.md) §4.4.
+The FBX, map and document archives are enough; the Forest Pack and Corona/V-Ray archives are 3ds Max scenes.

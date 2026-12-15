@@ -24,6 +24,10 @@ Read: [pipeline.md](references/scene/pipeline.md)
 Rule: Stop the phase and report what failed and what was tried; never carry a failed check into the next phase.  
 Read: [pipeline.md](references/scene/pipeline.md)
 
+**PIP_03 — Changing What Is In The Scene**  
+Rule: Add, remove, move or reshape scene objects only as the user asked; propose any other change (context objects such as a bin, kerb, car or furniture) with its reason and a crop, and build it only after the user approves. Wear, dirt and wetness on existing objects are look changes, not scene changes.  
+Read: [pipeline.md](references/scene/pipeline.md)
+
 ### Approval Gates
 
 A gate is a stop where Claude waits for your approval or input. Gates are numbered in the order they happen in a study.
@@ -125,7 +129,7 @@ Rule: Name new files and folders in lowercase kebab-case and Python files in sna
 Read: [pipeline.md](references/scene/pipeline.md)
 
 **AST_04 — Proposing Materials And Shop Assets**  
-Rule: Send every candidate (textures, plants, models) for the user's review in one list across all sources (Quixel, Poly Haven, Maxtree and others), preferred first, each with its source, id, real size and why it fits; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them, signed out, under the free Professional licence of the Fab Standard License. Adding listings to the user's Fab library needs their Epic sign-in, which they do themselves in their own terminal; never ask for, read or handle their password or sign-in code. Maxtree is paid: the user buys and downloads.  
+Rule: Send every candidate (textures, plants, models) for the user's review in one list across all sources (Quixel, Poly Haven, Maxtree and others), preferred first (for plants whose leaves and branches read in the view, Maxtree first; Megaplants and other free plants only for background plants), each with its source, id, real size and why it fits; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them, signed out, under the free Professional licence of the Fab Standard License. Adding listings to the user's Fab library needs their Epic sign-in, which they do themselves in their own terminal; never ask for, read or handle their password or sign-in code. Maxtree is paid: the user buys and downloads.  
 Read: [texture-selection.md](references/materials/texture-selection.md), [sources.md](references/workflow/sources.md)
 
 **AST_05 — Rendering An Asset With Its Own Textures**  

@@ -76,7 +76,7 @@ Reference folders and code folders use the same topic names. Each code folder's 
 | Workflow, study tools | `references/workflow/` | `scripts/workflow/` |
 | Research (reference library, new methods, video) | `references/research/` | `scripts/research/` |
 | Scene: Rhino and Max import, camera, reference match, lighting, environment | `references/scene/` | `scripts/blender/core/`, `scripts/blender/scene/`, `scripts/scene/` |
-| Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` |
+| Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` (`scripts/blender/materials/modular/`: `layout/` sets out, `build/` makes the meshes) |
 | Effects: caustics, variation, wet surfaces, condensation | `references/effects/` | `scripts/blender/effects/` |
 | Wear by mechanism and shared locations/patterns | `references/effects/wear/` | `scripts/blender/effects/wear/` |
 | Renderer: Cycles and LuxCore, finals | `references/renderer/` | `scripts/blender/renderer/` |

@@ -1,7 +1,7 @@
 # Vegetation
 
 ## 1. Overview
-Leaf litter, foliage, grass and meadow. The bare soil between them is the ground shader,
+Leaf litter, vendor trees, grass and meadow. The bare soil between them is the ground shader,
 `materials.ground.ground`.
 
 ## 2. Layers and node-editor diagram
@@ -15,6 +15,7 @@ used here with vegetation settings.
  │ 1 Leaf-litter scatter → instances      Tone → variation-per-unit-shading.md │
  │ 2 Meadow scatter      → instances      Bare soil → materials.ground.ground  │
  │ 3 Blade material      → grass shading                                       │
+ │ 4 Vendor tree         → two-sided leaf cards, bark relief                   │
  └─────────────────────────────────────────────────────────────────────────────┘
    node-editor flow, what each step drives
    leaf litter:  faces ─► Z < limit AND patch noise ─► Instance on Points (1)
@@ -94,6 +95,28 @@ used here with vegetation settings.
 | Per-instance value | 0.8–1.15 |
 | Visible canopy albedo | ~0.05–0.1 |
 
+### 4.4 Vendor trees
+A first working setup, better than a plain map hookup but not yet photoreal near the camera; a study that
+needs a hero tree treats it as the starting point (RULES RES_01). Importing: `references/workflow/sources.md` › Maxtree.
+
+1. **Prove the import.** Polygon count equals the vendor's catalogue for that variant, UVs and custom normals are
+   present, no map is missing (RULES AST_05). Use the highest level of detail the asset offers.
+2. **Leaves: add, never mix.** Principled (albedo) + Translucent (translucency map) through Add Shader, then cut by
+   opacity. A 50/50 Mix halves both and the leaves read as opaque paper. `transparent_max_bounces` 64.
+3. **Bark needs relief, not only a normal map.** A vendor trunk is a smooth tube with 50-130 mm polygons, so under an
+   overcast sky a normal map alone reads as painted on: nothing shades the cracks. Subdivide the trunk and main limbs
+   to about 5 mm and displace them by a height recovered from the supplied normal map (integrate its slopes).
+4. **Check the bark's texel density** along and around the trunk. If it is stretched, repeat it a whole number of
+   times around, so the seam still closes.
+5. **Render the tree alone beside the vendor's preview**, whole, trunk and crown, before it enters the scene.
+
+| Parameter | Value |
+|---|---|
+| Roughness | 1 - glossiness (Non-Color) |
+| Bark IOR | 1.52 |
+| Bark relief, mature trunk | ~16 mm crack to ridge |
+| Wet bark | gamma ~1.36 on the albedo; waxy leaves stay at 1.0 |
+
 ### Generic layers, vegetation settings
 | Layer | Reference | Vegetation note |
 |---|---|---|
@@ -108,6 +131,9 @@ used here with vegetation settings.
 | Clover about 1 m tall next to the grass | one vendor volume in mm, another in cm | check every volume's units against a known plant height (§4.2) |
 | Lawn sward shows mostly soil | ~30 /m² instead of a clump density that closes the sward | ~200 /m² for a few-blade lawn clump (§4.2) |
 | Grass costs too much memory | unique meshes per instance | use instances; they cost little (§4.2) |
+| Tree leaves read as opaque paper | reflected and transmitted light mixed 50/50 | Add Shader (§4.4) |
+| Bark looks flat or painted on | normal map on a coarse smooth tube | relief geometry on trunk and limbs (§4.4) |
+| Bark cracks far too wide | texture stretched around the trunk | whole-number repeat around (§4.4) |
 | Grass canopy sinks dark under AgX | visible albedo only ~0.05–0.1 | choose a softer look; do not brighten the albedo (§4.3) |
 
 Generic problems that show up in any material are in troubleshooting.md.

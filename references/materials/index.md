@@ -30,6 +30,7 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 | [Concrete](concrete/concrete.md) | `materials.concrete.concrete` |
 | [Board Formed Concrete](concrete/board-formed-concrete.md) | `materials.concrete.concrete` |
 | [Tiles](tile/tiles.md) | `materials.tile.tile_surface` |
+| [Modular, with joints](modular/modular.md) (brick, planks, paving, board bands) | `materials.modular.build.assemble`, `materials.modular.layout` |
 | [Stone](stone/stone.md) | `materials.stone.stone` |
 | [Wood](wood/wood.md) | `materials.wood.wood` |
 | [Metal](metal/metal.md) | `materials.metal.metal` |

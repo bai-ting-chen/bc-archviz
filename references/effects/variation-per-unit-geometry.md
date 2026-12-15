@@ -32,7 +32,8 @@ Repeated units that really tilt and step in or out. Tone and roughness per unit:
    | modelled and arrayed (blocks, separate objects) | Rhino (step 3) | a re-import replaces the units, and any Blender move with them |
    | one surface; units only drawn or printed (cast concrete) | Blender (step 4) | nothing in Rhino to move |
 
-   Jointed units that need a real gap (brick, paver, glass block) are design: model them in Rhino.
+   Jointed units generated in Blender (`references/materials/modular/modular.md`): move the unit objects after the
+   build. Other jointed units that need a real gap (glass block) are design: model them in Rhino.
 2. **Excursion.** Size it as the **edge excursion** (tilt + step), not a tilt angle: an angle grows with
    unit width. Per unit: one tilt about its long axis through its centre, one step along the normal; seeded.
    Check: under raking light the courses step at the joints, and no unit stands out. Undo: excursion 0.

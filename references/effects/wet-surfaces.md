@@ -45,6 +45,9 @@ Specific layers are described in §4. Generic layers are written once, in their 
 - Colour: wet = dry ** gamma (Gamma node). Albedo falls non-linearly: a bright surface darkens less than a
   dark one, which a plain multiply cannot do.
 - A water film on top: Principled coat, IOR 1.333.
+- **Porous masonry absorbs its water.** Wet brick and mortar go darker and stay fairly matte: roughness drops only
+  slightly and there is no continuous coat. The wet-stone values below are for dense stone; on brick they read as glass.
+  A coat belongs only in broken patches, in hollows and on dense, hard-fired units.
 - A wet lawn from a low camera is mostly grazing angles: the film reflects the sky and greys the grass out. That
   sheen is right; a higher gamma (~1.7) keeps the lawn reading as wet.
 
@@ -52,7 +55,9 @@ Specific layers are described in §4. Generic layers are written once, in their 
 |---|---|
 | Gamma, soil and stone | ~1.4 (1.8 turns a warm white beige-brown and reads as dirt) |
 | Gamma, grass | ~1.7 |
-| Roughness, wet stone | ~0.1 |
+| Roughness, wet dense stone | ~0.1 |
+| Roughness, wet brick and mortar | not below ~0.7 |
+| Darkening in the render, mortar damp / saturated | ~12 % / ~55 % |
 | Water coat | Principled coat, IOR 1.333, roughness ~0.03 (grass 0.08) |
 
 ### 4.2 Wet extent
@@ -121,6 +126,7 @@ Specific layers are described in §4. Generic layers are written once, in their 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Wet colour reads as dirt, beige-brown | gamma too high (1.8) | gamma ~1.4 (§4.1) |
+| Wet brick looks like glass | dense-stone roughness and a continuous coat on a porous unit | darken, keep it matte (§4.1) |
 | Wet lawn goes silvery-grey, loses saturation | grazing-angle sheen of a grey sky | gamma ~1.7 keeps the wet reading; the sheen itself is right (§4.1) |
 | Wall behind falling water stays dry | mask from distance to the water; the sheet stands off the wall | proxy on the wall face over the whole footprint (§4.2) |
 | Constant-width band, or a straight wet/dry line | wet width fixed | slow noise drives the width; wander and run-off fingers at the ends (§4.2) |
