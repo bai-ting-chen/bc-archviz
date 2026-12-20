@@ -15,7 +15,7 @@ used here with vegetation settings.
  │ 1 Leaf-litter scatter → instances      Tone → variation-per-unit-shading.md │
  │ 2 Meadow scatter      → instances      Bare soil → materials.ground.ground  │
  │ 3 Blade material      → grass shading                                       │
- │ 4 Vendor tree         → two-sided leaf cards, bark relief                   │
+ │ 4 Vendor tree         → rebuilt thin-sheet leaves, bark relief              │
  └─────────────────────────────────────────────────────────────────────────────┘
    node-editor flow, what each step drives
    leaf litter:  faces ─► Z < limit AND patch noise ─► Instance on Points (1)
@@ -32,6 +32,10 @@ used here with vegetation settings.
 ## 3. Code
 - `scripts/blender/materials/vegetation/`: `vegetation.py` (entry point `blade_material`, imported
   from `blade_build.py`; config in `blade_config.py`, wet film in `blade_wet.py`).
+- Vendor tree leaves (§4.4), in that order: `leaf_prepare.py` in plain Python with scipy (`leaf_outlines`,
+  `attachment_points`, `vendor_leaves`), then in Blender `leaf_blades.py` (`with_second_leaves`, `blades`),
+  `leaf_contacts.py` (`untangle`) and `leaf_material.py` (`leaf`, `leaf_sheet`). Starting values:
+  `leaf_settings.json` (oak, with the linden changes).
 - `scripts/blender/scene/environment/`: `scatter.py` is the import point for leaf litter and meadow.
   Leaf litter uses `scatter_objects.py` (`scatter`); the meadow uses `scatter_node_asset.py`
   (`load_scatter_on_surface`), `meadow_graph.py` (`meadow_layer_group`) and `meadow_objects.py`
@@ -96,26 +100,53 @@ used here with vegetation settings.
 | Visible canopy albedo | ~0.05–0.1 |
 
 ### 4.4 Vendor trees
-A first working setup, better than a plain map hookup but not yet photoreal near the camera; a study that
-needs a hero tree treats it as the starting point (RULES RES_01). Importing: `references/workflow/sources.md` › Maxtree.
+Proven on two species (sessile oak, European linden) to read as photographs near and far, dry and in rain.
+Importing: `references/workflow/sources.md` › Maxtree. Use Maxtree models where detail shows (RULES AST_04);
+leaves rebuilt here, the vendor's materials replaced by the ones below, from the asset's own maps (RULES AST_05).
 
-1. **Prove the import.** Polygon count equals the vendor's catalogue for that variant, UVs and custom normals are
-   present, no map is missing (RULES AST_05). Use the highest level of detail the asset offers.
-2. **Leaves: add, never mix.** Principled (albedo) + Translucent (translucency map) through Add Shader, then cut by
-   opacity. A 50/50 Mix halves both and the leaves read as opaque paper. `transparent_max_bounces` 64.
-3. **Bark needs relief, not only a normal map.** A vendor trunk is a smooth tube with 50-130 mm polygons, so under an
-   overcast sky a normal map alone reads as painted on: nothing shades the cracks. Subdivide the trunk and main limbs
-   to about 5 mm and displace them by a height recovered from the supplied normal map (integrate its slopes).
-4. **Check the bark's texel density** along and around the trunk. If it is stretched, repeat it a whole number of
-   times around, so the seam still closes.
-5. **Render the tree alone beside the vendor's preview**, whole, trunk and crown, before it enters the scene.
+1. **Prove the import.** Polygon count equals the vendor's catalogue for the variant; UVs and custom normals present;
+   no map missing. Store the variant as arrays (vertices, triangles, per-corner UV and normals, material slot, part names).
+2. **Read the vendor leaves** (`leaf_prepare`). Leaf pictures from the opacity map (touching leaves split apart, the
+   stalk at the blade's foot or at the point where the vendor's leaves touch the wood), then every vendor leaf as a
+   connected piece: attachment point, midrib, normal, picture. Check that the count equals the vendor's leaves.
+3. **Rebuild every leaf as a curved blade** (`leaf_blades.blades`), the largest single gain. The vendor's cards all face
+   up (median tilt ~16°) and the crown reads as shelves. Each blade keeps its attachment point and picture and gets its
+   own pitch, roll, yaw, bend along the midrib, fold, edge curl, edge wave and twist; neighbours share a tilt through
+   smooth noise, so sprays read as clumps. Green pictures only (no yellow or rust leaves in a summer crown). A second
+   leaf on part of the buds fills the crown when the leaves are made smaller. A few leaves roll into tubes: young-leaf
+   behaviour, oak ~8 % mostly upward, linden edges curling down.
+4. **What the method adds may cross nothing** (`leaf_contacts.untangle`). Vendor leaves already cross each other (most
+   of them, at the vendor's own poses); leave those. A rolled leaf that crosses another goes back to its unrolled shape;
+   an added second leaf turns up or down, like shingles, and is left out if it still crosses. Re-posing or turning every
+   crossing leaf does not converge and empties the crown. Cache the result: it takes minutes.
+5. **Leaf material: a thin sheet** (`leaf_material.leaf_sheet`). Two Principled BSDFs with Thin Wall on, Subsurface
+   Weight 1, mixed half and half at twice their colour: anisotropy -1 reflects (upper face, or the paler, matt
+   underside via Backfacing), +1 transmits the translucency map. Light is shared, not added, so leaves stop reading as
+   milky plastic; Principled + Translucent added together gives more light than came in. Read one-value maps from the
+   red channel (Megascans packs them there). Light through the leaf stronger and slightly yellow: backlit leaves are
+   2-3x brighter and lime-yellow in photographs.
+6. **Rain (wetness 1):** a patchy water coat on upper faces, undersides mostly dry, colour hardly darker (wet leaves
+   mirror the sky and read paler, not darker). No water beads: they read as too much, and a bumped coat never shows a
+   bead in flat rain light anyway. Wet grass and ground: wet-surfaces.md.
+7. **Bark (under revision).** A vendor trunk is a smooth tube: subdivide trunk and main limbs to ~5 mm and displace by a
+   height recovered from the normal map. Square the texture's pixels per UV island and let its scale follow girth
+   gently (girth^-0.35); keep twigs on smooth young bark. Bark is porous: Specular IOR Level ~0.2, or limbs seen near
+   grazing mirror a bright sky and read pale. The look is still being revised; treat these as a starting point.
+8. **Light and check.** Expose for the tree, not the open ground (the ground-metered triple leaves leaves nearly black);
+   sun at side-back so leaves glow. Render whole, trunk and leaf views in overcast and sun beside photographs, and check
+   joints, twig tips and leaf clusters at native size before showing anyone.
 
 | Parameter | Value |
 |---|---|
-| Roughness | 1 - glossiness (Non-Color) |
-| Bark IOR | 1.52 |
-| Bark relief, mature trunk | ~16 mm crack to ridge |
-| Wet bark | gamma ~1.36 on the albedo; waxy leaves stay at 1.0 |
+| Leaf inclination after rebuild | median ~35-55° (vendor ~16°) |
+| Blade grid | 6 stations x 7 columns per leaf |
+| Rolled leaves | oak ~8 %, linden ~4 % |
+| Leaf reflect / transmit mix | 0.5 / 0.5, each lobe at 2x its colour |
+| Light through the leaf | x1.75 of the translucency map, hue -0.02 (oak) |
+| Leaf specular level, upper / underside | 0.5 / 0.3 |
+| Rain on leaves | coat weight 0.6 x film, coat roughness 0.03, IOR 1.333, gamma ~1.08 |
+| Bark Specular IOR Level | ~0.2 |
+| Bark relief, mature trunk | ~16-40 mm crack to ridge |
 
 ### Generic layers, vegetation settings
 | Layer | Reference | Vegetation note |
@@ -131,9 +162,13 @@ needs a hero tree treats it as the starting point (RULES RES_01). Importing: `re
 | Clover about 1 m tall next to the grass | one vendor volume in mm, another in cm | check every volume's units against a known plant height (§4.2) |
 | Lawn sward shows mostly soil | ~30 /m² instead of a clump density that closes the sward | ~200 /m² for a few-blade lawn clump (§4.2) |
 | Grass costs too much memory | unique meshes per instance | use instances; they cost little (§4.2) |
-| Tree leaves read as opaque paper | reflected and transmitted light mixed 50/50 | Add Shader (§4.4) |
+| Tree leaves read as plastic or milky | Principled + Translucent added; flat cards | thin-sheet lobes mixed half and half; rebuilt blades (§4.4) |
+| Crown reads as flat shelves | vendor cards all face up | rebuild the leaves (§4.4 step 3) |
+| Crown thins after a collision pass | crossing vendor leaves turned or dropped | only added or rolled leaves give way (§4.4 step 4) |
+| Leaves nearly black | exposure metered for open ground | expose for the tree (§4.4 step 8) |
+| Upper limbs read pale against the sky | default specular on porous bark | Specular IOR Level ~0.2 (§4.4 step 7) |
 | Bark looks flat or painted on | normal map on a coarse smooth tube | relief geometry on trunk and limbs (§4.4) |
-| Bark cracks far too wide | texture stretched around the trunk | whole-number repeat around (§4.4) |
+| Bark scale jumps at forks | each piece wraps the picture once around its own girth | scale by girth, square pixels (§4.4 step 7) |
 | Grass canopy sinks dark under AgX | visible albedo only ~0.05–0.1 | choose a softer look; do not brighten the albedo (§4.3) |
 
 Generic problems that show up in any material are in troubleshooting.md.
