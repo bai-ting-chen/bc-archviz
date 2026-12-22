@@ -12,6 +12,7 @@ procedure in its topic reference.
 | Fab Unreal-only listings | assets whose textures or models Fab ships only as an Unreal pack (Megaplants maps, Megascans 3D trees) | Unreal MCP in an open UE 5.9 editor, the user's Fab sign-in (`unreal_fab.py`) | free or owned listings, Fab Standard License | agent, after the user's picks | *Unreal packs* below |
 | Poly Haven | materials, HDRIs | public API (`polyhaven_fetch.py`) | CC0 | agent | *Poly Haven* below |
 | Maxtree | plant models (single models and volumes) | public Store API (`maxtree_search.py`), RULES AST_04 | paid per model or volume | user | *Maxtree* below |
+| Nonscandinavia | photographed people cutouts (PNG with alpha), varied people | plain download, no sign-in | free; its photographed "Originals" carry an educational, personal and non-commercial notice. For client or published work the user's pick is not clearance: it needs permission from the rights holder and the person shown, or a commercially cleared photograph from another source. Say so with the candidate list | agent, after the user's picks | [people.md](../scene/people.md) |
 | 3ds Max files | models from the user's own libraries | local files | per file | user | [max-import.md](../scene/max-import.md) |
 | IES files | measured light distributions | manufacturer sites | per manufacturer | user or agent | [ies-profiles.md](../scene/lighting/ies-profiles.md) |
 
