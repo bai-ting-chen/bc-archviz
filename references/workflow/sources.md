@@ -11,7 +11,7 @@ procedure in its topic reference.
 | Quixel Megaplants (Fab) | procedural trees: USD geometry with **no textures**, maps only in the Unreal pack (RULES AST_05) | USD: plain HTTP, no sign-in (`fab_search.py`, `fab_fetch.py`); maps: Unreal MCP (`unreal_fab.py`), RULES AST_04 | free, Fab Standard License | agent, after the user's picks | *Quixel on Fab*, *Unreal packs* below |
 | Fab Unreal-only listings | assets whose textures or models Fab ships only as an Unreal pack (Megaplants maps, Megascans 3D trees) | Unreal MCP in an open UE 5.9 editor, the user's Fab sign-in (`unreal_fab.py`) | free or owned listings, Fab Standard License | agent, after the user's picks | *Unreal packs* below |
 | Poly Haven | materials, HDRIs | public API (`polyhaven_fetch.py`) | CC0 | agent | *Poly Haven* below |
-| Maxtree | plant models (single models and volumes) | public Store API (`maxtree_search.py`), RULES AST_04 | paid per model or volume | user | *Maxtree* below |
+| Maxtree | plant models (single models and volumes) | public Store API to find (`maxtree_search.py`), the user's cloud library to download (MCP `baidu-netdisk`), RULES AST_04 | paid per model or volume; before client or published work, ask the user to confirm the licence | agent, after the user's picks; user when the library lacks it | *Maxtree* below |
 | Nonscandinavia | photographed people cutouts (PNG with alpha), varied people | plain download, no sign-in | free; its photographed "Originals" carry an educational, personal and non-commercial notice. For client or published work the user's pick is not clearance: it needs permission from the rights holder and the person shown, or a commercially cleared photograph from another source. Say so with the candidate list | agent, after the user's picks | [people.md](../scene/people.md) |
 | 3ds Max files | models from the user's own libraries | local files | per file | user | [max-import.md](../scene/max-import.md) |
 | IES files | measured light distributions | manufacturer sites | per manufacturer | user or agent | [ies-profiles.md](../scene/lighting/ies-profiles.md) |
@@ -114,18 +114,34 @@ because Git Bash rewrites `/Game/...` into a Windows path (or set `MSYS_NO_PATHC
    UVs in red over the map; leaf outlines must sit on the scanned leaves.
 
 ## Maxtree (RULES AST_04)
-Plant models read over plain HTTP from the shop's public Store API; its own search knows Latin names only.
+The shop's public Store API finds the plants over plain HTTP (its own search knows Latin names only). The files come from
+the user's cloud library through the MCP `baidu-netdisk` ([machine-setup.md](machine-setup.md) › Stack), one volume per
+folder. Volumes run to several GB, so download only what the study needs and keep only what it uses.
 1. `python scripts/scene/assets/maxtree_search.py <study>/_wip/maxtree search <words>
    [--category Conifers] [--min-height-cm 300 --max-height-cm 800] [--out <topic>.json]`. The first
    run fetches the catalog (about 2 min; refetched after 7 days). Words match model, Latin and common
    names and categories; heights are per variant.
-2. `asset_sheet.py <topic>.json <topic>-sheet.png`, then send the candidate list with each id
-   (e.g. `V113_Olea_europaea_03`), its volume (the user may own the whole volume), height range and link.
-3. The user downloads the chosen models into the study's `library/local/`; check the file names
-   against the ids.
-4. Import the FBX (`bpy.ops.wm.fbx_import`; units are cm, so scale 0.01). It carries geometry, UVs and material names
-   but no maps: the vendor says FBX materials are set up by hand. Each variant is one object at one level of detail.
-5. Maps: `*_normal.jpg` is OpenGL (wire it directly), `*_normal_directx.jpg` is not for Blender; glossiness, opacity and
+2. Look each volume up in the library: `file_search {"query": "113"}` finds its folders, then
+   `file_search {"query": ".", "folder": <path>}` lists that folder's archives with their sizes. A volume can have two
+   folders: prefer the one with separate archives over a single zip that must be downloaded whole. Needed are
+   `*_FBX` and `*_Maps`; the Forest Pack, Corona and V-Ray archives are 3ds Max scenes. Some volumes have no FBX archive.
+3. `asset_sheet.py <topic>.json <topic>-sheet.png`, then send the candidate list with each id
+   (e.g. `V113_Olea_europaea_03`), its volume, height range, link and download size, and say when the library lacks
+   the volume or its FBX.
+4. After the picks, check that the disk holds the archives and the unpacked plants, then `file_download` the two archives
+   with `local` set to `<study>-v113/<archive name>`. Files land in the connector's own `downloads/` (the result gives the
+   path). Expect about 5 min per GB.
+5. Unpack only the picked plants, straight from the archive, into the study's `library/local/<plant>-v113/`:
+   `C:\Windows\System32\tar.exe -tf <archive>` lists it, `-xf <archive> -C <folder> "*Olea_europaea_03*"` extracts the
+   FBX, and the same pattern into `maps/` the textures (file names carry the volume number only in some volumes). Use the
+   full path: Git Bash's own `tar` cannot read 7z. Proven on 7z; if a rar fails, ask the user before installing an
+   unpacker. Write `meta.json`.
+6. Import the FBX (`bpy.ops.wm.fbx_import`; units are cm, and the importer sets the object scale to 0.01 itself). It
+   carries geometry, UVs and material names but no maps: the vendor says FBX materials are set up by hand. Each variant is
+   one object at one level of detail; its polygon count and height must match the catalog row.
+7. Maps: `*_normal.jpg` is OpenGL (wire it directly), `*_normal_directx.jpg` is not for Blender; glossiness, opacity and
    normal are Non-Color; albedo and translucency are sRGB. Build the materials as in
    [vegetation.md](../materials/vegetation/vegetation.md) §4.4.
-The FBX, map and document archives are enough; the Forest Pack and Corona/V-Ray archives are 3ds Max scenes.
+8. Once the counts match and the maps pass RULES AST_05, delete this download's folder in `downloads/`, archives and
+   leftovers, and nothing else there: other sessions share it. The cloud copy stays, so a plant dropped by mistake can be
+   fetched again.
