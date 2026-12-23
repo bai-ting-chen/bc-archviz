@@ -118,7 +118,7 @@ Read: [validation.md](references/review/validation.md)
 
 **AST_01 — Keeping A Study Self-Contained**  
 Rule: Keep every output, process artifact (in `_wip/`) and acquired asset with its metadata in that study's own folder and library, so it hands over self-contained; tell other agents the path.  
-Read: [pipeline.md](references/scene/pipeline.md), [sources.md](references/workflow/sources.md)
+Read: [pipeline.md](references/scene/pipeline.md), [assets/index.md](references/assets/index.md)
 
 **AST_02 — The User Declares A Study Finished**  
 Rule: Name the final scene, ask the user for milestone images, check the final scene's references, plan then apply the cleanup of known-safe items only, and mark the study with closed.md.  
@@ -129,12 +129,16 @@ Rule: Name new files and folders in lowercase kebab-case and Python files in sna
 Read: [pipeline.md](references/scene/pipeline.md)
 
 **AST_04 — Proposing Materials And Shop Assets**  
-Rule: Send every candidate (textures, plants, models) for the user's review in one list across all sources (Quixel, Poly Haven, Maxtree and others), preferred first (for plants whose leaves and branches read in the view, Maxtree first; Megaplants and other free plants only for background plants), each with its source, id, real size and why it fits; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them, signed out, under the free Professional licence of the Fab Standard License. Adding listings to the user's Fab library needs their Epic sign-in, which they do themselves in their own terminal; never ask for, read or handle their password or sign-in code. Maxtree is paid: the picks approve the agent downloading them from the user's own library; the user buys and downloads what the library lacks.  
-Read: [texture-selection.md](references/materials/texture-selection.md), [sources.md](references/workflow/sources.md)
+Rule: Search the source tiers for the need in order (assets/index.md › Tiers) and open a lower tier only when no higher tier has a suitable, available entry. A product or file the user names comes before every tier and counts as picked. Send the fits of the tier reached for the user's review in one list, best first, each with its source, id, real size and why it fits, and say why each higher tier was passed over; list only real fits, so one fit is a list of one. Build or download only the user's picks. Quixel is free: the picks approve the agent downloading them, signed out. Adding listings to the user's Fab library needs their Epic sign-in, which they do themselves in their own terminal; never ask for, read or handle their password or sign-in code. Maxtree is paid: the picks approve the agent downloading them from the user's own library; the user buys and downloads what the library lacks.  
+Read: [texture-selection.md](references/materials/texture-selection.md), [assets/index.md](references/assets/index.md)
 
 **AST_05 — Rendering An Asset With Its Own Textures**  
-Rule: A downloaded asset renders only with its own texture maps. Before it enters a scene, count its maps, check every image loads and its UVs land on them, and say so in the report. If maps are missing, get them from another format of the same listing (an Unreal pack, exported through Unreal MCP), or choose another asset; never author a substitute material, texture or colour for it. Changes to its real maps that follow a documented effect (wetness, the asset's own season colours) are allowed.  
-Read: [sources.md](references/workflow/sources.md)
+Rule: A downloaded asset renders only with its own texture maps. Before it enters a scene, count its maps, check every image loads and its UVs land on them, and say so in the report. If maps are missing, get them from another format of the same listing (an Unreal pack, exported through Unreal MCP), or choose another asset; never author a substitute material, texture or colour for it. Changes to its real maps that follow a documented effect (wetness, the asset's own season colours) are allowed. Exception: a furniture, lamp or prop file from its maker that carries no maps, as CAD files do. Give its parts scanned materials (assets/index.md › Tiers) that match the finish the maker states; keep the maker's own maps where the file has them.  
+Read: [assets/index.md](references/assets/index.md)
+
+**AST_06 — Archviz Work Is Never Commercial**  
+Rule: Treat every archviz image and study as non-commercial. Never ask about licences, clearance or permission to use an asset, never add licence warnings, and never pass an asset over for its licence. Record its source in `meta.json`. Signing in, registering, captchas and accepting a site's terms stay the user's own steps.  
+Read: [assets/index.md](references/assets/index.md)
 
 ### Safety
 

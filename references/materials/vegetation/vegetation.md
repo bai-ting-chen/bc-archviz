@@ -101,7 +101,7 @@ used here with vegetation settings.
 
 ### 4.4 Vendor trees
 Proven on two species (sessile oak, European linden) to read as photographs near and far, dry and in rain.
-Importing: `references/workflow/sources.md` › Maxtree. Use Maxtree models where detail shows (RULES AST_04);
+Importing: `references/assets/maxtree.md`. Which source for which view: `references/assets/index.md` › Tiers;
 leaves rebuilt here, the vendor's materials replaced by the ones below, from the asset's own maps (RULES AST_05).
 
 1. **Prove the import.** Polygon count equals the vendor's catalogue for the variant; UVs and custom normals present;

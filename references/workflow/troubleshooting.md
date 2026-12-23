@@ -47,7 +47,7 @@ Fix: put the comment on its own line above the value, or edit with the Edit tool
 Seen as: `HTTP Error 520: …` to `HTTP Error 525: …` from `polyhaven_fetch.py`
 Cause: Cloudflare in front of Poly Haven returned a server-side error.
 Fix: check for a partial or existing download, then retry the same request a bounded number of
-times; stop and report a persistent failure. See [sources.md](sources.md) › Poly Haven.
+times; stop and report a persistent failure. See [poly-haven.md](../assets/poly-haven.md).
 
 ### Script works headless, fails in the UI
 Seen as: `RuntimeError: Operator bpy.ops.… .poll() Context missing active object` from a UI startup script

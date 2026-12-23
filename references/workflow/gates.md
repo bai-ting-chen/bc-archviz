@@ -17,8 +17,7 @@ on wrong geometry is not.
 
 ## GAT_03 Material gate
 After the first build (camera, light, first-pass materials on every layer), show:
-- a material schedule, per layer: material, source (Poly Haven, procedural or own file), real size and
-  direction, target albedo and roughness, the reference it matches;
+- the material schedule (`references/workflow/agent-exchange.md` › Material schedule);
 - a first-pass render at the final camera;
 - native crops of each material beside the reference (RULES VAL_02);
 - the other candidates (RULES AST_04) side by side for any material in doubt.

@@ -9,29 +9,17 @@ is unzipped into its own folder with a meta.json (the search row and licence); t
 import json
 import os
 import sys
-import zipfile
 
 from fab_search import fab_json
-from polyhaven_config import PROJECT_ROOT
-from polyhaven_http import _download
+from study_library import local_folder, unzip_inside, write_meta
+from web_files import download
 
-LOCAL_LIBRARY_DIR = os.path.join(PROJECT_ROOT, "library", "local")
 LICENSE = "Fab Standard License (professional)"
 
 
 def folder_name(pick):
     """The Megascans id, else the download file name without .zip (Megaplants have no id)."""
     return pick.get("id") or os.path.splitext(pick["file"])[0]
-
-
-def unzip_inside(zip_path, dst):
-    """Extract a zip, refusing any member that would land outside dst."""
-    root = os.path.realpath(dst)
-    with zipfile.ZipFile(zip_path) as z:
-        for name in z.namelist():
-            if not os.path.realpath(os.path.join(root, name)).startswith(root + os.sep):
-                raise RuntimeError(f"{zip_path}: unsafe member {name}")
-        z.extractall(root)
 
 
 def signed_link(pick):
@@ -52,21 +40,20 @@ def signed_link(pick):
 def fetch(pick):
     """Download one pick, check its size, unzip it and write its meta.json; return the folder."""
     url, size = signed_link(pick)
-    dst = os.path.join(LOCAL_LIBRARY_DIR, folder_name(pick))
-    zip_path = os.path.join(dst, pick["file"])
-    _download(url, zip_path)
+    folder = local_folder(folder_name(pick))
+    zip_path = os.path.join(folder, pick["file"])
+    download(url, zip_path)
     if os.path.getsize(zip_path) != size:
         raise RuntimeError(f"{pick['file']}: size {os.path.getsize(zip_path)} != {size}")
-    unzip_inside(zip_path, dst)
-    os.remove(zip_path)
+    unzip_inside(zip_path, folder)
     meta = {k: v for k, v in pick.items() if k not in ("thumb", "size_mb")}
     meta.update(size=size, license=LICENSE, source="Quixel on Fab")
-    with open(os.path.join(dst, "meta.json"), "w", encoding="utf-8") as f:
-        json.dump(meta, f, indent=2)
-    return dst
+    write_meta(folder, meta)
+    return folder
 
 
 def main():
+    """Fetch every pick of the JSON file named on the command line."""
     with open(sys.argv[1], encoding="utf-8") as f:
         picks = json.load(f)
     for pick in picks:

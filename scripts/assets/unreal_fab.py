@@ -9,14 +9,14 @@ Usage (MCP venv python; env ARCHVIZ_PROJECT=<study>; an Unreal Editor open with 
 install only starts the download; the pack appears under the project's Content folder when the editor
 finishes (the editor log says "Fab workflow completed"). export-maps writes every texture under
 <content_path> as TGA to library/local/<name>/textures/, the material instances' parameters to
-material-values.json, and meta.json. Procedure: sources.md › Unreal packs.
+material-values.json, and meta.json. Procedure: references/assets/quixel-fab.md › Unreal packs.
 """
 import json
 import os
 import sys
 
 from fab_fetch import LICENSE
-from polyhaven_config import PROJECT_ROOT
+from study_library import local_folder, write_meta
 from unreal_mcp import UnrealMcp
 
 FAB_TOOLSET = "FabToolset.FabToolset"
@@ -70,12 +70,12 @@ def install(unreal, listing_id):
 
 def export_maps(unreal, content_path, name, fab_url):
     """Export the pack's textures and material values to library/local/<name>/, with meta.json."""
-    out_dir = os.path.join(PROJECT_ROOT, "library", "local", name).replace("\\", "/")
+    out_dir = local_folder(name).replace("\\", "/")
     values = unreal.run_python(EXPORT_SOURCE.format(content_path=content_path, out_dir=out_dir))
     json.dump(values, open(os.path.join(out_dir, "material-values.json"), "w"), indent=1)
     meta = {"source": "Fab Unreal pack via Unreal MCP", "link": fab_url, "unreal_path": content_path,
             "license": LICENSE, "maps": [m["name"] for m in values["maps"] if m["exported"]]}
-    json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w"), indent=1)
+    write_meta(out_dir, meta)
     for item in values["maps"]:
         print(("exported " if item["exported"] else "NOT EXPORTED ") + item["name"])
     print(f"{len(values['materials'])} material instances -> {out_dir}/material-values.json")

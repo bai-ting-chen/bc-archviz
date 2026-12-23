@@ -1,4 +1,4 @@
-"""Read new-study final scenes and ordered milestone image list items."""
+"""Read the final scenes, composite sources and ordered milestones listed in a new study's notes."""
 import re
 from pathlib import Path
 from study_files import checked
@@ -19,6 +19,15 @@ def final_scenes(study):
     if not scenes or any(p.parent != study or p.suffix.lower() != '.blend' or not p.is_file() for p in scenes):
         raise ValueError('list existing root .blend files under ## Final scene')
     return scenes
+
+
+def composite_sources(study):
+    """Require the listed images or folders laid over the final render to exist under library/."""
+    sources = [checked(study / name, study) for name in listed(study, 'Composite sources')]
+    for path in sources:
+        if not path.exists() or not path.is_relative_to(study / 'library'):
+            raise ValueError(f'composite source must be an existing file or folder under library/: {path}')
+    return sources
 
 
 def milestone_images(study):

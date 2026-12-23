@@ -53,9 +53,12 @@ saved render's pixels; "linear" is those values decoded from sRGB.
    change, so it decides the result.
    - Overcast or fog: a cutout photographed in soft light.
    - Sun: a cutout whose sun comes from the same side and height as the scene's.
+   - No cutout matches: an xoio multilight figure, one PNG per lamp. Start from `light-ambient`; screen the lamps on the
+     scene's lit side over it, each times its strength and tint: `out = 1 - (1 - out) * (1 - strength * lamp)`. Keep the
+     ambient layer's alpha; the result is the cutout for step 2.
    - The person in the photograph is at least as tall in pixels as it will be in the frame.
-   - A PNG with transparency, normally exposed. Sources, licences and who may download: sources.md
-     (plain text: `references/workflow/sources.md`); candidates go to the user (RULES AST_04).
+   - A PNG with transparency, normally exposed. Sources and download:
+     `references/assets/people-cutouts.md`; candidates go to the user (RULES AST_04).
    Check: beside a crop of the render, the cutout's lit side, shadow hardness and colour temperature
    agree. If they do not: another cutout.
 2. **Fix the photograph, only if needed.** Glare and burnt-out white can be taken off a person by an AI

@@ -4,7 +4,7 @@ Use when: choosing a texture source or method for a surface, then scaling it and
 ## Choosing and scaling a texture
 | Case | Method | Criteria and checks |
 |---|---|---|
-| A scan fits (Quixel Megascans, Poly Haven or local map) | scanned map, hit the target albedo with a per-channel gain (steps 3-4) | measured mean near the target (a map whose mean sits far from it will not scale cleanly); no rows of tie holes, strong directional stains or visible repeat on a large jointless surface, however good its mean |
+| A scan fits (source order: assets/index.md › Tiers) | scanned map, hit the target albedo with a per-channel gain (steps 3-4) | measured mean near the target (a map whose mean sits far from it will not scale cleanly); no rows of tie holes, strong directional stains or visible repeat on a large jointless surface, however good its mean |
 | Clean white finish (concrete, plaster, mortar) | steps 1–4 for the scan, then flat target plus a fraction of a scan's tonal variation: Mix(flat albedo, scaled scan, fac), fac set from the shot; desaturate, soften the normal map; leave out panel joints and tie holes unless the design has them | a good scan still reads dirty at its own contrast; white paint and plaster sit near 0.8 albedo, cement mortar lower |
 | Aggregate, chip or grain pattern | size is a design choice: take it from the brief or the reference; bake to a seamless image (numpy, tileable via FFT noise + wrapped stamps) when the renderer has no procedural textures (LuxCore) | judge the size at the shot's scale |
 | Formwork or panel texture with joints at its tile edges | tiled map with UVs offset by a fraction of a tile (see Tiled maps with joints below) | no joint line on the camera axis; no grid the reference doesn't have |
@@ -19,27 +19,17 @@ Use when: choosing a texture source or method for a surface, then scaling it and
   `renderer.luxcore.luxcore.textured_material` — native LuxCore tree (Randomized Tiling).
 
 ### Scaling and UV steps
-1. **Shortlist from a contact sheet, Quixel Megascans first:** its range is wider and its scans are
-   better, so search it before Poly Haven (`asset_sheet.py`, sources.md › Quixel on Fab); its
-   listings state the scan size. Then search Poly Haven in the same pass: thumbnails
-   (`cdn.polyhaven.com/asset_img/thumbs/<id>.png?width=300`) for 10-20 candidates in one image;
-   `api.polyhaven.com/assets?t=textures` filtered by id/tags finds what `polyhaven_fetch.py
-   search <category>` misses. Send the fits from both sources as one candidate list for review
-   (RULES AST_04), a Megascans fit ahead of a Poly Haven fit unless the Poly Haven one clearly
-   fits better, for example:
-
-   | Pick | Source | Id | Asset | Real size | Download | Why it fits |
-   |---|---|---|---|---|---|---|
-   | 1 | Quixel | `pjefk0` | Smooth Concrete | 1 × 1 m | `smooth_concrete_pjefk0_4k.zip`, 36 MB | pale, even, no tie holes |
-   | 2 | Poly Haven | `concrete_floor_02` | Concrete Floor 02 | 2 × 2 m | 2K maps | larger scan, less repeat |
-
-   The agent downloads the picks (RULES AST_04). Steps 2–8 run on the picks.
+1. **Get the scan:** search the tiers in order and propose the fits ([assets/index.md](../assets/index.md)). On a floor or a
+   wall prefer a large scan (less repeat) without tie holes or stains. Steps 2–8 run on the user's picks.
 2. **Open the colour map itself**, not the sphere thumbnail or the tags — a "white, clean" tag can
    sit on painted boards or a weathered, stained surface. Check its features against the table.
 3. **Judge the map by its measured mean, not its thumbnail.** Average the diffuse map in linear
    space (sRGB -> linear, mean per channel) before committing: maps that look like a pale grey
    paver routinely measure warm brown. Blender returns 8-bit maps sRGB-encoded (api-traps).
    → `materials.shared.pbr.albedo_material(tex_id, name, target)` (measures and caches the mean in meta.json).
+   The builders that take an id (`albedo_material`, `concrete_study`) read Poly Haven folders only. For a Quixel scan use its
+   map files in `library/local/<id>/`: gain from `materials.shared.map_measurements.solve_levels(path, target, gamma=1)`,
+   real size from `effects.wear.image_masks.scan_size_m(meta)`.
 4. **Scale with a gain of target/mean per channel** (Vector Math MULTIPLY, or a Mix MULTIPLY whose
    B colour is set above 1 by script — measured unclamped; only the Mix *Factor* clamps at 1).
    Tint a scan with a gain, never with a flat-colour Mix: Mix(MIX) of a flat colour over the map at

@@ -18,10 +18,11 @@ import json
 import os
 import re
 import time
-import urllib.request
+
+from study_library import write_rows
+from web_files import read_json
 
 CATALOG_API_URL = "https://maxtree.org/wp-json/wc/store/v1/products"
-REQUEST_HEADERS = {"User-Agent": "ArchvizBlenderPipeline/0.1"}
 PAGE_SIZE = 100          # the Store API's largest page
 PAUSE_S = 0.5       # between pages, to stay gentle on the shop
 STALE_DAYS = 7      # refetch the catalog when it is older than this
@@ -73,8 +74,7 @@ def fetch_catalog(folder):
     rows, page = [], 1
     while True:
         url = f"{CATALOG_API_URL}?per_page={PAGE_SIZE}&page={page}"
-        with urllib.request.urlopen(urllib.request.Request(url, headers=REQUEST_HEADERS)) as r:
-            products = json.load(r)
+        products = read_json(url)
         if not products:
             break
         rows.extend(model_row(p) for p in products)
@@ -118,8 +118,7 @@ def search(folder, words, category, min_height_cm, max_height_cm, top, out):
         print(f"{r['id']:40s} {r['common'][:30]:30s} {r['size']:18s} {r['volume']}{blend}")
     print(f"{len(hits)} match(es), {min(top, len(hits))} shown")
     if out:
-        with open(out, "w", encoding="utf-8") as f:
-            json.dump(hits[:top], f, ensure_ascii=False, indent=1)
+        write_rows(out, hits[:top])
 
 
 def main():

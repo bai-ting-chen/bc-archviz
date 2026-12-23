@@ -1203,4 +1203,24 @@ From: LAPTOP-25
 - `python scripts/scene/assets/epic_login.py status` (MCP venv python) prints a login state, no error.
 - `python scripts/scene/assets/fab_claim_all.py --dry-run` ends with "Total: <n> unique listings".
 
+# MIGRATE: asset sources get their own section
+From: LAPTOP-25
+
+## What changed
+- `scripts/scene/assets/` is now `scripts/assets/`. Read the old path in earlier sections of this file as the new one.
+- `references/workflow/sources.md` is split: tiers and shared steps in `references/assets/index.md`, one page per source
+  beside it, research sources in `references/research/research-sources.md`.
+- `polyhaven_http.py` is replaced by `web_files.py` (`_get` → `read_json`, `_download` → `download`); project paths,
+  `meta.json` and row files are in `study_library.py`.
+- New packages in the MCP venv: `psd-tools` (layered cutouts) and `scipy` (vendor tree leaves).
+
+## Steps
+- `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\python -m pip install psd-tools scipy`
+- Unfinished studies whose scripts add `scripts/scene/assets` to `sys.path`: change it to `scripts/assets`.
+- Delete `scripts/scene/assets/` if only `__pycache__` is left in it.
+
+## Check after pull
+- `python -c "import scipy, psd_tools"` and `python scripts/assets/polyhaven_fetch.py search textures concrete --top 1`
+  (MCP venv python) run without an error.
+
 Remove each section after applying it; delete this file when none is left.

@@ -9,6 +9,7 @@ whose material name contains that text (e.g. TwoSided for Megaplants leaves).
 """
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -17,7 +18,7 @@ import tempfile
 BLENDER = os.path.join(os.environ.get("PROGRAMFILES", r"C:\Program Files"), "Blender Foundation", "Blender 5.3", "blender.exe")
 SAMPLE_FACES_PER_MESH = 3000
 IMPORTERS = {".usd": "wm.usd_import", ".usda": "wm.usd_import", ".usdc": "wm.usd_import",
-             ".fbx": "import_scene.fbx", ".glb": "import_scene.gltf", ".gltf": "import_scene.gltf"}
+             ".fbx": "wm.fbx_import", ".glb": "import_scene.gltf", ".gltf": "import_scene.gltf"}
 
 
 def dump_uvs_in_blender(model_path, json_path, material_filter):
@@ -28,7 +29,7 @@ def dump_uvs_in_blender(model_path, json_path, material_filter):
     if extension == ".blend":
         bpy.ops.wm.open_mainfile(filepath=model_path)
     else:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.data.batch_remove(bpy.data.objects)  # a factory reset would disturb the user's extensions (blender-api-traps.md)
         module, operator = IMPORTERS[extension].split(".")
         getattr(getattr(bpy.ops, module), operator)(filepath=model_path)
     meshes = {}
@@ -56,7 +57,8 @@ def draw(texture_path, meshes, out_path, size_px=1024):
     for name, mesh in meshes.items():
         print(f"{name}: {mesh['faces']} faces, materials {mesh['materials']}")
         for face in mesh["uv_faces"]:
-            pen.polygon([(u % 1 * size_px, (1 - v % 1) * size_px) for u, v in face], outline=(255, 0, 0))
+            tile_u, tile_v = (math.floor(min(axis)) for axis in zip(*face))  # shift the whole face into the first tile
+            pen.polygon([((u - tile_u) * size_px, (1 - (v - tile_v)) * size_px) for u, v in face], outline=(255, 0, 0))
     image.save(out_path)
 
 
@@ -69,7 +71,7 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as scratch:
         json_path = os.path.join(scratch, "uvs.json")
-        subprocess.run([BLENDER, "-b", "--factory-startup", "--python", os.path.abspath(__file__), "--",
+        subprocess.run([BLENDER, "-b", "--python", os.path.abspath(__file__), "--",
                         "--in-blender", os.path.abspath(args.model), json_path, args.material],
                        check=True, capture_output=True)
         draw(args.texture, json.load(open(json_path)), args.out)

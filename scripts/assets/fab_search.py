@@ -23,6 +23,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from study_library import write_rows
+
 FAB_BASE_URL = "https://www.fab.com"
 REQUEST_HEADERS = {"User-Agent": "ArchvizBlenderPipeline/0.1", "Accept": "application/json"}
 PAGE_SIZE = 24          # fixed by Fab: larger counts are ignored
@@ -131,9 +133,7 @@ def main():
     parser.add_argument("--max-results", type=int, default=24)
     args = parser.parse_args()
     rows = [candidate_row(hit) for hit in search_hits(args.seller, args.listing_type, args.category, args.query, args.max_results)]
-    with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(rows, f, indent=2)
-    print(f"{len(rows)} rows -> {args.out}")
+    write_rows(args.out, rows)
 
 
 if __name__ == "__main__":

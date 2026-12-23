@@ -29,7 +29,8 @@ Read the files for the stage you are in.
 - [Study documents](references/workflow/agent-exchange.md): brief additions, source list, material schedule, research note
 - [Review checklist](references/workflow/review-checklist.md): what a reviewer of this skill checks
 - [Gates](references/workflow/gates.md): what to show the user at GAT_01–04
-- [Sources](references/workflow/sources.md): every asset and research source, and where its procedure lives
+- [Assets](references/assets/index.md): which source to search first for plants, materials, furniture, lamps, props, people,
+  HDRIs and IES files (tiers), then one page per source with its search and download steps
 - Writing Blender code: [Blender Python helpers](references/scene/blender-python-helpers.md) (use these first),
   [Blender API traps](references/scene/blender-api-traps.md) (check before running)
 - [Troubleshooting](references/workflow/troubleshooting.md): errors and unexpected images
@@ -37,13 +38,14 @@ Read the files for the stage you are in.
 
 ### 1. Research (→ GAT_01)
 - [Capabilities](references/scene/capabilities.md): check what the pipeline already does
+- [Research sources](references/research/research-sources.md): where to look for facts, methods and reference looks
 - [Reference library](references/research/reference-library.md): find reference images
 - [Research loop](references/research/research-loop.md): a new method is needed
 - [Learning from video](references/research/learning-from-video.md): the source is a video
 
 ### 2. Rhino geometry and import (→ GAT_02)
 - [Pipeline](references/scene/pipeline.md): the phases, their checks, Rhino and import
-- [Sources](references/workflow/sources.md): downloading assets (Poly Haven, Quixel on Fab, Maxtree)
+- [Assets](references/assets/index.md): find and download plants, furniture and other models
 - [Max import](references/scene/max-import.md): 3ds Max assets
 - [Terrain](references/scene/environment/terrain.md): naturally sloped ground around a building pad
 
@@ -76,6 +78,7 @@ Reference folders and code folders use the same topic names. Each code folder's 
 |---|---|---|
 | Workflow, study tools | `references/workflow/` | `scripts/workflow/` |
 | Research (reference library, new methods, video) | `references/research/` | `scripts/research/` |
+| Assets: source tiers, search and download, one page per source | `references/assets/` | `scripts/assets/` |
 | Scene: Rhino and Max import, camera, reference match, lighting, environment | `references/scene/` | `scripts/blender/core/`, `scripts/blender/scene/`, `scripts/scene/` |
 | Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` (`scripts/blender/materials/modular/`: `layout/` sets out, `build/` makes the meshes) |
 | Effects: caustics, variation, wet surfaces, condensation | `references/effects/` | `scripts/blender/effects/` |

@@ -31,7 +31,7 @@ One line per image ("this shows X"), and the deciding numbers with the control's
 - the user's added links, marked as theirs.
 
 ## Material schedule (for the material gate, `_wip/materials-schedule.md`)
-One row per layer: material, source (Poly Haven asset id, procedural, own file), real size and
+One row per layer: material, source and asset id, procedural or own file, real size and
 direction, target albedo and roughness, the reference crop it matches, and "in doubt" with the
 candidate sheet.
 

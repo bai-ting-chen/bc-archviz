@@ -160,6 +160,10 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `materials.vegetation`
 
 - `blade_build`: `blade_material`
+- `leaf_blades`: `unit`, `turn`, `clump_noise`, `with_second_leaves`, `cross_section`, `blades` — Rebuild the vendor's flat leaf cards as curved blades that hang from the same points of the same twigs.
+- `leaf_contacts`: `crossing`, `untangle`, `drop` — Keep the leaves the method adds or reshapes (second leaves, rolled leaves) from passing through other leaves.
+- `leaf_material`: `Graph`, `rain_on_leaf`, `leaf`, `leaf_sheet` — Leaf material for vendor trees: a thin sheet that reflects and transmits, with an optional rain film.
+- `leaf_prepare`: `unit`, `attachment_points`, `flood`, `leaf_outlines`, `vendor_leaves` — Vendor leaf facts read once, outside Blender (needs scipy): the leaf pictures on the atlas and every vendor leaf's attachment point, midrib, normal and picture, for leaf_blades.blades.
 
 ## `materials.water`
 

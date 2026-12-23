@@ -24,7 +24,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
 | Blender | `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` |
 | MCP | server `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\blender-mcp.exe` (user scope, `claude mcp get blender`); add-on `mcp` autostarts on 127.0.0.1:9876 |
 | Maxtree library | MCP `baidu-netdisk` (user scope, `claude mcp get baidu-netdisk`): read-only search, listing and downloads from the user's cloud library; set up from the handoff in its own repository |
-| Host python | MCP venv `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\python` (numpy, Pillow, keyring) for every host tool in `scripts/research/`, `scripts/review/`, `scripts/scene/`, `scripts/workflow/` |
+| Host python | MCP venv `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\python` (numpy, scipy, Pillow, keyring, psd-tools) for every host tool in `scripts/assets/`, `scripts/research/`, `scripts/review/`, `scripts/scene/`, `scripts/workflow/` |
 | Blender helpers | `scripts/blender/` ([blender-python-helpers.md](../scene/blender-python-helpers.md)); `core.archviz` re-exports the everyday ones |
 | Caustics renderer | LuxCore via the BlendLuxCore extension ([luxcore.md](../renderer/luxcore.md)) |
 | Controls | `scripts/controls/`: rerun after a Blender upgrade (`blender -b --factory-startup --python …`) |
@@ -46,7 +46,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
   `system.use_online_access = True` (required even for localhost), MCP `use_autostart` and port
   9876, Cycles `compute_device_type = OPTIX` + `refresh_devices()`.
 - Server: unzip the `.mcpb` into `%LOCALAPPDATA%\BlenderMCP\app`,
-  `python -m venv %LOCALAPPDATA%\BlenderMCP\venv`, then `venv\Scripts\pip install app numpy pillow keyring`
+  `python -m venv %LOCALAPPDATA%\BlenderMCP\venv`, then `venv\Scripts\pip install app numpy scipy pillow keyring psd-tools`
   (Python ≥ 3.10). A venv can't be moved; rebuild it.
 - Claude Code, user scope: `claude mcp add-json blender
   '{"type":"stdio","command":"<LOCALAPPDATA>/BlenderMCP/venv/Scripts/blender-mcp.exe","env":{...}}'
@@ -60,7 +60,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
   an `AGENTS.md` that only names the skill.
 
 ## Unreal Engine (for Fab Unreal packs)
-Only needed to export maps that Fab ships only as Unreal packs (the procedure is in sources.md › Unreal packs).
+Only needed to export maps that Fab ships only as Unreal packs (the procedure is in `references/assets/quixel-fab.md` › Unreal packs).
 1. Launcher: `winget install --id EpicGames.EpicGamesLauncher --exact --silent --accept-package-agreements`.
    The user signs in; never enter their password.
 2. Engine: the launcher has no command line for this, so the user clicks it: **Develop → Unreal Engine →**
@@ -73,7 +73,7 @@ Only needed to export maps that Fab ships only as Unreal packs (the procedure is
    `[/Script/ModelContextProtocol.ModelContextProtocolSettings]` `bAutoStartServer=True`.
 4. Open the project in `UnrealEditor.exe`; Unreal MCP answers at `http://127.0.0.1:8000/mcp`.
    Claude Code, user scope: `claude mcp add --transport http --scope user unreal-mcp http://127.0.0.1:8000/mcp`.
-   Host scripts reach it through `scripts/scene/assets/unreal_mcp.py`; Python sent to `execute_python`
+   Host scripts reach it through `scripts/assets/unreal_mcp.py`; Python sent to `execute_python`
    returns its last expression, and `print` goes to the editor's Output Log only.
 5. Fab inside the editor needs its own sign-in: the first `unreal_fab.py library` reports it, and
    `FabToolset.FabSignIn` opens the page in the default browser for the user.
