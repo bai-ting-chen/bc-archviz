@@ -7,7 +7,7 @@ repeated, painted. So the first look goes to somebody who knows nothing.
 
 ## 1. Photographs first
 - Before the first round have the clean set of a visual field study ([visual-field-study.md](../research/visual-field-study.md) step 8), or for a subject the skill already knows
-  a few photographs chosen like it.
+  a few fetched from the links in its page (`references/research/field-studies/`), deleted again after the check.
 - Beside every round open some that were not used before.
 - **The whole before any patch.** Look at the whole subject first: does anything repeat, end in a line, or stay the same from end to end? A close crop can
   be natural while the whole is artificial. Then crops at full size, never scaled, beside a photograph of the same part at the same size.

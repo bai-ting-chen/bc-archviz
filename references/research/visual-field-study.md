@@ -6,6 +6,13 @@ weather, furniture, people. It gives the rules of how the real thing looks; how 
 A few chosen pictures show what a thing can look like. Many show what is usual, what only some have, and what never happens. That is what a render
 gets wrong first, and what the user sees at once.
 
+## Finished studies
+[Trees](field-studies/trees.md), [weathering steel](field-studies/weathering-steel.md): look here first; what was learned once is not studied again. One page of text each
+in `field-studies/`, so every machine has it.
+
+**The photographs are only borrowed** (user, 2026-12-24): no photo library anywhere, since it takes space and does not sync between machines. They stay
+in the study's folder while the study runs and are deleted at its end.
+
 ## Steps
 
 ### 1. Questions first
@@ -106,8 +113,9 @@ called "first rules", in its title too.
 - **The counts,** as `record_looks.py <folder> counts` prints them, also when they are below the plan. A subject is counted once for each page; several pages may show the same
   object, so say "at most".
 - Show the user the rules, the counts and the clean set before anything is built.
-- **Last of all,** when every objection is settled and the user has seen the result: `record_looks.py <folder> finish` removes previews, sheets and what was not
-  kept. `photos.csv` stays.
+- **Last of all,** when every objection is settled and the user has seen the result: the rules become a page in `field-studies/` that stands without
+  photographs (no list numbers; links only to telling ones; nothing of the project), with a table of links to the check photographs. Add it to
+  "Finished studies". Then delete the study's folder with all photographs, `kept/` too.
 
 ## Troubleshooting
 | Symptom | Cause | Fix |
