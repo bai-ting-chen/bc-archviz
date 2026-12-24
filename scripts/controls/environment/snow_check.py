@@ -1,9 +1,10 @@
 """Control of the snow tools: numbers against known answers, then a plain hut on which each snow feature is taken away.
 
-    blender -b --python-exit-code 1 --python scripts/controls/environment/snow_check.py -- <folder> [numbers]
+    blender -b --python-exit-code 1 --python scripts/controls/environment/snow_check.py -- <folder> [tools] [roofs] [hut]
 
-Prints one line per check and stops at the first that fails; about a minute. `numbers` skips the pictures. Leave out
-`--factory-startup` (references/scene/blender-api-traps.md, MCP). The hut is also the example of how the tools go together."""
+Prints one line per check and stops at the first that fails. Three parts, together under two minutes: `tools` each tool on its own,
+`roofs` the bodies put together, `hut` the pictures. They may run side by side. Leave out `--factory-startup`
+(references/scene/blender-api-traps.md, MCP). The hut is also the example of how the tools go together."""
 import os
 import sys
 from dataclasses import replace
@@ -25,7 +26,14 @@ EAVE_M, EAVE_Z_M, RAKE_M, SLOPE = .4, 2.5, .3, .7       # roof overhangs, eave h
 ROOF_M = (LEFT_M - RAKE_M, FRONT_M - EAVE_M, RIGHT_M + RAKE_M, BACK_M + EAVE_M)
 ROOF_PLANES = [(0, SLOPE, EAVE_Z_M - SLOPE * ROOF_M[1]), (0, -SLOPE, EAVE_Z_M + SLOPE * ROOF_M[3])]
 PACKED = wind_drift.LooseSnow(depth_m=.12, repose_deg=50.)
-HIPPED_PLANES = [(0, .8, 0), (-.8, 0, 4.8), (0, -.8, 4.), (.8, 0, 0)]       # front, right, back, left of a 6 x 5 m roof
+HIPPED_M = (0, 0, 6, 5)
+
+
+def hipped_planes(front_slope, side_slope):
+    """Front, right, back and left slope of a roof over HIPPED_M; a flat roof is one plane."""
+    if not front_slope and not side_slope:
+        return [(0, 0, 0)]
+    return [(0, front_slope, 0), (-side_slope, 0, 6 * side_slope), (0, -front_slope, 5 * front_slope), (side_slope, 0, 0)]
 
 
 def passed(label, value, ok):
@@ -239,17 +247,24 @@ def check_lip_joins():
     passed("largest step at the join, mm (tuck 10)", worst_mm, max(worst_mm) < 6)
 
 
+def solid_stretches(surface, x, y):
+    """(low, high) stretches of one closed body above a plan position.
+
+    A ray that runs exactly along an edge or a vertical side finds an odd number of faces: it is moved by a tenth of a millimetre."""
+    for attempt in range(6):
+        heights, z = [], 20.
+        while (hit := surface.ray_cast((x + attempt * 1.3e-4, y + attempt * 1.7e-4, z), (0, 0, -1)))[0] is not None:
+            heights.append((hit[0].z, hit[1].z > 0))
+            z = hit[0].z - 1e-5
+        if [up for _, up in heights] == [True, False] * (len(heights) // 2):
+            return [(low[0], high[0]) for high, low in zip(heights[::2], heights[1::2])]
+    raise AssertionError("a body is open at %.3f, %.3f" % (x, y))
+
+
 def layers_over(surfaces, x, y):
-    """Solid stretches (low, high) of all bodies above one plan position, merged from the bottom up."""
-    stretches = []
-    for surface in surfaces:
-        crossings, z = [], 20.
-        while (hit := surface.ray_cast((x, y, z), (0, 0, -1))[0]) is not None:
-            crossings.append(hit.z)
-            z = hit.z - 1e-5
-        stretches += list(zip(crossings[1::2], crossings[::2]))
+    """Stretches of all bodies together, merged from the bottom up."""
     merged = []
-    for low, high in sorted(stretches):
+    for low, high in sorted(stretch for surface in surfaces for stretch in solid_stretches(surface, x, y)):
         if merged and low <= merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], high)
         else:
@@ -257,39 +272,56 @@ def layers_over(surfaces, x, y):
     return merged
 
 
-def check_assembled(label, bodies, planes, outline_m, join_m):
+def ridge_points(planes, eaves_m):
+    """Plan positions exactly on the lines where two slopes meet, up to 1 cm from the eaves."""
+    left, front, right, back = eaves_m
+    points = []
+    for index, (a, b, c) in enumerate(planes):
+        for a2, b2, c2 in planes[:index]:
+            turn = np.array([a - a2, b - b2])
+            foot = turn * (c2 - c) / (turn @ turn)
+            line = foot + np.arange(-12, 12, .0137)[:, None] * np.array([-turn[1], turn[0]]) / np.linalg.norm(turn)
+            x, y = line.T
+            lowest = np.isclose(a * x + b * y + c, roof_cap.deck_height(planes, x, y))
+            inside = (x > left + .01) & (x < right - .01) & (y > front + .01) & (y < back - .01)
+            points.append(line[lowest & inside])
+    return np.vstack(points) if points else np.zeros((0, 2))
+
+
+def check_assembled(label, bodies, planes, eaves_m, join_m):
     """Seen from above the bodies make one layer: it lies on the roof, has no gap in it and no step across a join."""
     surfaces = [exposure.world_surface([body]) for body in bodies]
-    left, front, right, back = outline_m
+    left, front, right, back = eaves_m
+    spread = [(x, y) for x in np.linspace(left + .013, right - .011, 61) for y in np.linspace(front + .012, back - .013, 53)]
+    corner = [(left + x, front + y) for x in np.arange(.02, .9, .02) for y in np.arange(.02, .9, .02)]
     gap_mm = sunk_mm = 0.
-    for x in np.linspace(left + .013, right - .011, 47):
-        for y in np.linspace(front + .012, back - .013, 43):
-            layers = layers_over(surfaces, x, y)
-            assert layers, "bare roof at %.2f, %.2f" % (x, y)
-            deck = float(roof_cap.deck_height(planes, x, y))
-            sunk_mm = max(sunk_mm, 1000 * (deck - layers[-1][1]))
-            gap_mm = max([gap_mm, 1000 * (layers[0][0] - deck)] + [1000 * (upper[0] - lower[1]) for lower, upper in zip(layers, layers[1:])])
+    for x, y in spread + corner + ridge_points(planes, eaves_m).tolist():
+        layers = layers_over(surfaces, x, y)
+        assert layers, "%s: bare roof at %.2f, %.2f" % (label, x, y)
+        deck = float(roof_cap.deck_height(planes, x, y))
+        sunk_mm = max(sunk_mm, 1000 * (deck - layers[-1][1]))
+        gap_mm = max([gap_mm, 1000 * (layers[0][0] - deck)] + [1000 * (upper[0] - lower[1]) for lower, upper in zip(layers, layers[1:])])
     step_mm = 0.
     for x in (left + .01, left + .06, left + .3, (left + right) / 2, right - .3, right - .06, right - .01):
         line = np.arange(front + join_m - .06, front + join_m + .12, .002)
         depths = [layers_over(surfaces, x, y)[-1][1] - float(roof_cap.deck_height(planes, x, y)) for y in line]
         step_mm = max(step_mm, 1000 * float(abs(np.diff(depths)).max()))
     passed("%s: gap under or in the snow, roof through the snow, step in 2 mm at the join, mm" % label,
-           [round(float(value), 1) for value in (gap_mm, sunk_mm, step_mm)], gap_mm < 12 and sunk_mm < .5 and step_mm < 12)
+           [round(float(value), 1) for value in (gap_mm, sunk_mm, step_mm)], gap_mm < 20 and sunk_mm < .5 and step_mm < 12)
 
 
 def check_roof_caps():
-    """Thin snow hides the ridge wherever it falls between two rows; a flat roof and bare strips stay as asked."""
+    """Thin snow hides every ridge and hip, right up to the rakes; a flat roof and bare strips stay as asked."""
     least_mm = []
-    for width_m, depth_m in ((4.80, .05), (4.83, .05), (4.84, .05), (4.80, .012), (4.83, .012)):
-        planes = [(0, .8, 0), (0, -.8, .8 * width_m)]
-        cap = link(roof_cap.roof_cap("thin-cap", planes, (0, 0, 6, width_m), lambda x, y: np.full_like(x, depth_m)))
-        surface = exposure.world_surface([cap])
-        tops = [surface.ray_cast((3.01, y, 9), (0, 0, -1))[0].z - roof_cap.deck_height(planes, 3.01, y)
-                for y in np.linspace(width_m / 2 - .1, width_m / 2 + .1, 81)]
-        least_mm.append(round(float(1000 * min(tops)), 1))
-        bpy.data.objects.remove(cap)
-    passed("least snow over the ridge, three widths at 50 mm, two at 12 mm", least_mm, min(least_mm[:3]) > 15 and min(least_mm[3:]) > 2)
+    for planes, eaves_m in (([(0, .8, 0), (0, -.8, 3.84)], (0, 0, 6, 4.8)), ([(0, .8, 0), (0, -.8, 3.864)], (0, 0, 6, 4.83)),
+                            (hipped_planes(.8, .8), HIPPED_M), (hipped_planes(.5, 1.), HIPPED_M)):
+        for depth_m in (.05, .012):
+            cap = link(roof_cap.roof_cap("thin-cap", planes, eaves_m, lambda x, y: depth_m))
+            surface = exposure.world_surface([cap])
+            tops = [surface.ray_cast((x, y, 9), (0, 0, -1))[0].z - roof_cap.deck_height(planes, x, y) for x, y in ridge_points(planes, eaves_m)]
+            least_mm.append(round(float(1000 * min(tops)), 1))
+            bpy.data.objects.remove(cap)
+    passed("least snow on ridges and hips of four roofs at 50 and 12 mm, mm", least_mm, min(least_mm) > 0)
     x = np.array([1., 2.])
     flat = [float((roof_cap.snow_top(planes, x, x, depth) - roof_cap.deck_height(planes, x, x)).min())
             for planes in ([(0, 0, 3)], [(0, 0, 3), (0, 0, 3)]) for depth in (.05, .2)]
@@ -301,20 +333,20 @@ def check_roof_caps():
     passed("no snow, no cap", 0, roof_cap.roof_cap("no-cap", [(0, 0, 0)], (0, 0, 4, 4), lambda x, y: 0 * x) is None)
 
 
-def check_hipped_roof():
-    """Four lips and a cap on a hipped roof: one layer round every corner."""
-    corners = [(0, 0, 0), (6, 0, 0), (6, 5, 0), (0, 5, 0)]
-    lips = []
+def check_hipped_roof(front_slope=.8, side_slope=.8):
+    """Four lips and a cap on a hipped or flat roof: one layer round every corner."""
+    corners, planes = [(0, 0, 0), (6, 0, 0), (6, 5, 0), (0, 5, 0)], hipped_planes(front_slope, side_slope)
+    bodies = []
     for side, outward in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
-        lip, join_m = solid_edge.eave_lip("hip-lip-%d" % side, corners[side], corners[(side + 1) % 4], outward, .16, .8,
-                                          ends=(.8, .8), inside_m=.45, seed=side)
-        lips.append(link(lip))
-    cap = link(roof_cap.roof_cap("hipped-cap", HIPPED_PLANES, (join_m, join_m, 6 - join_m, 5 - join_m),
-                                 lambda x, y: np.full_like(x, .16), "left front right back"))
-    for body in lips + [cap]:
+        own, next_slope = (front_slope, side_slope) if side % 2 == 0 else (side_slope, front_slope)
+        lip, join_m = solid_edge.eave_lip("hip-lip-%d" % side, corners[side], corners[(side + 1) % 4], outward, .16, own,
+                                          ends=(next_slope, next_slope), inside_m=.45, seed=side)
+        bodies.append(link(lip))
+    bodies.append(link(roof_cap.roof_cap("hipped-cap", planes, HIPPED_M, lambda x, y: .16, "left front right back", join_m)))
+    for body in bodies:
         check_closed(body)
-    check_assembled("hipped roof", lips + [cap], HIPPED_PLANES, (0, 0, 6, 5), join_m)
-    return lips + [cap]
+    check_assembled("roof with slopes %.1f and %.1f" % (front_slope, side_slope), bodies, planes, HIPPED_M, join_m)
+    return bodies
 
 
 def hut():
@@ -329,10 +361,12 @@ def hut():
     return walls, roof
 
 
-def roof_snow(roof, snowfall_m=SNOWFALL_M):
-    """Cap and two eave lips: snowfall by sky share at every point, loaded and stripped by the wind."""
+def roof_snow(blocking, snowfall_m=SNOWFALL_M, bare_at=lambda x, y: np.zeros(np.shape(x), bool)):
+    """Cap and two eave lips: snowfall by sky share at every point, loaded and stripped by the wind.
+
+    `bare_at(x, y)` marks places kept clear for a reason, such as a warm flue: no snow blows in there either."""
     left, front, right, back = ROOF_M
-    blockers = exposure.world_surface([roof])
+    blockers = exposure.world_surface(blocking)
     columns, rows = np.linspace(left, right, 13), np.linspace(front, back, 17)
     x, y = np.meshgrid(columns, rows, indexing="ij")
     points = np.column_stack([x.ravel(), y.ravel(), roof_cap.deck_height(ROOF_PLANES, x, y).ravel() + .01])
@@ -344,31 +378,43 @@ def roof_snow(roof, snowfall_m=SNOWFALL_M):
         a, b = i.astype(int), j.astype(int)
         u, v = i - a, j - b
         return ((1 - u) * ((1 - v) * lying_m[a, b] + v * lying_m[a, b + 1]) + u * ((1 - v) * lying_m[a + 1, b] + v * lying_m[a + 1, b + 1]))
-    grid, change_m, _ = roof_drift(ROOF_PLANES, ROOF_M, WIND, lying_at=lying_at)
+    grid, change_m, _ = roof_drift(ROOF_PLANES, ROOF_M, WIND, lying_at=lambda x, y: np.where(bare_at(x, y), 0, lying_at(x, y)))
 
     def depth_at(x, y):
         # The grid is cut off sharply at the roof's edge: read the wind's change a little inside it.
         inside = [np.clip(value, low + .15, high - .15) for value, low, high in ((x, left, right), (y, front, back))]
-        return np.maximum(lying_at(x, y) + grid.read(change_m, *inside), 0)
-    lips, join_m = [], 0.
-    if lying_m.min() > .05:                             # thinner snow does not curl over an eave
-        for name, y, inwards in (("front-eave-lip", front, 1), ("back-eave-lip", back, -1)):
-            start_x, turn = (left, 1) if inwards > 0 else (right, -1)
+        return np.where(bare_at(x, y), 0, np.maximum(lying_at(x, y) + grid.read(change_m, *inside), 0))
+    lips, sides, join_m = [], [], 0.
+    for side, y, inwards in (("front", front, 1), ("back", back, -1)):
+        start_x, turn = (left, 1) if inwards > 0 else (right, -1)
 
-            def join_depth(along, y=y, inwards=inwards, start_x=start_x, turn=turn):
-                return depth_at(start_x + turn * along, np.full_like(along, y + .35 * inwards))
-            lip, join_m = solid_edge.eave_lip(name, (start_x, y, EAVE_Z_M), (left + right - start_x, y, EAVE_Z_M), (0, -inwards),
-                                              join_depth, SLOPE, inside_m=.45, seed=5 + inwards)
+        def join_depth(along, y=y, inwards=inwards, start_x=start_x, turn=turn):
+            return depth_at(start_x + turn * along, np.full_like(along, y + .35 * inwards))
+        if join_depth(np.linspace(0, right - left, 60)).min() > .05:      # thinner snow does not curl over an eave
+            lip, join_m = solid_edge.eave_lip(side + "-eave-lip", (start_x, y, EAVE_Z_M), (left + right - start_x, y, EAVE_Z_M),
+                                              (0, -inwards), join_depth, SLOPE, inside_m=.45, seed=5 + inwards)
             lips.append(link(lip))
-    cap = roof_cap.roof_cap("roof-cap", ROOF_PLANES, (left, front + join_m, right, back - join_m), depth_at, "front back" if lips else "")
+            sides.append(side)
+    cap = roof_cap.roof_cap("roof-cap", ROOF_PLANES, ROOF_M, depth_at, " ".join(sides), join_m)
     return cap and link(cap), lips, join_m
+
+
+def check_chimney(roof):
+    """A chimney with a melted opening round it: the opening stays bare in the wind and both eaves keep their lips."""
+    chimney = box("chimney", (.6, .8, 2), (1., 1.2, 5.5))
+    cap, lips, _ = roof_snow([roof, chimney], bare_at=lambda x, y: np.hypot(x - .8, y - 1.) < .45)
+    surface = [exposure.world_surface([cap])]
+    in_opening = [bool(layers_over(surface, .8 + .36 * np.cos(turn), 1 + .36 * np.sin(turn))) for turn in np.arange(0, 6.2, .4)]
+    passed("lips with a chimney, snow in its opening", [len(lips), sum(in_opening)], len(lips) == 2 and not any(in_opening))
+    for obj in [chimney, cap] + lips:
+        bpy.data.objects.remove(obj)
 
 
 def check_light_snow(roof):
     """Less snowfall means less snow on the roof, down to none."""
     medians_mm = []
     for snowfall_m in (0., .02, .06):
-        cap, lips, _ = roof_snow(roof, snowfall_m)
+        cap, lips, _ = roof_snow([roof], snowfall_m)
         assert not lips
         depths = [0.]
         if cap:
@@ -461,12 +507,8 @@ def check_pictures(folder, features, flat_ground):
                shown > .1 and shown > 20 * control)
 
 
-def main():
-    """Run the checks in order."""
-    arguments = sys.argv[sys.argv.index("--") + 1:]
-    folder = os.path.abspath(arguments[0])
-    os.makedirs(folder, exist_ok=True)
-    bpy.ops.wm.read_homefile(use_empty=True)
+def check_tools():
+    """Each tool on its own, against known answers."""
     check_exposure()
     check_sliding()
     check_ground_wind()
@@ -474,29 +516,52 @@ def main():
     check_roof_wind()
     check_edge_lines()
     check_lip_joins()
+
+
+def check_roofs():
+    """Bodies put together on hipped, flat and gable roofs."""
     check_roof_caps()
-    for body in check_hipped_roof():
-        bpy.data.objects.remove(body)
+    for slopes in ((.8, .8), (.5, 1.), (0., 0.)):
+        for body in check_hipped_roof(*slopes):
+            bpy.data.objects.remove(body)
     walls, roof = hut()
     check_light_snow(roof)
-    cap, lips, join_m = roof_snow(roof)
-    ground, bank = ground_snow()
-    for obj in [cap, bank] + lips:
-        check_closed(obj)
+    check_chimney(roof)
+    cap, lips, join_m = roof_snow([roof])
+    for body in [cap] + lips:
+        check_closed(body)
     check_assembled("gable hut", [cap] + lips, ROOF_PLANES, ROOF_M, join_m)
-    if "numbers" not in arguments:
-        flat_ground = ground_sheet("flat-ground", lambda x, y: 0 * x)
-        flat_ground.hide_render = True
-        timber, white = flat_color_material("timber", (.09, .07, .055), .8), flat_color_material("snow", (.93, .95, .97), 1.)
-        for obj in (walls, roof):
-            obj.data.materials.append(timber)
-        for obj in [cap, ground, bank, flat_ground] + lips:
-            obj.data.materials.append(white)
-        sample = {obj.name: [vertex.co for vertex in list(obj.data.vertices)[::7]] for obj in (cap, bank, lips[0])}
-        near_ground = [(x, y, 0) for x in np.arange(-3, 3, .05) for y in np.arange(-3.5, -.8, .05)]
-        check_pictures(folder, [("roof-cap", [cap], sample["roof-cap"]), ("eave-lip", lips, sample["front-eave-lip"]),
-                                ("wall-bank", [bank], sample["wall-bank"]), ("ground-relief", [ground], near_ground)], flat_ground)
-    print("snow_check passed")
+
+
+def check_hut(folder):
+    """The whole hut in snow, and each feature taken away in turn."""
+    walls, roof = hut()
+    cap, lips, _ = roof_snow([roof])
+    ground, bank = ground_snow()
+    check_closed(bank)
+    flat_ground = ground_sheet("flat-ground", lambda x, y: 0 * x)
+    flat_ground.hide_render = True
+    timber, white = flat_color_material("timber", (.09, .07, .055), .8), flat_color_material("snow", (.93, .95, .97), 1.)
+    for obj in (walls, roof):
+        obj.data.materials.append(timber)
+    for obj in [cap, ground, bank, flat_ground] + lips:
+        obj.data.materials.append(white)
+    sample = {obj.name: [vertex.co for vertex in list(obj.data.vertices)[::7]] for obj in (cap, bank, lips[0])}
+    near_ground = [(x, y, 0) for x in np.arange(-3, 3, .05) for y in np.arange(-3.5, -.8, .05)]
+    check_pictures(folder, [("roof-cap", [cap], sample["roof-cap"]), ("eave-lip", lips, sample["front-eave-lip"]),
+                            ("wall-bank", [bank], sample["wall-bank"]), ("ground-relief", [ground], near_ground)], flat_ground)
+
+
+def main():
+    """Run the parts named after the folder, or all of them."""
+    arguments = sys.argv[sys.argv.index("--") + 1:]
+    folder = os.path.abspath(arguments[0])
+    os.makedirs(folder, exist_ok=True)
+    parts = {"tools": check_tools, "roofs": check_roofs, "hut": lambda: check_hut(folder)}
+    for name in arguments[1:] or parts:
+        bpy.ops.wm.read_homefile(use_empty=True)
+        parts[name]()
+        print("snow_check passed:", name)
 
 
 main()

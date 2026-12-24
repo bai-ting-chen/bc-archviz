@@ -70,6 +70,7 @@ No tree builder yet (RULES GOV_01). For sky access use `world_surface()` and `sk
 - **Remap the result.** Inside a dense conifer even well-placed shoots see only a small part of the sky. Look at the crown's own distribution (5th to 95th percentile to begin with) and set where
   frost starts and is full by eye against the photograph; raw values leave the tree green.
 - Multiply by upright world-space patches that reach zero. Frost on every branch was rejected as fake and too white.
+- **Render samples are another matter than these rays.** Fine cut-outs need many: judge a native crop at 1,024 samples per pixel, a whole view at 64 or more (the study's settings). At 8–16 the denoiser turns speckle into slabs.
 - **Coverage and whiteness are two controls**, both driven by the exposure: how much ring appears, and how white the needle is. One product for both left the tree green.
 
 | Parameter | Start |
@@ -94,6 +95,7 @@ Frost sits on the upper side of thin limbs and thins out with thickness and towa
   on hanging boughs.
 - One connected body along the bough's upper envelope, narrower than the bough, with fingers at the lower edge that follow real outer shoots.
 - Work from the camera backwards and trim each body where it comes near one already placed; drop those that lose half their length.
+- On broadleaf crowns leave separate bodies out: loose lobes on thin twigs look like mushrooms. Frost on the leaves carries it.
 - Keep part of the frost on the needles beneath: the dark gaps make the snow read. With almost none they turned into flat slabs.
 - To narrow a tree at the frame's edge move its trunk out of the frame. Shortened boughs look stubby.
 
@@ -122,10 +124,8 @@ Put the frosted material on the shared mesh. One material override per object on
 | Zebra stripes on the shoots | tip mask runs to the end of the shoot | §4.2 |
 | Dark rims around the needles | maps not extended into the ring | §4.2 |
 | Caps look like buttons or an umbrella | built straight down, or one body with even waves | §4.5 |
-| Lumps on a leafy crown look like mushrooms | loose lobes on thin twigs | leave them out (§2) |
-| Speckle or slabs in the crown | few render samples, then the denoiser | below, Render samples |
-
-**Render samples** are not the rays of §4.3. Fine cut-outs need many: judge a native crop at 1,024 samples per pixel, a whole view at 64 or more (the study's settings); at 8–16 the denoiser turns speckle into slabs.
+| Lumps on a leafy crown look like mushrooms | loose lobes on thin twigs | leave them out (§4.5) |
+| Speckle or slabs in the crown | few render samples, then the denoiser | §4.3 |
 
 Generic problems that show up with frosted trees, in troubleshooting.md:
 - black or dark cut-outs from too few transparent bounces

@@ -6,7 +6,7 @@ Lying snow in a still picture: on roofs, ledges and open ground, where it meets 
 **Use when:** the snow is on the building or the ground. Frost and snow on trees: `references/materials/vegetation/tree-snow.md`.
 
 **State:** used in one study (overcast fog, about 7 mm per pixel at the house), which the user closed with this look. There the shade above the eave stayed weaker
-than the reference and the receding eave a little smoother. The tools of §3 were rewritten from it and are proved by their control on a plain gable hut and a hipped roof, not yet in a
+than the reference and the receding eave a little smoother. The tools of §3 were rewritten from it and are proved by their control on plain gable, hipped and flat roofs, not yet in a
 finished picture.
 **Not tried:** sun, views closer than about 4 mm per pixel, snow sliding off a whole roof, car tracks, icicles, falling snow. Snow heaped on a stump failed three times
 (balloon, sheet over a frame, pile of clumps): start from a scan.
@@ -44,7 +44,7 @@ Wind comes before edges: rough edges on clean planes read as mechanical however 
 | `solid_edge.py` | `eave_lip()`, `wall_bank()`; `closed_mesh()`, `rounded_max()`, `crumble()` for a body of your own: step 5 |
 | `edge_line.py` | `crest_m()`, `wander()`: uneven lines; `roughness_bands()`, `calm_share()`, `longest_straight_run()`: step 8 |
 
-**Example and control:** `scripts/controls/environment/snow_check.py` (under a minute). Its functions `roof_snow()` and `ground_snow()` put steps 3 to 5 together for a gable hut:
+**Example and control:** `scripts/controls/environment/snow_check.py` (three parts, together under two minutes). Its functions `roof_snow()` and `ground_snow()` put steps 3 to 5 together for a gable hut:
 start from them; `check_hipped_roof()` shows a hipped roof with its corners. No builder yet: ledges, dark gaps in an eave, trail (method in §4).
 **Switches:** each body is its own object; `Wind(strength=0)` stops the wind but not the sliding.
 
@@ -69,7 +69,7 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
 |---|---|
 | gets snow | depth of step 3, a body of step 5 |
 | already snow | none on top; relief of step 4 only |
-| bare | the reason; depth 0 there, which leaves a hole in `roof_cap()` |
+| bare | the reason, and a mask set to 0 again **after** the wind, which would blow snow in; `roof_cap()` leaves a hole there |
 
 ### Step 3. Depth
 `snow_depth_m(snowfall, sky_share(points, fall_directions(), world_surface(solids), world_surface(cards), opaque_share), normal_z)`.
@@ -112,8 +112,8 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
 - **Events, not noise.** A real edge has calm stretches, then a group of teeth, a sag, a gap, each of another size. Even noise reads as a ruffle, equal bumps as beads,
   straight-sided ones as paper, round ones as popcorn. `crest_m()` makes hollow wedges, steep to windward and trailing to lee.
 - **Wall foot:** `wall_bank()` with `ground_m` from step 4, so it grows out of the drift. In real board joints a few thin films may climb higher.
-- **Roof:** `roof_cap()` over the whole roof, set back by `join_m` at the eaves that get a lip; free sides thin out round. Then `eave_lip()` with the cap's own depth along the join.
-  A flat roof is one plane. Snow too thin for a lip lies as a cap alone.
+- **Roof:** `eave_lip()` along each eave with the depth of steps 3 and 4 at its join, then `roof_cap()` over the whole roof with the eaves' own outline, the sides that carry a lip and
+  their `join_m`; free sides thin out round. A flat roof is one plane. Decide eave by eave: snow too thin for a lip lies there as cap alone.
 - **Corner of two eaves:** give each lip the neighbour's slope in `ends` and both the same depth there, `inside_m` and `radius_m`. Then both follow one shape round the hip.
   Two straight lips that merely overlap leave a floating shelf.
 - **The curl decides the eave.** The snow rolls over the rim in one curve and darkens gradually towards it. Built as a groove with an upper edge it met the averaged tone
@@ -126,7 +126,7 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
 | Parameter | Start |
 |---|---|
 | Voxel (`pitch_m`) | about half a pixel of the shot; thinner snow than four voxels gets no lip |
-| `radius_m` of ridge and hips | 0.3; thin snow rounds less by itself |
+| `radius_m` of ridge and hips | 0.3; thin snow and slopes that hardly differ round less by themselves |
 | `crest_m` tallest | 40–60 mm, `calm_share` 0.5 |
 | `crumble` | three sizes, 33, 15 and 7 mm; fades out before the join |
 
@@ -179,12 +179,13 @@ No reference: photographs of step 1 serve for the first three. Then prove each l
 |---|---|---|
 | Everything rough and still mechanical | roughness over clean planes | wind first (step 4) |
 | Snow looks low-poly though the mesh is fine | straight-sided bumps, or guide points joined by straight lines | curves through the points; `crest_m()` (step 5) |
-| A line parallel to the eave | two bodies with a crease, or a hollow with an upper edge | one curl; cap set back by the lip's `join_m` (step 5) |
+| A line parallel to the eave | two bodies with a crease, or a hollow with an upper edge | one curl; the lip's own `join_m` given to the cap (step 5) |
 | Round balls at a corner or wall | clumps placed on top | one drift, wedges against the boards (steps 4, 5) |
 | Parallel stripes on the ground | raw transport | `broken_runs()`, lower `strength` (step 4) |
 | Holes down to the ground | `LooseSnow.depth_m` larger than the snow that lies there | step 4 |
 | Roof snow slides off or piles at the ridge | `repose_deg` below the roof's pitch | step 4 |
 | Roof shows through the snow, or a shelf floats at a corner or rake | bodies checked one by one | check them assembled; `ends` of the lips (step 5) |
+| A melted opening fills up | the bare mask applied before the wind only | step 2 |
 | Light snowfall looks like heavy | a least depth, or mobile snow larger than what lies there | steps 3, 4 |
 | Step in the ground at a wall | the grid is 0 inside the walls | `under_walls()` (step 4) |
 | Full snow under a porch or tree | blockers in object space, or left out | step 3 |

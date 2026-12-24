@@ -9,12 +9,22 @@ import openvdb
 from scene.environment.snow.edge_line import wander
 
 BAND_M = .02        # width of the distance band kept around the surface
+ROUNDED_M = .4      # farthest that the rounding of a ridge or hip reaches, in plan
+PAST_HIP_M = .10    # how far a lip runs past a hip corner, in height difference, so nothing opens between lip and roof snow
 TOP_SCALE = .7      # makes the height above a sloping top roughly a distance
 
 
 def rounded_max(a, b, radius_m):
     """Intersection of two distance fields with a rounded edge."""
     return np.maximum(a, b) + np.maximum(radius_m - abs(a - b), 0) ** 2 / (4 * radius_m)
+
+
+def ridge_radius(depth_m, radius_m, gradient, other_gradient):
+    """Rounding where two roof slopes meet, in metres of height difference.
+
+    It takes at most half the snow away and reaches at most ROUNDED_M to each side, so slopes that hardly differ stay as they are."""
+    turn = np.hypot(*np.subtract(gradient, other_gradient))
+    return np.maximum(np.minimum(np.minimum(radius_m, 2 * np.asarray(depth_m, float)), ROUNDED_M * turn), 1e-9)
 
 
 def free_end(inset_m, depth_m):
@@ -140,7 +150,7 @@ def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "
     `depth_m` is the vertical snow depth where the roof snow begins, a number or a function of the position along the
     eave; `roof_slope` is rise per metre. The lip rises steeply at the rim and eases into the roof slope without a line; its overhang,
     height and underside vary over metres. `join_m` inside the rim it has the roof snow's height, and 3 cm further in it
-    dips under it: begin the roof snow there, tucked 1 cm low (roof_cap does).
+    dips under it: roof_cap begins there, tucked 1 cm low.
 
     `ends` at start and end: "free" thins out round like the roof cap at a rake; the slope of the neighbouring roof side, a number,
     turns a hip corner. Build both lips of a corner with the same depth there, `inside_m` and `radius_m`: they share its shape."""
@@ -170,11 +180,10 @@ def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "
     limit = np.maximum(-o - inside_m, np.maximum(-reach[0] - a, a - length_m - reach[1]))
     for end, beyond, corner_depth in zip(ends, (-a, a - length_m), (depth[0], depth[-1])):
         if end != "free":
-            radius = min(radius_m, 2 * corner_depth)
+            radius = float(ridge_radius(corner_depth, radius_m, (roof_slope, 0), (0, end)))
             top_2, face_2, under_2 = _rolled(corner_depth, 1., .035, .008, beyond, u, end, join_m)
             top, face, under = rounded_max(top, top_2, TOP_SCALE * radius), rounded_max(face, face_2, .06), np.minimum(under, under_2)
-            # This lip ends 3 cm past the hip, where the neighbouring slope is the lower one.
-            limit = np.maximum(limit, np.maximum(-o, 0) * roof_slope - np.maximum(-beyond, 0) * end - .03)
+            limit = np.maximum(limit, np.maximum(-o, 0) * roof_slope - np.maximum(-beyond, 0) * end - PAST_HIP_M)
     field = rounded_max(rounded_max(top, under, .012), face, .02)
     field = np.maximum(field, limit).astype(np.float32)
     crumble(field, along, out, up, seed + 6, 1.3 * (1 - np.clip(-out / join_m, 0, 1)) ** 2)
