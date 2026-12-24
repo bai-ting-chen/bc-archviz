@@ -58,6 +58,10 @@ Read: [research-loop.md](references/research/research-loop.md)
 Rule: Shortlist the reference library; solve the reference camera first and adjust exposure last.  
 Read: [reference-library.md](references/research/reference-library.md), [reference-match.md](references/scene/reference-match.md)
 
+**RES_03 — Something Not Built Before**  
+Rule: What capabilities.md does not list as proven is first studied on many photographs of the real thing, by two lookers apart; its rules and a clean photo set go to GAT_01 before anything is built.  
+Read: [photo-study.md](references/research/photo-study.md)
+
 ### Renderer Choice
 
 **REN_01 — Choosing An Implementation**  

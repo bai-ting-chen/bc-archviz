@@ -7,7 +7,7 @@ work back to the stage before the gate.
 ## GAT_01 Research gate
 Before analysing the gathered sources (RULES RES_01), show the question, the source list (one line each: what
 it is, link or path, what it should answer) and the open gaps. The user often adds links: read them like any
-other source. Approved: analyse, compare workflows, choose. A quick lookup during a build needs no gate.
+other source. For a photo study (RULES RES_03) show its size and time before a large one, and afterwards its rules, its counts and the clean set. Approved: analyse, compare workflows, choose. A quick lookup during a build needs no gate.
 
 ## GAT_02 Model gate
 After the Rhino model passes its checks (pipeline.md › Phase 1; from a reference image, also
