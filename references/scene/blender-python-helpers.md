@@ -358,6 +358,13 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `terrain_height`: `height`
 - `terrain_objects`: `add_terrain`
 
+## `scene.environment.snow`
+
+- `edge_line`: `wander`, `crest_m`, `roughness_bands`, `calm_share`, `longest_straight_run` — An uneven snow edge as a line of heights, and the measures that tell it from a drawn one (numpy only).
+- `exposure`: `fall_directions`, `sky_share`, `snow_depth_m` — Share of the falling snow that reaches each point, by rays against the snow's fall directions.
+- `solid_edge`: `rounded_max`, `grain`, `crumble`, `closed_mesh`, `wall_bank`, `eave_lip` — Solid snow edges on a volume grid, so they can sag, overhang and crumble: a bank at a wall and a lip at an eave.
+- `wind_drift`: `Wind`, `LooseSnow`, `blur`, `shift`, `DriftGrid` — Wind moves loose snow over a height grid: it is lifted, hops downwind, and settles in shelter (saltation).
+
 ## `scene.io`
 
 - `blend_references`: `main` — Read scene references without saving: blender -b scene.blend --python blend_references.py -- --out refs.json.

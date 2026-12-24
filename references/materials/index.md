@@ -41,6 +41,7 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 | Ground shader | `materials.ground.ground` |
 | [Vegetation](vegetation/vegetation.md) (litter, grass, meadow) | `materials.vegetation.vegetation` |
 | [Trees](vegetation/trees.md) (steps; leaves, bark, surroundings) | `materials.vegetation.tree.build_tree` |
+| [Frost and snow on trees](vegetation/tree-snow.md) | — (method only) |
 | Water: [Surface](water/water-surface.md) (pool body; its edge at the walls) | `materials.water.pool_material`, `materials.water.water_mesh`, `materials.water.pool_edge`, `materials.water.pool_wet_mark` |
 | Water: [Free-Falling Film](water/water-free-falling-film.md) | `materials.water.falling_film_assembly.falling_film` (`materials.water.ballistic_sheet`, `materials.water.film_surfaces`, `materials.water.film_fields`, `materials.water.film_fragments`) |
 | Water: [Attached Film](water/water-attached-film.md) | none yet; reuses the free-falling field layers (`materials.water.film_fields`) |
