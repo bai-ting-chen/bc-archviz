@@ -63,8 +63,10 @@ saved render's pixels; "linear" is those values decoded from sRGB.
    agree. If they do not: another cutout.
 2. **Fix the photograph, only if needed.** Glare and burnt-out white can be taken off a person by an AI
    edit; the lit and shaded sides of a face or an arm cannot. The edit is the bc-image-roaster skill's
-   "Light on a photographed person": it takes the cutout and returns a checked cutout of the same size
-   with the same transparency. Without that skill, or when its result fails its check: another cutout.
+   way "Light on a photographed person". Hand it the largest cutout, the scene's light in words (soft or
+   hard, side and height of the sun, cool or warm) and the person's height in the frame in pixels; it returns
+   a checked cutout of the same size with the same transparency. Without that skill, or when its result fails
+   its check: another cutout.
    The cast shadow and the foot contact are never part of that edit; they come from step 4.
 3. **Place.**
    - Inputs: the foot point on the ground in the scene, the person's real height, mirrored or not.
