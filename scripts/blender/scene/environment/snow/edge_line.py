@@ -3,10 +3,10 @@ import numpy as np
 
 
 def wander(along_m, scale_m, seed):
-    """Smooth noise in -1..1 along a line, with bends about `scale_m` long."""
+    """Smooth noise within -1..1 along a line, with bends about `scale_m` long."""
     position = along_m / scale_m
     low = np.floor(position).astype(int)
-    knots = np.random.default_rng(seed).uniform(-1, 1, low.max() - low.min() + 4)
+    knots = np.random.default_rng(seed).uniform(-.8, .8, low.max() - low.min() + 4)       # the curve overshoots by 1/4
     index = low - low.min() + 1
     t = position - low
     before, start, end, after = (knots[index + offset] for offset in (-1, 0, 1, 2))
@@ -16,7 +16,7 @@ def wander(along_m, scale_m, seed):
 
 
 def crest_m(along_m, tallest_m, calm_share=.5, downwind=1, seed=1):
-    """Heights of snow teeth against a wall: groups of very different size between calm stretches.
+    """Heights of snow teeth against a wall, up to `tallest_m`: groups of very different size between calm stretches.
 
     `downwind` is +1 when the wind blows towards the end of the line, -1 the other way: tails trail that way."""
     rng = np.random.default_rng(seed)
@@ -34,9 +34,11 @@ def crest_m(along_m, tallest_m, calm_share=.5, downwind=1, seed=1):
             height_m = np.maximum(height_m, size_m * wedge)
         start_m += group_m + group_m * calm_share / (1 - calm_share) * rng.uniform(.3, 1.7)
     # Calm stretches are a thin film that still wanders, so no piece of the line is ruled.
-    height_m += tallest_m * (.30 + .34 * wander(along_m, .19, seed + 3) + .06 * wander(along_m, .07, seed + 4))
+    film = .30 + .42 * wander(along_m, .19, seed + 3) + .075 * wander(along_m, .07, seed + 4)
+    height_m += tallest_m * np.maximum(film, 0)
     ragged = 1 + .22 * wander(along_m, .021, seed + 1) + .12 * wander(along_m, .009, seed + 2)
-    return height_m * ragged
+    height_m *= ragged
+    return height_m / (1 + (height_m / tallest_m) ** 6) ** (1 / 6)         # only teeth near the limit are held back
 
 
 def roughness_bands(line, limits=(4, 15, 50, 200)):

@@ -1,6 +1,7 @@
 """Solid snow edges on a volume grid, so they can sag, overhang and crumble: a bank at a wall and a lip at an eave.
 
-Both run along a straight line and return one closed mesh in world metres. Inside a field is negative."""
+Both run along a straight line and return one closed mesh in world metres, linked to no collection yet.
+Inside a field is negative."""
 import bpy
 import numpy as np
 import openvdb
@@ -38,7 +39,11 @@ def crumble(field, along, out, up, seed, strength):
 
 
 def closed_mesh(name, field, axes, place):
-    """Mesh the zero surface, keep its largest piece, move it with `place(along, out, up)`, and face it outwards."""
+    """Mesh the zero surface, keep its largest piece, move it with `place(along, out, up)`, and face it outwards.
+
+    The three axes need one common pitch: the volume grid is cubic."""
+    pitch_m = axes[0][1] - axes[0][0]
+    assert all(np.isclose(axis[1] - axis[0], pitch_m) for axis in axes), "axes with different pitch"
     for axis in range(3):
         np.moveaxis(field, axis, 0)[[0, -1]] = BAND_M           # nothing may touch the edge of the grid
     grid = openvdb.FloatGrid(BAND_M)
@@ -46,11 +51,15 @@ def closed_mesh(name, field, axes, place):
     points, triangles, quads = grid.convertToPolygons(adaptivity=.05)
     faces = np.vstack([triangles, quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]]).astype(int)
     points, faces = _largest_piece(points, faces)
-    pitch_m = axes[0][1] - axes[0][0]
     points = np.column_stack(place(*(points * pitch_m + [axis[0] for axis in axes]).T))
     a, b, c = (points[faces] - points.mean(0)).transpose(1, 0, 2)       # centred: large offsets cost digits
     if np.sum(a * np.cross(b, c)) < 0:
         faces = faces[:, ::-1]
+    return smooth_object(name, points, faces)
+
+
+def smooth_object(name, points, faces):
+    """Smooth-shaded mesh object from arrays of points and faces."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points.tolist(), [], faces.tolist())
     mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
@@ -103,34 +112,37 @@ def wall_bank(name, start_m, end_m, outward, crest, ground_m=lambda along, out: 
     return closed_mesh(name, field, (along, out, up), place)
 
 
-def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, inside_m=.35, pitch_m=.005, seed=1):
-    """Snow curling over a straight eave as one body with the roof snow behind it.
+def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, inside_m=None, pitch_m=.005, seed=1):
+    """Snow curling over a straight eave as one body with the roof snow behind it; returns the object and its `join_m`.
 
-    `depth_m` is the vertical snow depth, `roof_slope` rise per metre. The lip rises steeply at the rim and eases into the roof
-    slope without a line; its overhang, height and underside vary over metres. At `inside_m` - .10 it has the roof snow's
-    height and 3 cm further in it dips under it. Begin the roof snow there, its first row 1 cm low, so neither edge shows."""
+    `depth_m` is the vertical snow depth where the roof snow begins, a number or a function of the position along the
+    eave; `roof_slope` is rise per metre. The lip rises steeply at the rim and eases into the roof slope without a line; its overhang,
+    height and underside vary over metres. `join_m` inside the rim it has the roof snow's height, and 3 cm further in it
+    dips under it: begin the roof snow there, tucked 1 cm low (roof_cap does)."""
     length_m, place = _frame(start_m, end_m, outward)
     along = np.arange(-pitch_m, length_m + 2 * pitch_m, pitch_m)
+    depth = np.broadcast_to(depth_m(along) if callable(depth_m) else float(depth_m), along.shape)
+    assert depth.min() >= 4 * pitch_m, "snow thinner than four cells: lower pitch_m, or leave this eave without a lip"
+    inside_m = 1.1 * depth.max() + .20 if inside_m is None else inside_m
+    join_m = inside_m - .10
     out = np.arange(-inside_m - .03, .12, pitch_m)
-    up = np.arange(-.07, depth_m * 1.3 + inside_m * roof_slope + .05, pitch_m)
+    up = np.arange(-.07, depth.max() * 1.3 + inside_m * roof_slope + .05, pitch_m)
     a, o, u = np.meshgrid(along, out, up, indexing="ij", sparse=True)
     overhang = .035 + .03 * wander(along, 1.15, seed) + .008 * wander(along, .23, seed + 1)
     sag = .008 + .012 * wander(along, .47, seed + 2) + .006 * wander(along, .09, seed + 3)
     loading = 1 + .18 * wander(along, 1.7, seed + 4) + .05 * wander(along, .4, seed + 5)
-    overhang, sag, loading = (line[:, None, None] for line in (overhang, sag, loading))
-    inward = np.maximum(overhang - o, 0)
-    # Quarter-ellipse rise at the rim: vertical at the nose, tangent to the roof snow after `curl_m`.
-    curl_m = .9 * depth_m * loading
-    share = np.clip(inward / curl_m, 0, 1)
-    even_m = inside_m - .10
-    blend = np.clip(-o / even_m, 0, 1)
-    blend = blend * blend * (3 - 2 * blend)                 # back to the even roof depth where the roof snow begins
-    thickness = depth_m * (loading * (1 - blend) + blend) * np.sqrt(1 - (1 - share) ** 2)
-    thickness = thickness - .04 * np.clip((-o - even_m - .03) / .03, 0, 1)
+    depth, overhang, sag, loading = (line[:, None, None] for line in (depth, overhang, sag, loading))
+    # Quarter-ellipse rise at the rim: vertical at the nose, over before the join.
+    curl_m = np.minimum(.9 * depth * loading, join_m - .02)
+    share = np.clip(np.maximum(overhang - o, 0) / curl_m, 0, 1)
+    blend = np.clip(-o / join_m, 0, 1)
+    blend = blend * blend * (3 - 2 * blend)                 # back to the even depth at the join, without a fold
+    thickness = depth * (loading * (1 - blend) + blend) * np.sqrt(1 - (1 - share) ** 2)
+    thickness = thickness - .04 * np.clip((-o - join_m - .03) / .03, 0, 1)
     roof = np.maximum(-o, 0) * roof_slope
     top = (u - roof - thickness) * .7
     under = roof - np.maximum(sag, -.004) * np.clip(1 + o / .03, 0, 1) - u
     field = rounded_max(rounded_max(top, under, .012), o - overhang, .02)
     field = np.maximum(np.maximum(field, -o - inside_m), np.maximum(-a, a - length_m)).astype(np.float32)
-    crumble(field, along, out, up, seed + 6, 1.3 * (1 - np.clip(-out / even_m, 0, 1)) ** 2)
-    return closed_mesh(name, field, (along, out, up), place)
+    crumble(field, along, out, up, seed + 6, 1.3 * (1 - np.clip(-out / join_m, 0, 1)) ** 2)
+    return closed_mesh(name, field, (along, out, up), place), join_m
