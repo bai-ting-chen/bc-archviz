@@ -25,7 +25,7 @@ class Wind:
 @dataclass(frozen=True)
 class LooseSnow:
     """The mobile layer on top of the bed."""
-    depth_m: float = .14            # snow that can move: never more than lies there (step 3 of snow.md)
+    depth_m: float = .14            # snow that can move, a number or an array on the grid: never more than lies there
     repose_deg: float = 38.         # steeper than this it slides; about 50 for packed snow on a roof
     lift_m: float = .012            # most that one gust lifts, at strength 1
     hop_m: tuple = (.14, .265)      # shortest and longest hop
@@ -53,6 +53,12 @@ class DriftGrid:
 
     Masks have the grid's shape. `solid`: house, trunk; takes no snow, part of the snow that meets it passes over.
     `air`: beyond a roof's edge; snow that gets there is gone."""
+
+    @classmethod
+    def over(cls, wind, left_m, front_m, right_m, back_m, margin_m=3., pitch_m=.04):
+        """Grid that holds a world rectangle and a margin for every wind direction."""
+        half_size_m = np.hypot(right_m - left_m, back_m - front_m) / 2 + margin_m
+        return cls(wind, ((left_m + right_m) / 2, (front_m + back_m) / 2), half_size_m, pitch_m)
 
     def __init__(self, wind, centre_m, half_size_m, pitch_m=.04):
         self.wind, self.pitch_m, self.half_size_m = wind, pitch_m, half_size_m
@@ -136,7 +142,7 @@ class DriftGrid:
         moving = _smooth((activity - threshold) / max(np.quantile(activity[covered], .95) - threshold, 1e-9))
         mixed_m = moving * (weight * near + (1 - weight) * far) * covered
         mixed_m *= change_m[covered].std() / max(mixed_m[covered].std(), 1e-9)      # smearing flattens; give the relief back
-        limit_m = .9 * snow.depth_m
+        limit_m = np.maximum(.9 * snow.depth_m, 1e-9)
         return np.where(mixed_m < 0, -limit_m * np.tanh(-mixed_m / limit_m), mixed_m)
 
     def under_walls(self, change_m, covered):

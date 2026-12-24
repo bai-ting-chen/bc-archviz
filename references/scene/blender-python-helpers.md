@@ -362,8 +362,8 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 - `edge_line`: `wander`, `crest_m`, `roughness_bands`, `calm_share`, `longest_straight_run` — An uneven snow edge as a line of heights, and the measures that tell it from a drawn one (numpy only).
 - `exposure`: `fall_directions`, `world_surface`, `sky_share`, `snow_depth_m` — Share of the falling snow that reaches each point, by rays in world space against the snow's fall directions.
-- `roof_cap`: `deck_height`, `snow_top`, `roof_cap` — Snow lying on a roof of straight slopes (shed, gable, hipped) as one closed body with soft ridges and hips.
-- `solid_edge`: `rounded_max`, `grain`, `crumble`, `closed_mesh`, `smooth_object`, `wall_bank`, `eave_lip` — Solid snow edges on a volume grid, so they can sag, overhang and crumble: a bank at a wall and a lip at an eave.
+- `roof_cap`: `deck_height`, `rounding_radius`, `snow_top`, `roof_cap` — Snow lying on a roof of straight slopes (shed, gable, hipped) as one closed body with soft ridges and hips.
+- `solid_edge`: `rounded_max`, `free_end`, `grain`, `crumble`, `closed_mesh`, `smooth_object`, `wall_bank`, `eave_lip` — Solid snow edges on a volume grid, so they can sag, overhang and crumble: a bank at a wall and a lip at an eave.
 - `wind_drift`: `Wind`, `LooseSnow`, `blur`, `shift`, `DriftGrid` — Wind moves loose snow over a height grid: it is lifted, hops downwind, and settles in shelter (saltation).
 
 ## `scene.io`

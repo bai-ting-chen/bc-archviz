@@ -6,7 +6,7 @@ Lying snow in a still picture: on roofs, ledges and open ground, where it meets 
 **Use when:** the snow is on the building or the ground. Frost and snow on trees: `references/materials/vegetation/tree-snow.md`.
 
 **State:** used in one study (overcast fog, about 7 mm per pixel at the house), which the user closed with this look. There the shade above the eave stayed weaker
-than the reference and the receding eave a little smoother. The tools of §3 were rewritten from it and are proved by their control on a plain gable hut, not yet in a
+than the reference and the receding eave a little smoother. The tools of §3 were rewritten from it and are proved by their control on a plain gable hut and a hipped roof, not yet in a
 finished picture.
 **Not tried:** sun, views closer than about 4 mm per pixel, snow sliding off a whole roof, car tracks, icicles, falling snow. Snow heaped on a stump failed three times
 (balloon, sheet over a frame, pile of clumps): start from a scan.
@@ -45,7 +45,7 @@ Wind comes before edges: rough edges on clean planes read as mechanical however 
 | `edge_line.py` | `crest_m()`, `wander()`: uneven lines; `roughness_bands()`, `calm_share()`, `longest_straight_run()`: step 8 |
 
 **Example and control:** `scripts/controls/environment/snow_check.py` (under a minute). Its functions `roof_snow()` and `ground_snow()` put steps 3 to 5 together for a gable hut:
-start from them. No builder yet: ledges, corner of two eaves, dark gaps in an eave, trail (method in §4).
+start from them; `check_hipped_roof()` shows a hipped roof with its corners. No builder yet: ledges, dark gaps in an eave, trail (method in §4).
 **Switches:** each body is its own object; `Wind(strength=0)` stops the wind but not the sliding.
 
 ## 4. Instructions and parameters
@@ -65,12 +65,19 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
 - A bare spot needs a written reason (warm flue, cleared step). Keep it with the scene, and check that snow returns when the reason is taken away.
 - Keep clear: panes, door swings, hardware, vents.
 
+| Surface | Record |
+|---|---|
+| gets snow | depth of step 3, a body of step 5 |
+| already snow | none on top; relief of step 4 only |
+| bare | the reason; depth 0 there, which leaves a hole in `roof_cap()` |
+
 ### Step 3. Depth
 `snow_depth_m(snowfall, sky_share(points, fall_directions(), world_surface(solids), world_surface(cards), opaque_share), normal_z)`.
 - Points and blockers in world space. A `BVHTree.FromObject` keeps the object's own space and gives full snow under a moved porch.
 - Trees go in as `foliage` with the mean of their opacity map. As solid cards they leave bare shadows.
 - Narrow ledges carry less: a cap no higher than about its width, rounded, broken in two or three places. Look at the reference for the amount.
-- Lower snowfall must thin every surface. A width limit can silently override it.
+- Take the share at many points of a surface, not one: a roof under a tree or beside a tower is loaded unevenly.
+- Lower snowfall must thin every surface, and none must leave none. A width limit or a least depth can silently override it.
 
 | Parameter | Start |
 |---|---|
@@ -92,9 +99,9 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
 
 | Parameter | Start |
 |---|---|
-| Grid | half size = site + 3 m, pitch 0.04–0.05 m |
+| Grid | `DriftGrid.over()` the site's rectangle with a 3 m margin, for any wind; pitch 0.04–0.05 m |
 | `Wind.strength` | ground 0.35 (quiet) to 0.6; roof 0.6 to 1 |
-| `LooseSnow.depth_m` | at most what step 3 gives there |
+| `LooseSnow.depth_m` | about three fifths of what step 3 gives, as an array on the grid; 0 where it is bare |
 | `LooseSnow.repose_deg` | 38 loose, 50 packed on a roof; below the roof's pitch the snow slides |
 | `calm_share` | 0.5 |
 
@@ -106,17 +113,20 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
   straight-sided ones as paper, round ones as popcorn. `crest_m()` makes hollow wedges, steep to windward and trailing to lee.
 - **Wall foot:** `wall_bank()` with `ground_m` from step 4, so it grows out of the drift. In real board joints a few thin films may climb higher.
 - **Roof:** `roof_cap()` over the whole roof, set back by `join_m` at the eaves that get a lip; free sides thin out round. Then `eave_lip()` with the cap's own depth along the join.
+  A flat roof is one plane. Snow too thin for a lip lies as a cap alone.
+- **Corner of two eaves:** give each lip the neighbour's slope in `ends` and both the same depth there, `inside_m` and `radius_m`. Then both follow one shape round the hip.
+  Two straight lips that merely overlap leave a floating shelf.
 - **The curl decides the eave.** The snow rolls over the rim in one curve and darkens gradually towards it. Built as a groove with an upper edge it met the averaged tone
   and looked like a hat brim. A second body with its own crease looks like a slab.
 - Dark gaps behind the rim, if the reference has them: subtract thin uneven boxes from the lip's field before meshing, keep the snow around each gap joined, and check them in the final camera.
   A correct slit can disappear in soft light.
-- Two eaves meeting at a corner: let both lips run to the corner and overlap there, then look; the study rounded that corner by hand over 0.1–0.25 m.
-- **Every body is closed and tucked** under its neighbour. Test for support at the corners of cells, not only their centres.
+- **Check the assembled snow, not each body.** Cast rays down through all bodies at once and compare every pair of surfaces they cross: no air under or inside the snow, no roof above it, no
+  step across a join, right up to the rakes and corners (`check_assembled()` in the control). Closed bodies can still float or sink.
 
 | Parameter | Start |
 |---|---|
 | Voxel (`pitch_m`) | about half a pixel of the shot; thinner snow than four voxels gets no lip |
-| `radius_m` of ridge and hips | 0.3 |
+| `radius_m` of ridge and hips | 0.3; thin snow rounds less by itself |
 | `crest_m` tallest | 40–60 mm, `calm_share` 0.5 |
 | `crumble` | three sizes, 33, 15 and 7 mm; fades out before the join |
 
@@ -151,8 +161,8 @@ Refine **one** ground mesh locally by splitting shared edges. Separate patches s
 Native crops beside photographs at 100, 200 and 300 %: the eye first, then the numbers. Judge contacts, the trunk foot above all, in the final scene with its light and
 grade; a neutral preview hid a fin.
 
-Trace the edge in your picture and in the reference with the same rule, one height per pixel column, and compare ours with the reference. Each measure was passed by
-something ugly, so use them together.
+**Same scale first.** Bring the photograph or reference to your picture's millimetres per pixel at that edge, then trace both with the same rule, one height per pixel column. The same edge at half
+the scale changes every number here. The limits are provisional: they separated good from bad in one study. Each measure was passed by something ugly, so use them together.
 
 | Measure | Unit | Ours against the reference | What it misses |
 |---|---|---|---|
@@ -160,7 +170,7 @@ something ugly, so use them together.
 | `calm_share()` | 0..1 | within a quarter | a smooth wave |
 | `longest_straight_run()` | pixels | at most 1.3 times | beads |
 | Tone across the eave: means of rows parallel to it, every 3 px from the rim up the roof | 8-bit luminance against mid-roof | same **shape**: falls evenly, no step | — |
-| Ground relief: distance at which it stops resembling itself, along and across the wind | m | clearly longer along | corduroy: look for a peak across the wind |
+| Ground relief: subtract the broad slope, shift the height grid along and across the wind, and take the shift at which its correlation falls to 0.37 (`correlation_m()` in the control) | m | longer along the wind | corduroy: look for a peak in the spectrum across the wind |
 
 No reference: photographs of step 1 serve for the first three. Then prove each layer by hiding it, against a repeat with another seed (RULES VAL_01).
 
@@ -174,10 +184,15 @@ No reference: photographs of step 1 serve for the first three. Then prove each l
 | Parallel stripes on the ground | raw transport | `broken_runs()`, lower `strength` (step 4) |
 | Holes down to the ground | `LooseSnow.depth_m` larger than the snow that lies there | step 4 |
 | Roof snow slides off or piles at the ridge | `repose_deg` below the roof's pitch | step 4 |
+| Roof shows through the snow, or a shelf floats at a corner or rake | bodies checked one by one | check them assembled; `ends` of the lips (step 5) |
+| Light snowfall looks like heavy | a least depth, or mobile snow larger than what lies there | steps 3, 4 |
 | Step in the ground at a wall | the grid is 0 inside the walls | `under_walls()` (step 4) |
 | Full snow under a porch or tree | blockers in object space, or left out | step 3 |
 | Ground snow doubled, contact line too high | the ground was already snow | step 2 |
 | Doubled outline at an edge | two bodies overlap | cast camera rays, find the first hits, tuck one under (step 5) |
 | A check never fails | it tests nothing | break the real snow on purpose and see it fail (step 8) |
 
-Generic problems that show up here are in troubleshooting.md.
+Generic problems that show up with snow, in troubleshooting.md:
+- noise or blotches in large pale surfaces
+- highlights compressed or tinted by the view transform
+- a render on the CPU because no device is set

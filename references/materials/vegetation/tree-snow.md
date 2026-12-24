@@ -23,7 +23,8 @@ only. A snowy tree near the camera was not tried.
  └──────────────────────────────────────────────────────────────────────────┘
    sky access (per shoot) ─► response curve ─► × patch noise (world) ─► exposure
    needles:    exposure × tip mask ─► whiteness ─► mix leaf / rime ─► surface
-               exposure × distance map ─► rime ring added to the opacity ─► cut-out
+               ring = distance from the needle < permitted growth × exposure
+               opacity = larger of (needle, ring) ─► cut-out;  the ring itself is white
    broadleaf:  exposure ─► whiteness on the upper leaf sides, no tip mask, no ring
 ```
 Choose per tree from photographs:
@@ -55,7 +56,8 @@ No tree builder yet (RULES GOV_01). For sky access use `world_surface()` and `sk
 - **Extend every other map into the new ring:** colour, normal, translucency and tip mask from the nearest needle pixel. Without that the ring shows the map's
   dark padding.
 - Keep the growth inside the card, or its edge shows as a cut line.
-- Store a distance map, so the material decides how much of the ring appears, and a tip mask. On finger-shaped shoots the axis must end **before** the tip, or the end
+- Store a **distance map**: 0 at the needle's edge, rising outwards to 1 at the largest growth. The material shows the ring where that distance is **smaller** than growth × exposure, and joins it to the
+  needle by the larger of the two; multiplying or adding them gives a halo that floats around the needle. Store a tip mask as well. On finger-shaped shoots the axis must end **before** the tip, or the end
   needles stay bare and the crown shows zebra stripes.
 
 | Parameter | Start |
@@ -65,8 +67,8 @@ No tree builder yet (RULES GOV_01). For sky access use `world_surface()` and `sk
 ### 4.3 Frost by sky access
 - **Leaf cards are mostly holes.** Count each card a ray meets by the opaque share of its picture. As solid cards the crown comes out black inside and nearly bare outside.
 - Rays into the half-space above **and** to windward, from every shoot; average the result over neighbouring shoots so single cards do not flicker.
-- **Remap the result.** Inside a dense conifer even well-placed shoots see only a small part of the sky. Take the crown's own 5th and 95th percentile and stretch between them; raw
-  values leave the tree green.
+- **Remap the result.** Inside a dense conifer even well-placed shoots see only a small part of the sky. Look at the crown's own distribution (5th to 95th percentile to begin with) and set where
+  frost starts and is full by eye against the photograph; raw values leave the tree green.
 - Multiply by upright world-space patches that reach zero. Frost on every branch was rejected as fake and too white.
 - **Coverage and whiteness are two controls**, both driven by the exposure: how much ring appears, and how white the needle is. One product for both left the tree green.
 
@@ -116,10 +118,15 @@ Put the frosted material on the shared mesh. One material override per object on
 |---|---|---|
 | Crown stays green or black | cards counted as solid, raw sky access, or one factor for coverage and whiteness | §4.3 |
 | Frost looks fake, whole branches white | patches never reach zero | §4.3 |
+| A halo floats around the needles | distance map multiplied into the opacity | §4.2 |
 | Zebra stripes on the shoots | tip mask runs to the end of the shoot | §4.2 |
 | Dark rims around the needles | maps not extended into the ring | §4.2 |
 | Caps look like buttons or an umbrella | built straight down, or one body with even waves | §4.5 |
 | Lumps on a leafy crown look like mushrooms | loose lobes on thin twigs | leave them out (§2) |
-| Speckle or slabs in the crown | few samples, then the denoiser | judge a native crop at 1,024 samples, a whole view at 64 or more (§4.3) |
+| Speckle or slabs in the crown | few render samples, then the denoiser | below, Render samples |
 
-Generic problems that show up here are in troubleshooting.md.
+**Render samples** are not the rays of §4.3. Fine cut-outs need many: judge a native crop at 1,024 samples per pixel, a whole view at 64 or more (the study's settings); at 8–16 the denoiser turns speckle into slabs.
+
+Generic problems that show up with frosted trees, in troubleshooting.md:
+- black or dark cut-outs from too few transparent bounces
+- memory running out with many foliage meshes

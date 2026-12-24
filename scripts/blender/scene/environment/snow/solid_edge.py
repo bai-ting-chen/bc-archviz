@@ -9,11 +9,18 @@ import openvdb
 from scene.environment.snow.edge_line import wander
 
 BAND_M = .02        # width of the distance band kept around the surface
+TOP_SCALE = .7      # makes the height above a sloping top roughly a distance
 
 
 def rounded_max(a, b, radius_m):
     """Intersection of two distance fields with a rounded edge."""
     return np.maximum(a, b) + np.maximum(radius_m - abs(a - b), 0) ** 2 / (4 * radius_m)
+
+
+def free_end(inset_m, depth_m):
+    """0..1 profile of snow thinning out round towards a free side, over nine tenths of its depth."""
+    share = np.clip(inset_m / np.maximum(.9 * depth_m, 1e-9), 0, 1)
+    return np.sqrt(1 - (1 - share) ** 2)
 
 
 def grain(u, v, scale_m, seed):
@@ -112,37 +119,63 @@ def wall_bank(name, start_m, end_m, outward, crest, ground_m=lambda along, out: 
     return closed_mesh(name, field, (along, out, up), place)
 
 
-def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, inside_m=None, pitch_m=.005, seed=1):
+def _rolled(depth, loading, overhang, sag, outward, up, roof_slope, join_m, dip_m=0.):
+    """Fields of snow rolling over one eave: its top, its front face and the roof under it. `dip_m`: how deep it dives inside the join."""
+    # Quarter-ellipse rise at the rim: vertical at the nose, over before the join.
+    curl_m = np.minimum(.9 * depth * loading, join_m - .02)
+    share = np.clip(np.maximum(overhang - outward, 0) / curl_m, 0, 1)
+    blend = np.clip(-outward / join_m, 0, 1)
+    blend = blend * blend * (3 - 2 * blend)                 # back to the even depth at the join, without a fold
+    thickness = depth * (loading * (1 - blend) + blend) * np.sqrt(1 - (1 - share) ** 2)
+    thickness = thickness - dip_m * np.clip((-outward - join_m - .03) / .03, 0, 1)
+    roof = np.maximum(-outward, 0) * roof_slope
+    under = roof - np.maximum(sag, -.004) * np.clip(1 + outward / .03, 0, 1) - up
+    return TOP_SCALE * (up - roof - thickness), outward - overhang, under
+
+
+def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "free"), inside_m=None, radius_m=.3,
+             pitch_m=.005, seed=1):
     """Snow curling over a straight eave as one body with the roof snow behind it; returns the object and its `join_m`.
 
     `depth_m` is the vertical snow depth where the roof snow begins, a number or a function of the position along the
     eave; `roof_slope` is rise per metre. The lip rises steeply at the rim and eases into the roof slope without a line; its overhang,
     height and underside vary over metres. `join_m` inside the rim it has the roof snow's height, and 3 cm further in it
-    dips under it: begin the roof snow there, tucked 1 cm low (roof_cap does)."""
+    dips under it: begin the roof snow there, tucked 1 cm low (roof_cap does).
+
+    `ends` at start and end: "free" thins out round like the roof cap at a rake; the slope of the neighbouring roof side, a number,
+    turns a hip corner. Build both lips of a corner with the same depth there, `inside_m` and `radius_m`: they share its shape."""
     length_m, place = _frame(start_m, end_m, outward)
-    along = np.arange(-pitch_m, length_m + 2 * pitch_m, pitch_m)
-    depth = np.broadcast_to(depth_m(along) if callable(depth_m) else float(depth_m), along.shape)
+    reach = [0. if end == "free" else .12 for end in ends]
+    along = np.arange(-reach[0] - pitch_m, length_m + reach[1] + 2 * pitch_m, pitch_m)
+    inner = np.clip(along, 0, length_m)
+    depth = np.broadcast_to(depth_m(inner) if callable(depth_m) else float(depth_m), along.shape)
     assert depth.min() >= 4 * pitch_m, "snow thinner than four cells: lower pitch_m, or leave this eave without a lip"
     inside_m = 1.1 * depth.max() + .20 if inside_m is None else inside_m
     join_m = inside_m - .10
     out = np.arange(-inside_m - .03, .12, pitch_m)
     up = np.arange(-.07, depth.max() * 1.3 + inside_m * roof_slope + .05, pitch_m)
     a, o, u = np.meshgrid(along, out, up, indexing="ij", sparse=True)
-    overhang = .035 + .03 * wander(along, 1.15, seed) + .008 * wander(along, .23, seed + 1)
-    sag = .008 + .012 * wander(along, .47, seed + 2) + .006 * wander(along, .09, seed + 3)
-    loading = 1 + .18 * wander(along, 1.7, seed + 4) + .05 * wander(along, .4, seed + 5)
-    depth, overhang, sag, loading = (line[:, None, None] for line in (depth, overhang, sag, loading))
-    # Quarter-ellipse rise at the rim: vertical at the nose, over before the join.
-    curl_m = np.minimum(.9 * depth * loading, join_m - .02)
-    share = np.clip(np.maximum(overhang - o, 0) / curl_m, 0, 1)
-    blend = np.clip(-o / join_m, 0, 1)
-    blend = blend * blend * (3 - 2 * blend)                 # back to the even depth at the join, without a fold
-    thickness = depth * (loading * (1 - blend) + blend) * np.sqrt(1 - (1 - share) ** 2)
-    thickness = thickness - .04 * np.clip((-o - join_m - .03) / .03, 0, 1)
-    roof = np.maximum(-o, 0) * roof_slope
-    top = (u - roof - thickness) * .7
-    under = roof - np.maximum(sag, -.004) * np.clip(1 + o / .03, 0, 1) - u
-    field = rounded_max(rounded_max(top, under, .012), o - overhang, .02)
-    field = np.maximum(np.maximum(field, -o - inside_m), np.maximum(-a, a - length_m)).astype(np.float32)
+    # At a hip corner every variation fades, so that both lips have one and the same profile there.
+    free = np.ones_like(along)
+    for end, distance_m in zip(ends, (inner, length_m - inner)):
+        if end != "free":
+            free = free * np.clip((distance_m - inside_m) / .4, 0, 1)
+    overhang = .035 + free * (.03 * wander(along, 1.15, seed) + .008 * wander(along, .23, seed + 1))
+    sag = .008 + free * (.012 * wander(along, .47, seed + 2) + .006 * wander(along, .09, seed + 3))
+    loading = 1 + free * (.18 * wander(along, 1.7, seed + 4) + .05 * wander(along, .4, seed + 5))
+    for end, distance_m in zip(ends, (along, length_m - along)):
+        if end == "free":
+            depth = depth * np.maximum(free_end(distance_m, depth), 1e-3)
+    top, face, under = _rolled(*(line[:, None, None] for line in (depth, loading, overhang, sag)), o, u, roof_slope, join_m, dip_m=.04)
+    limit = np.maximum(-o - inside_m, np.maximum(-reach[0] - a, a - length_m - reach[1]))
+    for end, beyond, corner_depth in zip(ends, (-a, a - length_m), (depth[0], depth[-1])):
+        if end != "free":
+            radius = min(radius_m, 2 * corner_depth)
+            top_2, face_2, under_2 = _rolled(corner_depth, 1., .035, .008, beyond, u, end, join_m)
+            top, face, under = rounded_max(top, top_2, TOP_SCALE * radius), rounded_max(face, face_2, .06), np.minimum(under, under_2)
+            # This lip ends 3 cm past the hip, where the neighbouring slope is the lower one.
+            limit = np.maximum(limit, np.maximum(-o, 0) * roof_slope - np.maximum(-beyond, 0) * end - .03)
+    field = rounded_max(rounded_max(top, under, .012), face, .02)
+    field = np.maximum(field, limit).astype(np.float32)
     crumble(field, along, out, up, seed + 6, 1.3 * (1 - np.clip(-out / join_m, 0, 1)) ** 2)
     return closed_mesh(name, field, (along, out, up), place), join_m

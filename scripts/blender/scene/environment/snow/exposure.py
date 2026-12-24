@@ -4,7 +4,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 SKIN_M = 1e-4       # start of a ray above its own surface
-FOLIAGE_HITS = 24   # cards a ray may pass before it counts as stopped
+NEGLIGIBLE = 1e-3   # snow left in a ray that is not worth following further
 
 
 def fall_directions(wind=(0., 0.), spread=.68, count=384):
@@ -33,7 +33,7 @@ def world_surface(objects):
 def _passed(origin, ray, foliage, opaque_share):
     """Light left after the cards on the way: each stops the opaque share of its picture."""
     left = 1.
-    for _ in range(FOLIAGE_HITS):
+    while left > NEGLIGIBLE:
         hit = foliage.ray_cast(origin, ray)[0]
         if hit is None:
             return left
