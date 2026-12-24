@@ -176,12 +176,17 @@ def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "
     for end, distance_m in zip(ends, (along, length_m - along)):
         if end == "free":
             depth = depth * np.maximum(free_end(distance_m, depth), 1e-3)
+    depth_line, loading_line = depth[:, None, None], loading[:, None, None]
     top, face, under = _rolled(*(line[:, None, None] for line in (depth, loading, overhang, sag)), o, u, roof_slope, join_m, dip_m=.04)
     limit = np.maximum(-o - inside_m, np.maximum(-reach[0] - a, a - length_m - reach[1]))
     for end, beyond, corner_depth in zip(ends, (-a, a - length_m), (depth[0], depth[-1])):
         if end != "free":
             radius = float(ridge_radius(corner_depth, radius_m, (roof_slope, 0), (0, end)))
-            top_2, face_2, under_2 = _rolled(corner_depth, 1., .035, .008, beyond, u, end, join_m)
+            # The neighbour's snow has the corner's depth at the corner and this eave's own depth past the join: on a flat
+            # roof, where no slope lifts it out of the way, it would otherwise hold the whole eave down to the corner.
+            inward = np.clip(-beyond / join_m, 0, 1)
+            next_depth = corner_depth + (depth_line * np.maximum(loading_line, 1) - corner_depth) * inward * inward * (3 - 2 * inward)
+            top_2, face_2, under_2 = _rolled(next_depth, 1., .035, .008, beyond, u, end, join_m)
             top, face, under = rounded_max(top, top_2, TOP_SCALE * radius), rounded_max(face, face_2, .06), np.minimum(under, under_2)
             limit = np.maximum(limit, np.maximum(-o, 0) * roof_slope - np.maximum(-beyond, 0) * end - PAST_HIP_M)
     field = rounded_max(rounded_max(top, under, .012), face, .02)

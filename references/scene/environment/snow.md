@@ -44,7 +44,7 @@ Wind comes before edges: rough edges on clean planes read as mechanical however 
 | `solid_edge.py` | `eave_lip()`, `wall_bank()`; `closed_mesh()`, `rounded_max()`, `crumble()` for a body of your own: step 5 |
 | `edge_line.py` | `crest_m()`, `wander()`: uneven lines; `roughness_bands()`, `calm_share()`, `longest_straight_run()`: step 8 |
 
-**Example and control:** `scripts/controls/environment/snow_check.py` (three parts, together under two minutes). Its functions `roof_snow()` and `ground_snow()` put steps 3 to 5 together for a gable hut:
+**Example and control:** `scripts/controls/environment/snow_check.py` (three parts, a minute and a half side by side). Its functions `roof_snow()` and `ground_snow()` put steps 3 to 5 together for a gable hut:
 start from them; `check_hipped_roof()` shows a hipped roof with its corners. No builder yet: ledges, dark gaps in an eave, trail (method in §4).
 **Switches:** each body is its own object; `Wind(strength=0)` stops the wind but not the sliding.
 
