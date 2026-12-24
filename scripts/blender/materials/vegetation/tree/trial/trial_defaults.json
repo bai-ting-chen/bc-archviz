@@ -1,0 +1,34 @@
+{
+ "samples": 200, "noise": 0.05, "transparent_bounces": 48, "view_look": "AgX - Medium High Contrast",
+ "ground": {"colour": [0.075, 0.105, 0.03], "soil": "forrest_ground_01", "soil_width_m": 2, "soil_ends_m": 85, "soil_gain": 0.5},
+ "meadow": {
+  "seed": 5, "trunk_clear_m": null, "per_m2": 170, "full_to_m": 14, "far_m": 130, "patch_m": 5, "size": 0.9,
+  "blade": {"reflect_gain": 1.5, "transmit_gain": 1.5, "saturation": 1, "hue": 0.51},
+  "clumps": {
+   "grass_medium_01/grass_medium_01_large_a_LOD1": 5, "grass_medium_01/grass_medium_01_large_b_LOD1": 5, "grass_medium_01/grass_medium_01_large_c_LOD1": 5,
+   "grass_medium_01/grass_medium_01_mid_a_LOD0": 5, "grass_medium_01/grass_medium_01_mid_b_LOD0": 5, "grass_medium_01/grass_medium_01_mid_c_LOD0": 5,
+   "grass_medium_01/grass_medium_01_small_a_LOD0": 6, "grass_medium_01/grass_medium_01_small_b_LOD0": 6,
+   "grass_medium_01/grass_medium_01_tall_a_LOD0": 2, "grass_medium_01/grass_medium_01_tall_b_LOD0": 2,
+   "dandelion_01/dandelion_01_c_LOD0": 0.5, "dandelion_01/dandelion_01_d_LOD0": 0.5
+  }
+ },
+ "fallen-leaves": {
+  "count": 0, "radius_m": 9, "height_m": [0.03, 0.12], "length_m": 0.12, "pictures": {},
+  "leaf": {"reflect_gain": 0.55, "transmit_gain": 0.4, "saturation": 0.75, "transmit_saturation": 0.75, "hue_shift": 0.015},
+  "leaf-shape": {"second_leaf_share": 0, "pitch_deg": [0, 14], "roll_deg": 18, "bend_deg": [-10, 45], "fold_deg": [14, 14]}
+ },
+ "neighbours": {"seed": 2, "count": 34, "span_m": 260, "distance_m": [100, 150], "size": [0.75, 1.35], "lean_deg": 0, "kinds": []},
+ "horizon": {
+  "seed": 1, "rise_m": 12, "rise_between_m": [120, 450], "layers": 7, "belt_m": [126, 270], "belt_size": [0.2, 1.05], "lean_deg": 2,
+  "haze_from_m": 130, "haze_per_km": 0.6
+ },
+ "lights": {
+  "overcast": {"hdri": "overcast_soil_puresky", "lux": 12000, "rotation_deg": 0, "iso": 100, "f_stop": 8, "shutter_s": 0.016667, "exposure_offset": 1.8},
+  "sun": {"hdri": "kloofendal_48d_partly_cloudy_puresky", "lux": 80000, "rotation_deg": -60, "iso": 100, "f_stop": 11, "shutter_s": 0.004, "exposure_offset": 2.0}
+ },
+ "views": {
+  "whole": {"size_px": [1600, 1200], "relief_px": 1.5, "exposure_offset": 0, "level": true, "blur": false},
+  "trunk": {"size_px": [1200, 1600], "relief_px": 1, "exposure_offset": 0.6, "level": true, "blur": false},
+  "leaf": {"size_px": [1600, 1200], "relief_px": 6, "exposure_offset": 1, "level": false, "blur": true}
+ }
+}

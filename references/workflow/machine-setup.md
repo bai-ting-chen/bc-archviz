@@ -25,6 +25,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
 | MCP | server `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\blender-mcp.exe` (user scope, `claude mcp get blender`); add-on `mcp` autostarts on 127.0.0.1:9876 |
 | Maxtree library | MCP `baidu-netdisk` (user scope, `claude mcp get baidu-netdisk`): read-only search, listing and downloads from the user's cloud library; set up from the handoff in its own repository |
 | Host python | MCP venv `%LOCALAPPDATA%\BlenderMCP\venv\Scripts\python` (numpy, scipy, Pillow, keyring, psd-tools) for every host tool in `scripts/assets/`, `scripts/research/`, `scripts/review/`, `scripts/scene/`, `scripts/workflow/` |
+| `uv` | runs the tree preparation (`materials/vegetation/tree/prepare/`, `edit/`), whose lines name the packages they need; it fetches them once |
 | Blender helpers | `scripts/blender/` ([blender-python-helpers.md](../scene/blender-python-helpers.md)); `core.archviz` re-exports the everyday ones |
 | Caustics renderer | LuxCore via the BlendLuxCore extension ([luxcore.md](../renderer/luxcore.md)) |
 | Controls | `scripts/controls/`: rerun after a Blender upgrade (`blender -b --factory-startup --python …`) |
@@ -48,6 +49,7 @@ Only one Blender may hold the MCP port: quit an idle finished-final window first
 - Server: unzip the `.mcpb` into `%LOCALAPPDATA%\BlenderMCP\app`,
   `python -m venv %LOCALAPPDATA%\BlenderMCP\venv`, then `venv\Scripts\pip install app numpy scipy pillow keyring psd-tools`
   (Python ≥ 3.10). A venv can't be moved; rebuild it.
+- `uv`: `winget install --id astral-sh.uv --exact`.
 - Claude Code, user scope: `claude mcp add-json blender
   '{"type":"stdio","command":"<LOCALAPPDATA>/BlenderMCP/venv/Scripts/blender-mcp.exe","env":{...}}'
   --scope user`; check with `claude mcp get blender`. A project `.mcp.json` named `blender`

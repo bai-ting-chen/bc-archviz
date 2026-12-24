@@ -14,6 +14,8 @@ around that, rather than carrying someone else's numbers.
 - Denoiser: the manual rates **OIDN** highest quality (GPU on RTX); prefilter ACCURATE, quality
   HIGH, passes RGB_ALBEDO_NORMAL - finals use it (`finals.setup_unlimited`, and the rebuild from
   passes). OptiX (`render_setup`) for previews and look-dev. *(OIDN vs OptiX crop A/B not yet run.)*
+- **A still of moderate samples** (200 to 320, minutes instead of hours): `archviz.denoise_finely()` after `render_setup`, the
+  finals' denoiser on every sample. Rounds that judge fine relief, such as bark, keep the grain: a denoiser can take relief for it.
 - **Know your noise floor before trusting any comparison.** Render the same frame twice with
   only the seed changed; that difference is the floor. At moderate sample counts with denoising
   it is high enough to swamp a real effect — hence finals at a thousand-plus samples, and the

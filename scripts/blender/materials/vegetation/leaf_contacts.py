@@ -134,6 +134,6 @@ def drop(leaves, keep):
     result["vertices"] = leaves["vertices"].reshape(len(keep), -1, 3)[keep].reshape(-1, 3)
     result["uv"] = leaves["uv"].reshape(len(keep), -1, 2)[keep].reshape(-1, 2)
     result["quads"] = leaves["quads"][:keep.sum()*per_leaf]
-    for key in ("part", "tone", "clump", "base", "rolled", "second"):
+    for key in ("part", "start", "tone", "clump", "base", "rolled", "second"):
         result[key] = leaves[key][keep]
     return result

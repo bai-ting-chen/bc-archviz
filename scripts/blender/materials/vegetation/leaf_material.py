@@ -1,79 +1,5 @@
-"""Leaf material for vendor trees: a thin sheet that reflects and transmits, with an optional rain film.
-
-Graph is a small node-tree helper used only here; the leaf builder needs its picture, grey and attribute lookups.
-"""
-from pathlib import Path
-
-import bpy
-
-
-class Graph:
-    """Small helper around one material's node tree."""
-
-    def __init__(self, name):
-        self.material = bpy.data.materials.new(name)
-        self.material.use_nodes = True
-        self.tree = self.material.node_tree
-        self.tree.nodes.clear()
-
-    def add(self, kind, **settings):
-        node = self.tree.nodes.new(kind)
-        node.location = 220*(len(self.tree.nodes) % 8), -260*(len(self.tree.nodes)//8)
-        for key, value in settings.items():
-            setattr(node, key, value)
-        return node
-
-    def put(self, socket, value):
-        if isinstance(value, bpy.types.NodeSocket):
-            self.tree.links.new(value, socket)
-        else:
-            socket.default_value = (*value, 1) if isinstance(value, (tuple, list)) and len(value) == 3 and socket.type == "RGBA" else value
-
-    def math(self, operation, first, second=0., third=0., clamp=False):
-        node = self.add("ShaderNodeMath", operation=operation, use_clamp=clamp)
-        for socket, value in zip(node.inputs, (first, second, third)):
-            self.put(socket, value)
-        return node.outputs[0]
-
-    def blend(self, factor, first, second, mode="MIX"):
-        node = self.add("ShaderNodeMix", data_type="RGBA", blend_type=mode)
-        self.put(node.inputs["Factor"], factor)
-        self.put(next(s for s in node.inputs if s.name == "A" and s.type == "RGBA"), first)
-        self.put(next(s for s in node.inputs if s.name == "B" and s.type == "RGBA"), second)
-        return next(s for s in node.outputs if s.type == "RGBA")
-
-    def scaled(self, colour, gain, saturation=1., hue=.5):
-        node = self.add("ShaderNodeHueSaturation")
-        for name, value in (("Color", colour), ("Value", gain), ("Saturation", saturation), ("Hue", hue)):
-            self.put(node.inputs[name], value)
-        return node.outputs[0]
-
-    def picture(self, path, colour=False, vector=None):
-        image = bpy.data.images.load(str(Path(path)), check_existing=True)
-        if not colour:
-            image.colorspace_settings.name = "Non-Color"
-        node = self.add("ShaderNodeTexImage", image=image, interpolation="Cubic" if not colour else "Linear")
-        if vector:
-            self.put(node.inputs[0], vector)
-        return node.outputs[0]
-
-    def grey(self, path, vector=None):
-        """A one-value map read from its red channel: Megascans packs such maps in red only, and a plain grey picture
-        has the same value in red."""
-        split = self.add("ShaderNodeSeparateColor")
-        self.put(split.inputs[0], self.picture(path, False, vector))
-        return split.outputs[0]
-
-    def attribute(self, name):
-        return self.add("ShaderNodeAttribute", attribute_name=name).outputs["Fac"]
-
-    def finish(self, surface, displacement=None):
-        output = self.add("ShaderNodeOutputMaterial")
-        self.put(output.inputs["Surface"], surface)
-        if displacement:
-            self.put(output.inputs["Displacement"], displacement)
-        return self.material
-
+"""Leaf material for vendor trees: a thin sheet that reflects and transmits, with an optional rain film."""
+from materials.shared.compact_graph import CompactGraph
 
 WATER_IOR = 1.333
 
@@ -106,7 +32,7 @@ def leaf_sheet(name, pictures, look):
     transmits only (+1) with the asset's translucency colour. Mixed half and half, each at twice its colour, they
     return the measured reflectance and transmittance without adding light. Both carry the waxy specular layer.
     pictures: albedo, translucency, opacity, and glossiness or roughness; normal if the asset has one."""
-    g = Graph(name)
+    g = CompactGraph(name)
     tone, clump = g.attribute("leaf-tone"), g.attribute("leaf-clump")
     under = g.add("ShaderNodeNewGeometry").outputs["Backfacing"]
     gain = g.math("MULTIPLY", g.math("MULTIPLY_ADD", tone, 2*look["tone_spread"], 1-look["tone_spread"]),

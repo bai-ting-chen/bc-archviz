@@ -39,6 +39,8 @@ What the pipeline can do and which technique does it; each row was proved with a
 | Pool water, reflective + slightly clear | IOR 1.333 transmission + Volume Absorption + Scatter (volume_bounces > 0) | solid |
 | Opaque stylised pool | opaque diffuse body under IOR 1.333 surface (declared) | solid |
 | 3ds Max assets (vegetation) | io_scene_max + `max_import` repairs (bands, IDs, slots, UV channel), materials rebuilt by hand from maps; checked on 4 models 25–320 MB | solid |
+| Photoreal tree from a Maxtree model ([trees](../materials/vegetation/trees.md)) | leaves rebuilt as thin-sheet blades, round shoots, bark from a scan with displacement or from a photographed skin, by age; grove, horizon with haze, exposure metered on the trunk | used (one study, six species approved); `materials.vegetation.tree.build_tree`, build check in `tree/check/` |
+| AI edit of a tree's bark in a still | the trunk as an enlarged crop, photographs at its scale and counted ridges to an image model; laid in by the share of bark in each pixel ([tree-bark-ai-edit](../materials/vegetation/tree-bark-ai-edit.md)) | used (one study, four trees, user-approved); many trunks in one picture not tried |
 | Foliage cards | Principled + Translucent (transmission map) cut by opacity; roughness from the glossiness map | solid, control-proved |
 | Wet surround, splashes, dried marks | analytic edge distance mask; dry**1.4 + coat film IOR 1.333; patchy by noise | test |
 | Hill / landform around a building pad | GN smoothstep fall on noise-warped pad distance ([terrain](environment/terrain.md)) | solid |

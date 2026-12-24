@@ -103,6 +103,16 @@
   sRGB textures come back sRGB-encoded — read with `map_measurements.image_rgb` and decode with
   `map_measurements.srgb_to_linear` (`materials.shared.map_measurements`) before measuring an
   albedo (encoded means read about twice the linear value on mid-grey maps).
+- **An emission mixed into a surface makes a lamp of every triangle.** Cycles then samples a finely cut mesh as millions of
+  lamps and needs many times as long, even where the emission's share is 0. For haze, glow or a debug tint set
+  `material.cycles.emission_sampling = "NONE"` (`scene.environment.horizon.haze` does).
+- Object coverage (Cryptomatte): set `view_layer.use_pass_cryptomatte_object`, render a multilayer EXR and match each layer's
+  id channel, read as `uint32`, with the hash in the EXR's `cryptomatte/…/manifest`; the names there are object names
+  (`materials.vegetation.tree.edit.bark_mask`).
+- A camera moved by a script keeps its old `matrix_world` until `view_layer.update()`: anything that asks it where it looks
+  (a frustum scatter) is laid out for the old direction.
+- `libraries.write` stores image paths as they are; give `path_remap="RELATIVE_ALL"`, or the file loses its pictures when the
+  project moves.
 - Compositor in 5.x is a node group: `bpy.data.node_groups.new(name, "CompositorNodeTree")`,
   an output socket via `tree.interface.new_socket("Image", in_out="OUTPUT",
   socket_type="NodeSocketColor")`, a `NodeGroupOutput` node, then `scene.compositing_node_group

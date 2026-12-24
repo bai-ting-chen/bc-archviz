@@ -26,6 +26,14 @@ def clump_noise(points, wavelength_m, random):
     return field/np.sqrt(6)
 
 
+def angles(normal, midrib):
+    """How leaves lie, for the log. Inclination: of the blade against the level, 0 to 90 degrees. Midrib: how far it rises (+) or hangs (-)."""
+    inclination_deg = np.degrees(np.arccos(np.clip(abs(unit(normal)[:, 2]), 0, 1)))
+    rise_deg = np.degrees(np.arcsin(np.clip(unit(midrib)[:, 2], -1, 1)))
+    return " ".join(f"{name} deg p10/50/90 {np.percentile(values, [10, 50, 90]).round().astype(int).tolist()}"
+                    for name, values in (("inclination", inclination_deg), ("midrib", rise_deg)))
+
+
 def with_second_leaves(leaf, look):
     """The vendor's leaves plus a second leaf on a share of the buds; 'second' marks the added ones."""
     again = np.random.default_rng(look["seed"]).random(len(leaf["base"])) < look["second_leaf_share"]
@@ -124,11 +132,37 @@ def blades(leaf, pictures, look, unrolled=False):
     quad = np.c_[first, first+1, first+1+columns, first+columns]
     quads = (np.arange(count)[:, None, None]*stations*columns+quad[None]).reshape(-1, 4)
     middle = np.array([name.split("/")[0] for name in names])
-    inclination = np.degrees(np.arccos(np.clip(np.abs(up[:, 2]), 0, 1)))
-    print("LEAVES", count, "rolled", int(rolled.sum()), "inclination deg p10/50/90", np.percentile(inclination, [10, 50, 90]).round(), flush=True)
+    print("LEAVES", count, "rolled", int(rolled.sum()), angles(up, along), flush=True)
     return {"vertices": points.reshape(-1, 3).astype(np.float32), "quads": quads.astype(np.int32),
             "uv": uv.reshape(len(names), -1, 2)[picked][:, quad.ravel()].reshape(-1, 2).astype(np.float32),
-            "part": middle[picked], "quads_per_leaf": len(quad), "columns": columns, "base": leaf["base"].astype(np.float32),
+            "part": middle[picked], "start": start[picked].astype(np.float32), "quads_per_leaf": len(quad), "columns": columns, "base": leaf["base"].astype(np.float32),
             "rolled": rolled, "second": leaf["second"],
             "tone": random.random(count).astype(np.float32),
             "clump": np.clip(.5+.35*clump_noise(leaf["base"], look["tone_clump_m"], field), 0, 1).astype(np.float32)}
+
+
+def feet_and_directions(leaves):
+    """The point of every built leaf that sits on its stalk, and which way its midrib leaves from there. Lobes may reach back behind it.
+    The one place that knows how a blade is laid out."""
+    columns, count = leaves["columns"], len(leaves["part"])
+    midrib = leaves["vertices"].reshape(count, -1, columns, 3)[:, :, columns//2]
+    station = -leaves["start"]/(1-leaves["start"])*(midrib.shape[1]-1)         # they stand evenly from start, below 0, over the attachment to 1
+    before = station.astype(int)
+    here, after = midrib[np.arange(count), before], midrib[np.arange(count), before+1]
+    return here+(after-here)*(station-before)[:, None], unit(after-here)
+
+
+def simplified(leaves):
+    """The same leaves with the edges and the midrib of their grid alone: a third of the faces, for trees in the background. Place, size,
+    outline and picture stay; only the curve between midrib and edge becomes straight."""
+    columns, count = leaves["columns"], len(leaves["part"])
+    kept = np.array([0, columns//2, columns-1])
+    stations = leaves["quads_per_leaf"]//(columns-1)+1
+    vertices = leaves["vertices"].reshape(count, stations, columns, 3)[:, :, kept]
+    corners = leaves["uv"].reshape(count, stations-1, columns-1, 4, 2)          # near left, near right, far right, far left
+    left, right = kept[:-1], kept[1:]-1
+    uv = np.stack([corners[:, :, left, 0], corners[:, :, right, 1], corners[:, :, right, 2], corners[:, :, left, 3]], 3)
+    first = (np.arange(stations-1)[:, None]*3+np.arange(2)).ravel()
+    quad = np.c_[first, first+1, first+4, first+3]
+    return leaves | {"vertices": vertices.reshape(-1, 3), "uv": uv.reshape(-1, 2), "columns": 3, "quads_per_leaf": len(quad),
+                     "quads": (np.arange(count)[:, None, None]*stations*3+quad[None]).reshape(-1, 4).astype(np.int32)}

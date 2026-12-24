@@ -58,6 +58,20 @@ def render_setup(width=1920, height=1080, samples=256, look="AgX - Medium High C
     sc.unit_settings.system = "METRIC"
 
 
+def denoise_finely():
+    """For a finished still of moderate samples: OpenImageDenoise with albedo and normal, on every sample. It keeps fine relief that the OptiX
+    denoiser of render_setup takes for noise (render-settings.md)."""
+    cycles = bpy.context.scene.cycles
+    cycles.use_adaptive_sampling, cycles.use_denoising = False, True
+    cycles.denoiser, cycles.denoising_input_passes, cycles.denoising_prefilter = "OPENIMAGEDENOISE", "RGB_ALBEDO_NORMAL", "ACCURATE"
+
+
+def keep_grain(noise):
+    """For judging fine relief: the grain as rendered, without a denoiser. noise: adaptive sampling stops at this level."""
+    cycles = bpy.context.scene.cycles
+    cycles.use_adaptive_sampling, cycles.adaptive_threshold, cycles.use_denoising = True, noise, False
+
+
 def render_to(path):
     """Render the active camera and write a PNG to `path`."""
     sc = bpy.context.scene

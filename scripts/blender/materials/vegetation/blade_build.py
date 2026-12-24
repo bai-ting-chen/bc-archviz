@@ -2,6 +2,7 @@
 
 import bpy
 
+from materials.shared.compact_graph import CompactGraph
 from materials.shared.node_graph import NodeGraph
 
 from materials.shared.node_graph import active_socket
@@ -53,3 +54,29 @@ def blade_material(name, texture=None, colour=(0.12, 0.15, 0.05), wet=None, dry_
     g.link(p.outputs[0], add.inputs[0]); g.link(tl.outputs[0], add.inputs[1])
     g.link(add.outputs[0], out.inputs[0])
     return mat
+
+
+def blade_from_maps(name, pictures, look):
+    """Grass model with its own maps (diff, rough, nor_gl, alpha). Such models carry no translucency map, so passed light takes the blade's own
+    colour. look: "reflect_gain", "transmit_gain", "saturation" and "hue"."""
+    g = CompactGraph(name)
+    chance = g.add("ShaderNodeObjectInfo").outputs["Random"]
+    gain = g.math("MULTIPLY_ADD", chance, .5, .75)
+    albedo = g.picture(pictures["diff"], True)
+    normal = g.add("ShaderNodeNormalMap")
+    g.put(normal.inputs["Color"], g.picture(pictures["nor_gl"]))
+    surface = g.add("ShaderNodeBsdfPrincipled")
+    colour = g.scaled(albedo, g.math("MULTIPLY", gain, look["reflect_gain"]), look["saturation"], look["hue"])
+    g.put(surface.inputs["Base Color"], colour)
+    g.put(surface.inputs["Roughness"], g.picture(pictures["rough"]))
+    g.put(surface.inputs["Normal"], normal.outputs[0])
+    through = g.add("ShaderNodeBsdfTranslucent")
+    g.put(through.inputs["Color"], g.scaled(albedo, g.math("MULTIPLY", gain, look["transmit_gain"]), look["saturation"], look["hue"]))
+    both = g.add("ShaderNodeAddShader")
+    g.put(both.inputs[0], surface.outputs[0])
+    g.put(both.inputs[1], through.outputs[0])
+    cut = g.add("ShaderNodeMixShader")
+    g.put(cut.inputs[0], g.picture(pictures["alpha"]))
+    g.put(cut.inputs[1], g.add("ShaderNodeBsdfTransparent").outputs[0])
+    g.put(cut.inputs[2], both.outputs[0])
+    return g.finish(cut.outputs[0])

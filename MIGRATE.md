@@ -1223,4 +1223,21 @@ From: LAPTOP-25
 - `python -c "import scipy, psd_tools"` and `python scripts/assets/polyhaven_fetch.py search textures concrete --top 1`
   (MCP venv python) run without an error.
 
+# MIGRATE: trees get their own workflow
+From: LAPTOP-25
+
+## What changed
+- `vegetation.md` §4.4 (vendor trees) is gone; `references/materials/vegetation/trees.md` and the pages beside it replace it.
+- `leaf_material.Graph` moved to `materials.shared.compact_graph.CompactGraph`.
+- `leaf_prepare.leaf_outlines(opacity_path, attachments)` is now `leaf_outlines(opacity_path, *card_points(tree, part))`;
+  `attachment_points` is gone.
+- `leaf_settings.json` is gone: general leaf values lie in `materials/vegetation/tree/tree_defaults.json`, those of a species in its record.
+
+## Check after pull
+- `python scripts/workflow/structure_check.py` reports nothing for these files.
+- `uv --version` answers: the scripts that prepare a tree and edit its bark run through `uv run`.
+
+## Steps
+- Only if that check fails: `winget install --id astral-sh.uv --exact`.
+
 Remove each section after applying it; delete this file when none is left.
