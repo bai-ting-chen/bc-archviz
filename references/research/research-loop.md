@@ -10,7 +10,7 @@ GAT_01–GAT_04); a study built from a scripted test scene has no model gate.
    bake cost?"). Take the next one from the study's open items, [capabilities.md](../scene/capabilities.md) rows marked
    `research` / `test`, or a failure you just saw. One question per loop.
 2. **Physics first** (RULES RES_01): mechanism and numbers from papers or measured data; write each
-   number with its source into study-notes.md. How the real thing looks: [photo-study.md](photo-study.md) (RULES RES_03). Gather the sources first and stop at the research
+   number with its source into study-notes.md. How the real thing looks: [visual-field-study.md](visual-field-study.md) (RULES RES_03). Gather the sources first and stop at the research
    gate (RULES GAT_01) before analysing them. Then 2–4 workflows (manual, forums, GitHub
    `gh search code`, video via `learning_from_video.py`), pick one by 1–2 criteria, say why.
 3. **Plan the proof before the build.** Which control (RULES VAL_01), which images, which number decides

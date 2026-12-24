@@ -6,7 +6,7 @@ Whoever built a picture compares it with the last version and takes "better" for
 repeated, painted. So the first look goes to somebody who knows nothing.
 
 ## 1. Photographs first
-- Before the first round have the clean set of a photo study ([photo-study.md](../research/photo-study.md) step 8), or for a subject the skill already knows
+- Before the first round have the clean set of a visual field study ([visual-field-study.md](../research/visual-field-study.md) step 8), or for a subject the skill already knows
   a few photographs chosen like it.
 - Beside every round open some that were not used before.
 - **The whole before any patch.** Look at the whole subject first: does anything repeat, end in a line, or stay the same from end to end? A close crop can

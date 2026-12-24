@@ -1,6 +1,6 @@
-# Photo study: learn the real thing from many photographs
+# Visual field study: learn the real thing from many photographs
 
-Use when: something is to be built that [capabilities.md](../scene/capabilities.md) does not list as proven (RULES RES_03): a material, a plant,
+Use when: the user asks for a visual field study, or something is to be built that [capabilities.md](../scene/capabilities.md) does not list as proven (RULES RES_03): a material, a plant,
 weather, furniture, people. It gives the rules of how the real thing looks; how light makes it so and which method builds it: research-loop.md.
 
 A few chosen pictures show what a thing can look like. Many show what is usual, what only some have, and what never happens. That is what a render
@@ -33,8 +33,8 @@ One study of trees: 5,650 photographs of about 5,000 trees by two lookers in sev
 more than about 300 tell the user the number and the time and wait for their word.
 
 ### 3. Collect
-`$P` is `scripts/research/photo_study/`; run its scripts with the host Python of [machine-setup.md](../workflow/machine-setup.md). One folder for each study,
-`<study>/_wip/photo-study-<subject>/`.
+`$P` is `scripts/research/visual_field_study/`; run its scripts with the host Python of [machine-setup.md](../workflow/machine-setup.md). One folder for each study,
+`<study>/_wip/visual-field-study-<subject>/`.
 ```
 python $P/collect_photos.py categories "cor-ten steel"
 python $P/collect_photos.py <folder> claude commons 'deepcat:"COR-TEN-Steel buildings"' 60

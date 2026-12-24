@@ -60,7 +60,7 @@ Read: [reference-library.md](references/research/reference-library.md), [referen
 
 **RES_03 — Something Not Built Before**  
 Rule: What capabilities.md does not list as proven is first studied on many photographs of the real thing, by two lookers apart; its rules and a clean photo set go to GAT_01 before anything is built.  
-Read: [photo-study.md](references/research/photo-study.md)
+Read: [visual-field-study.md](references/research/visual-field-study.md)
 
 ### Renderer Choice
 

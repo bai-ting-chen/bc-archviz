@@ -3,7 +3,9 @@ name: bc-archviz
 description: >-
   Photoreal architectural visualization in Blender 5.3 with Cycles and LuxCore,
   with Rhino as the geometry source. Use when the user asks to create or revise an
-  architectural render or animation, or wants to maintain this skill (pull, edit, push).
+  architectural render or animation, asks for a visual field study (learning from many
+  photographs how a real thing looks before building it), or wants to maintain this skill
+  (pull, edit, push).
 ---
 <!-- bc-archviz-skill-loaded-marker -->
 
@@ -40,7 +42,7 @@ Read the files for the stage you are in.
 - [Capabilities](references/scene/capabilities.md): check what the pipeline already does
 - [Research sources](references/research/research-sources.md): where to look for facts, methods and reference looks
 - [Reference library](references/research/reference-library.md): find reference images
-- [Photo study](references/research/photo-study.md): something not built before; learn the real thing from many photographs
+- [Visual field study](references/research/visual-field-study.md): something not built before; learn the real thing from many photographs
 - [Research loop](references/research/research-loop.md): a new method is needed
 - [Learning from video](references/research/learning-from-video.md): the source is a video
 
@@ -80,7 +82,7 @@ Reference folders and code folders use the same topic names. Each code folder's 
 | Topic | Reference folder | Code folder |
 |---|---|---|
 | Workflow, study tools | `references/workflow/` | `scripts/workflow/` |
-| Research (reference library, photo study, new methods, video) | `references/research/` | `scripts/research/` |
+| Research (reference library, visual field study, new methods, video) | `references/research/` | `scripts/research/` |
 | Assets: source tiers, search and download, one page per source | `references/assets/` | `scripts/assets/` |
 | Scene: Rhino and Max import, camera, reference match, lighting, environment | `references/scene/` | `scripts/blender/core/`, `scripts/blender/scene/`, `scripts/scene/` |
 | Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` (`scripts/blender/materials/modular/`: `layout/` sets out, `build/` makes the meshes; `scripts/blender/materials/vegetation/tree/`: `prepare/` reads the vendor's tree, `wood/`, `twigs/` and `bark/` build it, `check/` checks it, `trial/` is the scene to judge it in, `edit/` lays an AI edit in) |

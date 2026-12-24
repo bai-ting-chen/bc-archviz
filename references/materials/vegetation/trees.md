@@ -46,7 +46,7 @@ its path: `references/workflow/machine-setup.md`.
 ### Step 1. Choose the tree
 Look at the vendor's preview of **every variant** beside photographs of the species, before any download is spent. With the file at hand, step 3
 lists height, stem width and leaf density of each. A species that
-[tree-bark.md](tree-bark.md) §4.12 does not list, or a new kind of bark, needs a photo study first (RULES RES_03).
+[tree-bark.md](tree-bark.md) §4.12 does not list, or a new kind of bark, needs a visual field study first (RULES RES_03).
 - The season is right: a variant without summer leaves cannot be mended.
 - The crown is dense enough, against photographs. Young, light variants are often half as dense. As the list of
   step 3 counts, good summer crowns had 3 to 6 (birch, plane, hornbeam, Firmiana), 12 (oak) and 14 (linden) times their ground; below 2 they were bare.

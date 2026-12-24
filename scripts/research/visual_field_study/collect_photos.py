@@ -1,4 +1,4 @@
-"""Put photographs of one search on the list of a photo study, for one looker.
+"""Put photographs of one search on the list of a visual field study, for one looker.
 
     python collect_photos.py <study folder> <looker> <commons|gbif|inaturalist|openverse> "<search>" <how many>
     python collect_photos.py categories "<words>"               names of categories on Commons

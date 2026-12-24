@@ -1,4 +1,4 @@
-"""photos.csv, the honest list of a photo study: one row for each image, who it is for, and what became of it."""
+"""photos.csv, the honest list of a visual field study: one row for each image, who it is for, and what became of it."""
 from collections import Counter
 import csv
 from pathlib import Path
@@ -16,7 +16,7 @@ def read_list(study, new=False):
     if not path.exists():
         if new:
             return []
-        raise SystemExit(f"{study} holds no photo study: there is no photos.csv")
+        raise SystemExit(f"{study} holds no visual field study: there is no photos.csv")
     with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
         if reader.fieldnames != FIELDS:

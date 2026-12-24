@@ -1,4 +1,4 @@
-"""Record what was really looked at in a photo study, and count it. One command at a time: all of them rewrite photos.csv.
+"""Record what was really looked at in a visual field study, and count it. One command at a time: all of them rewrite photos.csv.
 
     python record_looks.py <study folder> seen <sheet> [numbers that show nothing of the subject ...]
     ... verdict <usable|useless> <number> ...    changes the judgement of single photographs
