@@ -288,8 +288,10 @@ def ridge_points(planes, eaves_m):
     return np.vstack(points) if points else np.zeros((0, 2))
 
 
-def check_assembled(label, bodies, planes, eaves_m, join_m):
-    """Seen from above the bodies make one layer: it lies on the roof, has no gap in it and no step across a join."""
+def check_assembled(label, bodies, planes, eaves_m, join_m, sides, depth_at=lambda x, y: 0.):
+    """Seen from above the bodies make one layer: it lies on the roof, has no gap in it and no step across a join.
+
+    Steps are measured on the difference from the snow asked for, `depth_at`, along every eave in `sides`."""
     surfaces = [exposure.world_surface([body]) for body in bodies]
     left, front, right, back = eaves_m
     spread = [(x, y) for x in np.linspace(left + .013, right - .011, 61) for y in np.linspace(front + .012, back - .013, 53)]
@@ -302,12 +304,17 @@ def check_assembled(label, bodies, planes, eaves_m, join_m):
         sunk_mm = max(sunk_mm, 1000 * (deck - layers[-1][1]))
         gap_mm = max([gap_mm, 1000 * (layers[0][0] - deck)] + [1000 * (upper[0] - lower[1]) for lower, upper in zip(layers, layers[1:])])
     step_mm = rise_mm = 0.
-    for x in (left + .01, left + .06, left + .3, left + 1.2, left + 2.17, (left + right) / 2, right - 1.4, right - .3, right - .06, right - .01):
-        line = np.arange(front + join_m - .06, front + join_m + .12, .002)
-        depths = np.array([layers_over(surfaces, x, y)[-1][1] - float(roof_cap.deck_height(planes, x, y)) for y in line])
-        step_mm = max(step_mm, 1000 * float(abs(np.diff(depths)).max()))
-        if left + .5 < x < right - .5:                  # clear of the round ends: no slab rises behind the lip
-            rise_mm = max(rise_mm, 1000 * float(abs(depths[10:] - depths[:-10]).max()))
+    inwards = np.arange(join_m - .06, join_m + .14, .002)
+    for side in sides:
+        across = side in ("left", "right")
+        low, high = (front, back) if across else (left, right)
+        for along in np.concatenate([[low + .01, low + .06], np.arange(low + .1, high - .05, .1), [high - .06, high - .01]]):
+            line = {"left": left + inwards, "right": right - inwards, "front": front + inwards, "back": back - inwards}[side]
+            points = [(value, along) if across else (along, value) for value in line]
+            differences = np.array([layers_over(surfaces, x, y)[-1][1] - float(roof_cap.snow_top(planes, x, y, depth_at(x, y))) for x, y in points])
+            step_mm = max(step_mm, 1000 * float(abs(np.diff(differences)).max()))
+            if low + .5 < along < high - .5:            # clear of round ends and corners: no slab rises behind the lip
+                rise_mm = max(rise_mm, 1000 * float(abs(differences[10:] - differences[:-10]).max()))
     passed("%s: gap under or in the snow, roof through the snow, step in 2 mm and rise in 20 mm at the join, mm" % label,
            [round(float(value), 1) for value in (gap_mm, sunk_mm, step_mm, rise_mm)],
            gap_mm < 20 and sunk_mm < .5 and step_mm < 12 and rise_mm < 15)
@@ -365,7 +372,8 @@ def check_hipped_roof(front_slope=.8, side_slope=.8, wind=None):
     bodies.append(link(roof_cap.roof_cap("hipped-cap", planes, HIPPED_M, depth_at, "left front right back", join_m)))
     for body in bodies:
         check_closed(body)
-    check_assembled("roof with slopes %.1f and %.1f, %s" % (front_slope, side_slope, "wind" if wind else "calm"), bodies, planes, HIPPED_M, join_m)
+    check_assembled("roof with slopes %.1f and %.1f, %s" % (front_slope, side_slope, "wind" if wind else "calm"), bodies, planes, HIPPED_M, join_m,
+                    ("front", "right", "back", "left"), depth_at)
     return bodies
 
 
@@ -541,7 +549,8 @@ def check_tools():
 def check_roofs():
     """Bodies put together on hipped, flat and gable roofs."""
     check_roof_caps()
-    for case in ((.8, .8), (.5, 1.), (0., 0.), (.5, 1., WIND), (0., 0., WIND)):
+    strong = replace(WIND, strength=.8)
+    for case in ((.8, .8), (.5, 1.), (0., 0.), (.5, 1., strong), (0., 0., strong)):
         for body in check_hipped_roof(*case):
             bpy.data.objects.remove(body)
     walls, roof = hut()
@@ -550,7 +559,7 @@ def check_roofs():
     cap, lips, join_m = roof_snow([roof])
     for body in [cap] + lips:
         check_closed(body)
-    check_assembled("gable hut", [cap] + lips, ROOF_PLANES, ROOF_M, join_m)
+    check_assembled("gable hut", [cap] + lips, ROOF_PLANES, ROOF_M, join_m, ("front", "back"))
 
 
 def check_hut(folder):

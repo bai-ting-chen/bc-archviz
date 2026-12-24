@@ -10,6 +10,8 @@ from scene.environment.snow.edge_line import wander
 
 BAND_M = .02        # width of the distance band kept around the surface
 ROUNDED_M = .4      # farthest that the rounding of a ridge or hip reaches, in plan
+INSIDE_JOIN_M = .10 # how far a lip runs on under the roof snow, thinning out to nothing
+NEARLY_FLAT = .35   # turn between two slopes from which the slope itself keeps the two eaves of a corner apart
 PAST_HIP_M = .10    # how far a lip runs past a hip corner, in height difference, so nothing opens between lip and roof snow
 TOP_SCALE = .7      # makes the height above a sloping top roughly a distance
 
@@ -66,13 +68,23 @@ def closed_mesh(name, field, axes, place):
     grid = openvdb.FloatGrid(BAND_M)
     grid.copyFromArray(np.clip(field, -BAND_M, BAND_M).astype(np.float32))
     points, triangles, quads = grid.convertToPolygons(adaptivity=.05)
-    faces = np.vstack([triangles, quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]]).astype(int)
+    faces = np.vstack([triangles, _halves(points, quads)]).astype(int)
     points, faces = _largest_piece(points, faces)
     points = np.column_stack(place(*(points * pitch_m + [axis[0] for axis in axes]).T))
     a, b, c = (points[faces] - points.mean(0)).transpose(1, 0, 2)       # centred: large offsets cost digits
     if np.sum(a * np.cross(b, c)) < 0:
         faces = faces[:, ::-1]
     return smooth_object(name, points, faces)
+
+
+def _halves(points, quads):
+    """Two triangles per quad, cut along the diagonal that folds neither over: merged cells can have an inward corner."""
+    def agreement(first, second):
+        normals = [np.cross(points[half[:, 1]] - points[half[:, 0]], points[half[:, 2]] - points[half[:, 0]]) for half in (first, second)]
+        return np.sum(normals[0] * normals[1], axis=1)
+    one, other = (quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]), (quads[:, [0, 1, 3]], quads[:, [1, 2, 3]])
+    better = (agreement(*one) >= agreement(*other))[:, None]
+    return np.vstack([np.where(better, half, alternative) for half, alternative in zip(one, other)])
 
 
 def smooth_object(name, points, faces):
@@ -129,15 +141,16 @@ def wall_bank(name, start_m, end_m, outward, crest, ground_m=lambda along, out: 
     return closed_mesh(name, field, (along, out, up), place)
 
 
-def _rolled(depth, loading, overhang, sag, outward, up, roof_slope, join_m, dip_m=0.):
-    """Fields of snow rolling over one eave: its top, its front face and the roof under it. `dip_m`: how deep it dives inside the join."""
+def _rolled(depth, loading, overhang, sag, outward, up, roof_slope, join_m, dives=False):
+    """Fields of snow rolling over one eave: its top, its front face and the roof under it. `dives`: it runs out inside the join."""
     # Quarter-ellipse rise at the rim: vertical at the nose, over before the join.
     curl_m = np.minimum(.9 * depth * loading, join_m - .02)
     share = np.clip(np.maximum(overhang - outward, 0) / curl_m, 0, 1)
     blend = np.clip(-outward / join_m, 0, 1)
     blend = blend * blend * (3 - 2 * blend)                 # back to the even depth at the join, without a fold
     thickness = depth * (loading * (1 - blend) + blend) * np.sqrt(1 - (1 - share) ** 2)
-    thickness = thickness - dip_m * np.clip((-outward - join_m - .03) / .03, 0, 1)
+    if dives:
+        thickness = thickness * (1 - np.clip((-outward - join_m - .02) / (INSIDE_JOIN_M - .02), 0, 1))
     roof = np.maximum(-outward, 0) * roof_slope
     under = roof - np.maximum(sag, -.004) * np.clip(1 + outward / .03, 0, 1) - up
     return TOP_SCALE * (up - roof - thickness), outward - overhang, under
@@ -149,8 +162,8 @@ def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "
 
     `depth_m` is the vertical snow depth where the roof snow begins, a number or a function of the position along the
     eave; `roof_slope` is rise per metre. The lip rises steeply at the rim and eases into the roof slope without a line; its overhang,
-    height and underside vary over metres. `join_m` inside the rim it has the roof snow's height, and 3 cm further in it
-    dips under it: roof_cap begins there, tucked 1 cm low.
+    height and underside vary over metres. `join_m` inside the rim it has the roof snow's height; from there
+    it runs out under the roof snow, which roof_cap begins there, tucked 1 cm low.
 
     `ends` at start and end: "free" thins out round like the roof cap at a rake; the slope of the neighbouring roof side, a number,
     turns a hip corner. Build both lips of a corner with the same depth there, `inside_m` and `radius_m`: they share its shape."""
@@ -161,7 +174,7 @@ def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "
     depth = np.broadcast_to(depth_m(inner) if callable(depth_m) else float(depth_m), along.shape)
     assert depth.min() >= 4 * pitch_m, "snow thinner than four cells: lower pitch_m, or leave this eave without a lip"
     inside_m = 1.1 * depth.max() + .20 if inside_m is None else inside_m
-    join_m = inside_m - .10
+    join_m = inside_m - INSIDE_JOIN_M
     out = np.arange(-inside_m - .03, .12, pitch_m)
     up = np.arange(-.07, depth.max() * 1.3 + inside_m * roof_slope + .05, pitch_m)
     a, o, u = np.meshgrid(along, out, up, indexing="ij", sparse=True)
@@ -177,15 +190,17 @@ def eave_lip(name, start_m, end_m, outward, depth_m, roof_slope, ends=("free", "
         if end == "free":
             depth = depth * np.maximum(free_end(distance_m, depth), 1e-3)
     depth_line, loading_line = depth[:, None, None], loading[:, None, None]
-    top, face, under = _rolled(*(line[:, None, None] for line in (depth, loading, overhang, sag)), o, u, roof_slope, join_m, dip_m=.04)
+    top, face, under = _rolled(*(line[:, None, None] for line in (depth, loading, overhang, sag)), o, u, roof_slope, join_m, dives=True)
     limit = np.maximum(-o - inside_m, np.maximum(-reach[0] - a, a - length_m - reach[1]))
     for end, beyond, corner_depth in zip(ends, (-a, a - length_m), (depth[0], depth[-1])):
         if end != "free":
-            radius = float(ridge_radius(corner_depth, radius_m, (roof_slope, 0), (0, end)))
-            # The neighbour's snow has the corner's depth at the corner and this eave's own depth past the join: on a flat
-            # roof, where no slope lifts it out of the way, it would otherwise hold the whole eave down to the corner.
+            # The neighbour's snow has the corner's depth at the corner and, like the roof snow, this eave's own depth past the
+            # join. On a flat roof no slope lifts it above this eave's swellings: there it takes them over as well.
             inward = np.clip(-beyond / join_m, 0, 1)
-            next_depth = corner_depth + (depth_line * np.maximum(loading_line, 1) - corner_depth) * inward * inward * (3 - 2 * inward)
+            flat = max(0., 1 - np.hypot(roof_slope, end) / NEARLY_FLAT)
+            own_depth = depth_line * (1 + flat * np.maximum(loading_line - 1, 0))
+            next_depth = corner_depth + (own_depth - corner_depth) * inward * inward * (3 - 2 * inward)
+            radius = ridge_radius(next_depth, radius_m, (roof_slope, 0), (0, end))
             top_2, face_2, under_2 = _rolled(next_depth, 1., .035, .008, beyond, u, end, join_m)
             top, face, under = rounded_max(top, top_2, TOP_SCALE * radius), rounded_max(face, face_2, .06), np.minimum(under, under_2)
             limit = np.maximum(limit, np.maximum(-o, 0) * roof_slope - np.maximum(-beyond, 0) * end - PAST_HIP_M)
