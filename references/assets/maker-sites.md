@@ -7,10 +7,11 @@ search, and add it below once step 2 works.
 
 | Access | Makers |
 |---|---|
-| script | Flos (`professional.flos.com`, the product page, not the family page), Louis Poulsen, Knoll, Herman Miller (*3D models and planning tools* pages), Carl Hansen & Søn, Fredericia, Artek, ClassiCon (`/en/2d-3d-data.html`), Tecta (`/en/downloads-en/`), Blu Dot, Walter Knoll, Lammhults; lamps: Foscarini, Vibia (one 5.6 GB library, `/en/int/downloads`) |
+| script | Flos (`professional.flos.com`, the product page, not the family page), Louis Poulsen, Knoll, Herman Miller (lounge and office chairs, Aeron included; start from `hermanmiller.com/resources/3d-models-and-planning-tools/product-models/`; some links are dead, so on a 404 take the other format), Carl Hansen & Søn, Fredericia, Artek, ClassiCon (`/en/2d-3d-data.html`), Tecta (`/en/downloads-en/`), Blu Dot, Walter Knoll, Lammhults; lamps: Foscarini, Vibia (one 5.6 GB library, `/en/int/downloads`) |
+| the maker's own uploads on 3D Warehouse ([sketchup-warehouse.md](sketchup-warehouse.md)) | office furniture: Steelcase (the `%ID%` files its pages list are templates, not files), Haworth, Humanscale, Teknion (mostly whole rooms), Knoll's Generation chair |
 | user clicks once | Fritz Hansen: search `downloads.fritzhansen.com/assetbank-fritzhansen/action/search?newSearch=true&quickSearch=true&keywords=<model>%203D`; titles name the format (`OBJ - PK22`). Send the user the item link (`viewAsset?id=<ID>`); its download asks them to accept terms |
 | user signs in or opens the page | Vitra (bot check), UniFor (registration), Muuto, Vipp, Marset, Astep (sign-up), HAY and Audo (online showroom), Gubi and USM (BIMobject) |
-| not tested further | Finn Juhl (the office firewall blocks it), Cassina, Plank, Arper, Santa & Cole, Montana, String, Nikari, Zanotta, De Padova, &Tradition; retailers: Design Within Reach, Finnish Design Shop (bot check) |
+| not tested further | Finn Juhl (the office firewall blocks it), Cassina, Plank, Arper, Santa & Cole, Montana, String, Nikari, Zanotta, De Padova, &Tradition, Wilkhahn (`/en/service/mediacenter-cad-files/`), Interstuhl, Okamura, Sedus; retailers: Design Within Reach, Finnish Design Shop (bot check) |
 
 1. **Find** the product page: web search `<maker> <piece>`, or the site's own list.
 2. **List** its 3D files: `python scripts/assets/maker_sites.py list <page>`. With "no 3D file links":
