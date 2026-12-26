@@ -31,15 +31,6 @@ rendered.
                opacity = larger of (needle, ring) ─► cut-out;  the ring itself is white
    broadleaf:  exposure ─► whiteness on the upper leaf sides, no tip mask, no ring
 ```
-What photographs of many trees show, for any weather:
-- **Conifers.** Thin or dry snow: tops of boughs whitened, undersides and trunk dark. Sticky: one pad per bough, 2 to 4 bough thicknesses, joined
-  across the tops; underneath, notches, hanging fingers and needle tips stay open and dark; boughs bend with the load. Loads differ within a
-  tree, and shed boughs leave dark gaps.
-- **Broadleaf trees.** Sticky: a ridge on every twig, 1.5 to 4 times the wood, widening in forks, missing on steep fine tips. Light wind during
-  the fall: trunks stippled on one side. Dry or after wind: strips on main limbs only.
-- **Trunk foot.** Straight contact or a slight cone is the common case; a scoop on one side needs wind. In thin snow the bare patch is as wide
-  as the crown.
-
 Choose per tree from photographs:
 
 | Look | Weather | Layers |
@@ -95,6 +86,8 @@ No tree builder yet (RULES GOV_01). For sky access use `world_surface()` and `sk
 | Check | share of bright **and** of dark pixels in the crown against the reference, not the mean |
 
 ### 4.4 Wood
+- On broadleaf trees in sticky snow every twig carries a ridge, 1.5 to 4 times the wood, widening in forks, missing on steep fine tips. Light
+  wind during the fall stipples trunks on one side. Dry snow, or wind afterwards, leaves strips on main limbs only.
 Frost sits on the upper side of thin limbs and thins out with thickness and towards the trunk. Nothing stops at a hard limit: thick limbs keep a faint trace, the trunk stays dark.
 
 | Parameter | Start |
@@ -103,6 +96,9 @@ Frost sits on the upper side of thin limbs and thins out with thickness and towa
 | Fade towards the trunk | over 0.4 m |
 
 ### 4.5 Snow bodies on laden boughs
+- What conifers show: in thin or dry snow the tops of boughs are whitened, undersides and trunk dark. In sticky snow one pad lies on each
+  bough, 2 to 4 bough thicknesses, joined across the tops; underneath, notches, hanging fingers and needle tips stay open and dark. Boughs
+  bend with the load, loads differ within a tree, and shed boughs leave dark gaps.
 - **Both layers are needed.** Material alone reads as frosted grey, bodies alone as cloth or cushions.
 - Bend the boughs down first, then build **in each bough's own frame**: its axis from the shoots' spread, the normal turned to the sky. Straight-down support breaks into buttons
   on hanging boughs.
@@ -140,8 +136,8 @@ What was built, each judged in neutral overcast light beside photographs of load
   alone redrawn on the render's needles left the joint inside the tree.
 - **Bare shrubs and thickets:** leaf cards taken off for winter left shards; rebuilt as rooted stems with a ridge on each, they read as wire with even
   piping. Photographs show uneven loads, clogged forks and bent stems: these went to the edit too.
-- In deep snow the trunk must not end like a post cut off at the surface: the contact is soft and a little uneven (§2), and under a wide crown
-  the snow lies lower, where the tree kept it off.
+- **Trunk foot.** Straight contact or a slight cone is the common case; a scoop on one side needs wind; in thin snow the bare patch is as wide
+  as the crown. In deep snow the trunk must not end like a post cut off at the surface: the contact is soft and a little uneven.
 
 ### Generic layers
 | Layer | Reference | Note |

@@ -94,9 +94,10 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
 - Trees go in as `foliage` with the mean of their opacity map. As solid cards they leave bare shadows.
 - **Flat tops get the ground's depth.** In calm weather a stack, a balcony slab and a gentle roof carry what the ground carries. Steep, smooth
   or warm roofs carry less or none; returns and junctions collect several times more.
-- **On narrow supports the width sets the cap, not the snowfall.** Sticky and fresh, a rail or picket carries 1 to 2 of its own widths, flush or
-  slightly overhanging, domed, cut clean at every post; a post top carries a dome about as high as wide. Dry, windy or older: far less, and
-  narrow supports lose first. Treads are white and risers dark at any depth.
+- **On narrow supports the width limits the cap.** It carries what fell, but no more than its width allows: sticky and fresh, 1 to 2 of its own
+  widths on a rail or picket, flush or slightly overhanging, domed, cut clean at every post; a post top carries a dome about as high as wide.
+  Dry, windy or older: far less, and narrow supports lose first. The cap is rounded and broken in two or three places. Treads are white and
+  risers dark at any depth.
 - Take the share at many points of a surface, not one: a roof under a tree or beside a tower is loaded unevenly.
 - Lower snowfall must thin every surface, and none must leave none. A width limit or a least depth can silently override it.
 
@@ -139,7 +140,7 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
   Calm: the surface runs to the wall in one line; under a deep overhang it is lower at the wall. Wind: a hollow on one side and a bank at the
   return, about one obstacle height wide. A trench along the wall is never a rule.
 - **The eave edge depends on roof and age, not on a style.** Fresh and cold: flush, a vertical face, projecting about a tenth of the depth.
-  Settled or wet: a rounded nose, a third to three quarters of the depth. Creeping: it hangs one depth or more, sags in scallops at the roofing's
+  Settled or wet: a rounded nose, a third to three quarters of the depth. Creeping: it hangs one depth or more, to about one and a half, sags in scallops at the roofing's
   own module, cracks behind and breaks off clean; very deep, it curls under towards the ground. Icicles hang from the cap's lower edge or from
   bare metal. Teeth or slots along an eave must repeat with the roofing, and need a creeping cap. Ridge and hips round off with depth: crisp
   when shallow, a loaf when deep.
@@ -173,8 +174,7 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
    their own: a tint in the trodden state rendered as blue holes.
 6. A person stands in the trail, sunk by the depth of the print, the shoe behind a small broken rim (`references/scene/people.md`).
 
-**How often it was used decides the trail.** One passage in deep soft snow: a trench under one body wide with slumped walls, not prints. Seen
-clearly only once, on an animal's trail in overcast light: its floor as bright as the surface or brighter. A route used again: a band of
+**How often it was used decides the trail.** One passage in deep soft snow: a trench under one body wide with slumped walls, not prints. A route used again: a band of
 overlapping crisp holes, two to three bodies wide, stray prints beside it. Around a deep step in loose snow the broken strip is 2 to 3 hole
 widths. Cleared: straight cuts, lumps at the foot, heaps beyond, greyer and rougher than untouched snow. A deep trench pressed as a shape read
 as a rut, a ladder or cut pits: snow-weather-model.md, step 4.
@@ -230,7 +230,7 @@ Give-aways found while building from these rules: equal forms in a row (pads, sc
 as separate objects with clean rims; a smooth single-scale surface where real snow breaks up from metres down to crumbs; contacts drawn as a ruled
 line; fresh trodden snow tinted blue.
 
-Not known: what drives the eave overhang; roof depth against ground depth on pitched roofs; a deep well at a trunk; the colour inside prints.
+Not known: what drives the eave overhang; roof depth against ground depth on pitched roofs; a deep well at a trunk; the tone inside prints and trails (one clear case of a single passage showed a floor as bright as the surface).
 
 ## 5. Troubleshooting
 | Symptom | Cause | Fix |

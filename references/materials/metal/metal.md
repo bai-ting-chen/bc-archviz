@@ -9,7 +9,7 @@ Metal, polished or brushed. Both are one material; only roughness and anisotropy
  | SPECIFIC                                                               |
  | 4.1 Base clean metal       → metallic response, colour, roughness       |
  | 4.2 Brush streaks          → anisotropy, roughness                       |
- | 4.3 Weathering steel       → what to match; no builder yet              |
+ | 4.3 Weathering steel       → colour, roughness; no builder yet          |
  | GENERIC                                                                |
  | wear/wear.md               → rounded normal/geometry, edge line, dust  |
  | wear/wear.md            → grunge, scratches, marks: colour, roughness |
@@ -62,9 +62,9 @@ for a claim about what never happens. Colours are sRGB medians in overcast light
    | bare or half rusted | blue-grey to grey-brown skin, rust in dots and streaks | none in shade; grey between the dots nearly neutral |
    | orange | even orange-brown; comes within weeks | hue 21 to 24, saturation 0.54 to 0.60 |
    | dark | red-brown to plum, quiet; age unknown | hue 345 to 26, saturation 0.2 to 0.56, much darker than the orange |
-2. **Each face has its own brightness.** A face turned to the sky is much lighter and takes its colour: 129 against 43 (of 255) on the wall below it.
+2. **Each face has its own brightness.** A face turned to the sky is much lighter than the wall below it and takes the sky's colour; in one measured case about three times as bright.
 3. **Outline clean, faces flat, corners sharp.** No flakes, no clear buckling; panels lying flat sag a little and hold puddles.
-4. **How lively a plate is and how much plates differ are two choices.** An even plate is not a mistake: in one, 95 % lay within 5 to 6 grey levels.
+4. **How lively a plate is and how much plates differ are two choices.** An even plate is not a mistake: some are nearly uniform.
    Choose both numbers, then measure them on the render.
 5. **Runs are vertical and start at an edge that sheds water** (top edge, beam, sill, opening), break up and widen; darker, paler or more orange than the
    face. Many walls show none. *Check:* every run has a start one can point to.
@@ -74,9 +74,15 @@ for a claim about what never happens. Colours are sRGB medians in overcast light
 9. **Bright edges are narrow faces in the light, not paint.** No even orange line round every plate.
 10. **The foot needs no mark.** Clean paving is usual; brown stains only under running water.
 
-Set for each case: state; spread inside a plate; spread between plates; share of the width under runs and their tone; plate proportions; fasteners.
 Give-aways to look for: mottling that repeats from plate to plate, all plates equally lively, runs that start nowhere, faces of equal brightness.
 Not known: rain on a plain wall, sea air, moss and lime, distances in metres.
+
+| Parameter | Value |
+|---|---|
+| State | bare or half rusted, orange, or dark: by the table in rule 1 |
+| Spread inside a plate, spread between plates | two separate choices (rule 4); measure both on the render |
+| Share of the width under runs, and their tone | from none to many; each run starts at an edge that sheds water (rule 5) |
+| Plate proportions, seams, fasteners | from the construction that is meant (rule 6) |
 
 ### Generic layers, metal settings
 | Layer | Reference | Note for this material |

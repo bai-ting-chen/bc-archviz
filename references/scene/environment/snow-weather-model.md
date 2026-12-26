@@ -84,11 +84,12 @@ Every amount is a continuous function of record and receiver: no switch, no thre
 |---|---|
 | Cap on a narrow support, in its own widths | 0.3 dry; sticky 1 to 2 on a rail, 2 to 4 on a bough, 1.5 to 4 on a twig; grows with stickiness squared and with flexibility + roughness |
 | Slope limit | 35° dry to 65° sticky, fading over 10° |
-| Eave projection, in depths | 0.1 fresh and cold to 1.2 settled and wet |
+| Eave projection, in depths | 0.1 fresh and cold to about 1.2 when creeping; the observed ranges by age are in `snow.md` step 5 |
 | Foot sinks, of the depth | 0.2 to 0.8 by the snow's density (stickiness, hours, wind), at most about 0.45 m; the standing foot a quarter deeper |
 | Loose snow's angle of repose | 36° |
 
-The caps are the ratios of `snow.md` step 3; the others are one study's estimates, not measurements.
+Observed ratios: the sticky cap on a rail (`snow.md` step 3) and on boughs and twigs (`references/materials/vegetation/tree-snow.md` §4.4, §4.5),
+and the eave's range. The dry 0.3, the exponents, the slope limits and the foot's sinking are one study's estimates, not measurements.
 
 ### Step 4. From amount to surface: three shared mechanisms
 A design that gives each receiver an amount still has to say how an amount becomes a surface. Without that, every builder invented its own edge, and the
@@ -140,8 +141,8 @@ With the ai-work-modes skill this is its peer review mode, which has the roles a
   and pixelated, to the last round. Conifer loads failed five times and were given up (step 7). A named mechanism is a next attempt, not a pass.
 - **Judge in a neutral grade.** Blue dusk, mist and fine frost hid faults that grey light showed at once; keep the mood grade as a second output.
 - **Measure tone in the rendered picture, not on rays or in the material.** Trail holes rendered blue from a tint written into the trodden state; grey
-  flat patches in the crowns came from a compositor mask adding sky colour. Neither shows in the shader's numbers. Compare the trail's tone with the
-  photograph of the same kind of trail (`snow.md` step 6).
+  flat patches in the crowns came from a compositor mask adding sky colour. Neither shows in the shader's numbers. Compare the trail's tone with a
+  photograph of the same kind of trail, gathered for the study.
 - **Look at the picture yourself before sending it to the critic,** and write your own verdict first: the lead read one trail as better than the critic did.
 
 ### Step 7. What the model keeps and what goes to the edit

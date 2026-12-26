@@ -69,6 +69,16 @@ Kinds of bark, to know which one a species has before choosing:
 | cork | cork oak | thick, pale, layered walls; on its own, not a kind of ridge |
 | palms | palms | rings or leaf bases; no ageing bark, no taper rule |
 
+Seen on many trunks of some species; counts and diameters are in §4.3 and §4.4:
+
+|  | crack / ridge | plate length / width | its own marks |
+|---|---|---|---|
+| sessile oak | 1/8 to 1/3 | 1 to 10, mostly 1.5 to 4 | grey-brown; lichen on tops; brown crack floors |
+| European linden | 1/10 to 1/5, shallow; large-leaved up to 1/3 | 1 to 3, hairline cross cracks closer than a ridge width | diamond lenticels in rows; knobbly foot with shoots; plain smooth limbs |
+| hornbeam | no cracks as a pattern; now and then a dark split, short or long | none | fluted, slightly twisted wood; pale upright lines; algae in the hollows |
+| Firmiana simplex | none | none | grey skin over green, split by a fine upright net; level rings and oval scars; no relief |
+| white poplar | about 1/3, deep | 3 to 6 | white skin; diamonds in level rows that join as they age; black moustache at joints |
+
 ### 4.2 Prepare a scan
 ```
 uv run --no-project --with numpy --with pillow --with scipy python $T/prepare/prepare_scan.py <scan folder> [shortest longest]
@@ -86,7 +96,8 @@ uv run --no-project --with numpy --with pillow --with scipy python $T/prepare/pr
 - Count the ridges by eye in the **middle half** of the trunk's width, on several photographs, and on the render. That half shows a third of
   the visible side: `ridge_spacing_m` = .52 x trunk diameter / count. An automatic count of dark bands reads twice as many.
 - Thicker trunks keep the ridge size and show more ridges. Limbs have narrower and fewer ones: width goes with diameter to the power of about
-  .45 (12 limbs measured; single trees from 0 to 1). Marks of a skin that belong to the stem's width, as on birch, shrink fully: 1.
+  .45 to .5 (21 limbs measured by two lookers; single limbs from below 0 to 1), so a limb half as thick has ridges about .7 times as wide
+  (.5 to .8). Loss of depth shows more than the exact width. Marks of a skin that belong to the stem's width, as on birch, shrink fully: 1.
 - Without a scan the size of the skin counts (`skin_turns`). `ridge_spacing_m` then only decides which part of the photograph each limb shows and how
   fine the streaks of the wear are; .03 serves.
 - `null` keeps the scan's real size: right for small scales that the scan shows at true size, usually a little coarse.
@@ -111,18 +122,21 @@ uv run --no-project --with numpy --with pillow --with scipy python $T/prepare/pr
   lines under the cross marks. Exceptions: hackberry has narrow raised cork rails on smooth skin; hornbeam, and beech beside dead bark, show
   single long splits.
 - The usual stages, side by side on one trunk: satin skin with lenticels; single short cracks, 3 to 8 across the stem and far apart; a loose
-  net; ridges. Cracks are often furthest on at the foot and under branch scars, but not at every scar. Stems of equal size can be at
+  net; ridges. Cracks are often furthest on at the foot, under branch scars and, on linden, along rows of lenticels, but not at every scar. One flank can
+  be ridged and the other smooth. Stems of equal size can be at
   different stages. Peeling bark and white poplar, whose dark foot can end in a ragged edge, are exceptions.
 - Measured on 339 trunks of known girth (five American species): red oak is smooth or only lined below 15 cm, about half are ridged at
-  20 cm, nearly all at 30; white ash and American elm are ridged from 15 to 17 cm; red and sugar maple change between about 15 and 25 cm.
+  20 cm, nearly all at 30; white ash and American elm were ridged already on the thinnest trunks of the set, 15 to 17 cm, so their start lies below that; red and sugar maple change between about 15 and 25 cm.
   Within one species the change spreads over about twice the diameter: three white spruces of 29 cm were smooth, half scaled and fully scaled,
   and smooth panels last on single oaks up to 56 cm. Give a species a range and let each tree draw its own value, never one cutoff.
+  On mature trees seen without a scale, bark is smooth below about 1/5 of the trunk's thickness and ridged above 1/3: use that to check a
+  picture, not to build.
 - For limbs the diameter is a guess: expect cracks at a somewhat smaller diameter than on a trunk, since an old limb is older than a trunk of
   its thickness. Corky twigs (field elm, field maple, sweetgum, bur oak) and the small scales of pines, spruce and yew are on thin wood too.
 
 | Parameter | Value |
 |---|---|
-| Smooth below, ridged above | oak 6, 22 cm; linden 30, 70 cm; `ridged_above_diameter_m` `null` for species that never crack |
+| Smooth below, ridged above | oak 6, 22 cm; linden: seen smooth below about 15 cm, some stems to 30, and fully ridged from 35 to 40 cm (one built tree of 28 cm stayed a skin with 30, 70 cm); `ridged_above_diameter_m` `null` for species that never crack |
 | `foot_climbs` | 1.5 on plane; birch marks climb 5 (§4.8) |
 
 ### 4.5 Depth
@@ -133,7 +147,8 @@ uv run --no-project --with numpy --with pillow --with scipy python $T/prepare/pr
 - Plates have thickness: they lean a little and some edges stand up. `ridge_rounding` makes ridges round across, for old deep bark.
 - Measured on ridged bark: a crack is 1/10 to 1/3 of the ridge's width, mostly about 1/6, shadow included; some places open to nearly 1/2,
   and neighbouring cracks differ up to 3 times. Ridges are chains of plates that lean, split and join; cross cracks are finer than the long
-  ones, except on plated bark (pear, sycamore maple). Two trees of one species differ: plates 1 to 2 widths long on one oak, 5 to 10 on another.
+  ones, and some run across several ridges; on plated bark (pear, sycamore maple) they are as strong as the long ones, on oak only in places.
+  Cork oak has broad pale layered walls instead of cracks. Two trees of one species differ: plates 1 to 2 widths long on one oak, 5 to 10 on another.
 - Where bark sits tight the outline is nearly clean: only a fine tooth shows, and big lumps come from the wood. Loose strips, cork and spines
   do stick out. Detail dies with distance (a guess): at 5 m plates and cracks, at 10 m a fine upright grain, at 25 m only tone, large scars
   and the foot.
@@ -191,8 +206,10 @@ uv run --no-project --with numpy --with pillow --with scipy python $T/prepare/pr
   climbs onto the rim, with dark folds below.
 - At a joint the ridges of the trunk run on into the limb and turn. A small branch sits in a low ring, a middle one gets a fillet below it and a
   tight upper corner, equal forks stay as they are. A heavy collar at every joint looks false.
-- The bark changes at a joint only if the branch is too thin for the trunk's bark, and then within about one branch diameter. The crotch often
-  holds a rough dark seam that runs down the trunk.
+- The bark changes at a joint only if the branch is too thin for the trunk's bark, and then within about one branch diameter. A limb still
+  thick enough carries ridges or plates past the collar and loses them further out. Two equal forks mostly both keep the trunk's bark; one or
+  both can also be smoother above the fork. Young smooth forks show almost nothing. The crotch often holds a rough dark seam that runs down
+  the trunk, often mossy, with fine folds under the branch.
 - **Something breaks the pattern, unevenly:** several events close together, then a quiet stretch of 1 to 5 trunk widths: a closed scar with
   a drooping brow, a swelling, a burl. Ridges flow round it and break into small blocks. Only trees that branch in tiers repeat their scars
   in tiers.
@@ -235,16 +252,6 @@ look at §4.1 and §4.4.
 | `lenticel_colour` | — | — | .38, .35, .29 | — | — | .35, .32, .27 |
 | `wear` | none | film .33, lichen .05 | film .25 | film .22, lichen .07 | film .25 | film .25, lichen .05, moss .03 |
 | else | `ridge_rounding` .8, `crust` .3, `cross_breaks` .4, `root_toes` (§4.10) | `cross_breaks` .4, `limb_darkening` .5 | §4.8; `brow_brightness` .15, `brow_on_smooth_bark` 1, `ridge_shrink_exponent` 1, `colour_strength` .8 | `marks_raised` .005, `knot_folds` 1, `foot_colour` .17, .175, .15, `limb_darkening` 0 | — | `foot_climbs` 1.5, `thickest_bark_m` .008, `cross_breaks` .5, `crack_brightness` .3, `colour_strength` .3, `limb_darkening` 0, `older_side` -1.825, -1.3, .25 |
-
-What the real species show, counted or seen on many trunks (diameters are guesses):
-
-| | ridges in the middle half | smooth below (guess) | full ridges above (guess) | crack / ridge | plate length / width | its own marks |
-|---|---|---|---|---|---|---|
-| sessile oak | 4 to 11, aim 8 (counted, both oaks together) | 6 cm | 20 to 25 cm | 1/8 to 1/3 | 1 to 10, mostly 1.5 to 4 | grey-brown; lichen on tops; brown crack floors |
-| European linden | 4 to 10, aim 6 to 7 (counted) | 15 cm, some stems to 30 | 35 to 40 cm | 1/10 to 1/5, shallow; large-leaved up to 1/3 | 1 to 3, hairline cross cracks closer than a ridge width | diamond lenticels in rows; knobbly foot with shoots; plain smooth limbs |
-| hornbeam | none; 8 to 14 soft raised strands across old trunks | everywhere | none | no cracks as a pattern; now and then a dark split, short or long | none | fluted, slightly twisted wood; pale upright lines; algae in the hollows |
-| Firmiana simplex | none | everywhere | none | none | none | grey skin over green, split by a fine upright net; level rings and oval scars; no relief |
-| white poplar | 3 to 4 on old, rough parts (from whole-width counts) | 10 cm bare; diamonds above | old trunks, mostly the foot, also as rough islands higher up | about 1/3, deep | 3 to 6 | white skin; diamonds in level rows that join as they age; black moustache at joints |
 
 ### 4.13 Twelve questions for a render
 What gives a computer tree away: trunk relief on every limb, one tone all over, ridges as endless cords, limbs joined like pipes, no scars,
