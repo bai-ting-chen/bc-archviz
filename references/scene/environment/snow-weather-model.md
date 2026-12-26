@@ -121,8 +121,9 @@ What the rounds added:
 Measured from a report of every receiver's depth and loaded side, written before meshing rounds the edges off:
 - three objects agree on the wind direction; flat tops at different heights carry the same depth in calm; narrow supports carry less than broad ones;
 - **one path:** the same script for six records, the four situations and two between them. It fails if anything but the record file differs. Compare
-  each in-between result with its neighbours and look at every row that falls outside them: the study accepted its run with three such rows and one
-  jump (a near conifer lost its pads at once towards the dry storm), so set beforehand how much is allowed;
+  each in-between result with its neighbours and look at every row that falls outside them: the study's run passed with three small departures inside its
+  tolerance and one jump the numbers did not catch (a near conifer lost its pads at once towards the dry storm), so set the tolerance beforehand and
+  look at the pictures as well;
 - a check must be able to fail: break the snow on purpose once and see it fail.
 
 These prove that the model follows its record. They say nothing about whether the picture passes.
