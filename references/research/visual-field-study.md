@@ -13,6 +13,11 @@ in `field-studies/`, so every machine has it.
 **The photographs are only borrowed** (user, 2026-12-24): no photo library anywhere, since it takes space and does not sync between machines. They stay
 in the study's folder while the study runs and are deleted at its end.
 
+**A field study is case by case** (user, 2026-12-26): each study gathers and judges its own photographs, and they belong to that study alone. The skill
+keeps the method and the rules learned, in words. No skill page refers to a specific image of a field study: no link, file name, photo id or list
+number, and no table keyed on them. Write what is seen ("one thick continuous mass covering a bough"), not where it was seen. A later study that needs
+photographs to check against searches its own (step 3). `scripts/workflow/structure_check.py` reports a link to a photograph's page.
+
 ## Steps
 
 ### 1. Questions first
@@ -114,8 +119,8 @@ called "first rules", in its title too.
   object, so say "at most".
 - Show the user the rules, the counts and the clean set before anything is built.
 - **Last of all,** when every objection is settled and the user has seen the result: the rules become a page in `field-studies/` that stands without
-  photographs: no list numbers, no links to photographs, nothing of the project. Photographs and their links belong to the study that made them
-  and stay there (user, 2026-12-26). Add the page to "Finished studies". Then delete the study's folder with all photographs, `kept/` too.
+  photographs, by the rule under "Finished studies" above, with nothing of the project. Add the page to "Finished studies". Then delete the study's
+  folder with all photographs, `kept/` too.
 
 ## Troubleshooting
 | Symptom | Cause | Fix |

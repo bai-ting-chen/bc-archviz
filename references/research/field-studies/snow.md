@@ -33,8 +33,8 @@ and a thin cover are corners of that space, not three kinds of snow.
 8. **Broadleaf trees.** Sticky: a ridge on every twig, 1.5 to 4 times the wood, widening in forks, missing on steep fine tips. Light wind during the fall: trunks stippled on one side.
    Dry or after wind: strips on main limbs only.
 9. **Trunk foot.** Straight contact or a slight cone is the common case; a scoop on one side needs wind. In thin snow the bare patch is as wide as the crown.
-10. **Trails.** One passage in deep soft snow: a trench under one body wide with slumped walls; in the one photograph kept of it, an animal's in
-    overcast light, the floor is as bright as the surface or brighter. A route used again: a band of overlapping crisp
+10. **Trails.** One passage in deep soft snow: a trench under one body wide with slumped walls. Seen clearly only once, on an animal's trail in
+    overcast light: the floor as bright as the surface or brighter. A route used again: a band of overlapping crisp
     holes, two to three bodies wide, stray prints beside it. Around a deep step in loose snow the broken strip is 2 to 3 hole widths. Cleared: straight
     cuts, lumps at the foot, heaps beyond, greyer and rougher than untouched snow.
 11. **Thin snow shows what is under it and where it is warm.** Roof courses, cobble joints and grass read through; heated parts of a roof are patchy

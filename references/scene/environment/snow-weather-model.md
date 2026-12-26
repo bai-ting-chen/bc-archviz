@@ -130,8 +130,8 @@ These prove that the model follows its record. They say nothing about whether th
 
 ### Step 6. Judge, round by round
 With the ai-work-modes skill this is its peer review mode, which has the roles and the rounds; what made it work here:
-- **A new critic each round, who sees only pictures and photographs:** the render, its crops, the last round's picture, and the photographs kept from
-  the field study. Here it got less than that mode's page lists: no brief, no report, no earlier verdict. A critic who knows what was changed judges
+- **A new critic each round, who sees only pictures and photographs:** the render, its crops, the last round's picture, and the photographs this study
+  has gathered for itself and still holds. Here it got less than that mode's page lists: no brief, no report, no earlier verdict. A critic who knows what was changed judges
   the change.
 - **It rules per item** (trees, trail, eave, wall foot, ground), names what a stranger would see, and ranks the situations. Ask it each time whether the
   picture would pass at a glance, and at native size.

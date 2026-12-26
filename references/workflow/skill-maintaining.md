@@ -12,8 +12,7 @@ leaves it instructions (MIGRATE.md).
   names that point at one (project folder names, project repos, study folder names (`<yymmdd>-<topic>`),
   client or site names). Lessons from a study go in stripped of where they came from. Say "a
   pool soffit rendered cyan from the bounce" and leave out which study it was.
-- **No photograph of a field study and no link to one** (user, 2026-12-26): they belong to the study that collected them. A field-study page
-  holds its rules as words. `structure_check.py` reports a link to a photograph's page on the sites a study collects from.
+- **No image of a field study, and no reference to one:** [visual-field-study.md](../research/visual-field-study.md) › Finished studies.
 - **Paths stay portable:** `~`, `%LOCALAPPDATA%`, or the current project found by
   `archviz.project_root()`, never a user folder or a fixed project path. A machine-specific
   resource such as the Render Reference Library gets a default location plus "ask if missing".

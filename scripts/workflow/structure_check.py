@@ -113,21 +113,22 @@ def broken_anchors():
 
 # Pages of single photographs on the sites a field study collects from. A study's photographs and their links
 # stay in that study; the skill holds the rules as words. The sites' search interfaces in scripts are not pages.
-PHOTOGRAPH_PAGE = re.compile(r'https?://(?:commons\.wikimedia\.org/wiki/File:|upload\.wikimedia\.org/|(?:www\.)?flickr\.com/photos/'
-                             r'|\w+\.staticflickr\.com/|identify\.plantnet\.org/[^\s)]*observations/|(?:www\.)?inaturalist\.org/(?:observations|photos)/'
-                             r'|inaturalist-open-data\.|(?:www\.)?gbif\.org/occurrence/|(?:www\.)?openverse\.org/image/'
+PHOTOGRAPH_PAGE = re.compile(r'https?://(?:commons\.wikimedia\.org/wiki/File(?::|%3A)|upload\.wikimedia\.org/|(?:www\.)?flickr\.com/photos/[^/\s)]+/\d'
+                             r'|\w+\.staticflickr\.com/|identify\.plantnet\.org/[^\s)]*observations/\d|(?:www\.)?inaturalist\.org/(?:observations|photos)/\d'
+                             r'|static\.inaturalist\.org/photos/|inaturalist-open-data\.|(?:www\.)?gbif\.org/occurrence/\d|(?:www\.)?openverse\.org/image/'
                              r'|unsplash\.com/photos/|(?:www\.)?pexels\.com/photo/|(?:www\.)?geograph\.org\.uk/photo/)', re.I)
+TEXT_FILES = ('.md', '.py', '.json', '.txt', '.csv', '.toml', '.yml', '.yaml', '.ps1')
 
 
 def photograph_links():
-    """One problem per Markdown file that links to a photograph's page or file."""
+    """One problem per text file of the skill, pages, code and notes alike, that links to a single photograph's page or file."""
     problems = []
-    for md in glob.glob('**/*.md', recursive=True):
-        if md.startswith('.git') or md == 'MIGRATE.md':
+    for path in glob.glob('**/*', recursive=True):
+        if path.startswith('.git') or not path.lower().endswith(TEXT_FILES) or not os.path.isfile(path):
             continue
-        count = len(PHOTOGRAPH_PAGE.findall(open(md, encoding='utf-8').read()))
+        count = len(PHOTOGRAPH_PAGE.findall(open(path, encoding='utf-8', errors='replace').read()))
         if count:
-            problems.append(f'{md}: {count} link(s) to photographs; they stay in the study that collected them'.replace(BACKSLASH, '/'))
+            problems.append(f'{path}: {count} link(s) to photographs; they stay in the study that collected them'.replace(BACKSLASH, '/'))
     return problems
 
 

@@ -54,8 +54,8 @@ start from them; `check_hipped_roof()` shows a hipped roof with its corners. No 
 ## 4. Instructions and parameters
 
 ### Step 1. Look
-The rules of how snow lies, with photographs to check against: [field-studies/snow.md](../../research/field-studies/snow.md). Beside them, photographs
-of the same situation (RULES RES_03): roof snow at an eave, snow at a wall of the same material, a track over open snow. Decide **one wind** for the whole
+The rules of how snow lies: [field-studies/snow.md](../../research/field-studies/snow.md). To check against them, search photographs
+of the same situation for this study (RULES RES_03): roof snow at an eave, snow at a wall of the same material, a track over open snow. Decide **one wind** for the whole
 scene; the same one frosts the trees. If there is a reference, trace its snow edges in native crops now; step 8 measures them.
 
 | Decide | From |
