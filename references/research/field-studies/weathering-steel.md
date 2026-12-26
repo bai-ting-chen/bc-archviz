@@ -25,19 +25,3 @@ not for a claim about what never happens. Colours are sRGB medians in overcast l
 Set for each case: state; spread inside a plate; spread between plates; share of the width under runs and their tone; plate proportions; fasteners.
 Give-aways to look for: mottling that repeats from plate to plate, all plates equally lively, runs that start nowhere, faces of equal brightness.
 Not known: rain on a plain wall, sea air, moss and lime, distances in metres.
-
-## Check photographs
-Fetch the few you need, and delete them when the check is done.
-
-| Shows | Page |
-|---|---|
-| even orange panels beside concrete | [photo](https://commons.wikimedia.org/wiki/File:KDB-Fassade.jpg) |
-| orange | [photo](https://www.flickr.com/photos/98115025@N00/2786609187) |
-| orange beside grey-brown | [photo](https://commons.wikimedia.org/wiki/File:AngeloftheNorthDetail.JPG) |
-| two states side by side, orange fringe | [photo](https://commons.wikimedia.org/wiki/File:All_the_corten_(24177720158).jpg) |
-| dark, clean outline, no runs | [photo](https://www.flickr.com/photos/8386148@N06/5857648501) |
-| dark; bright sloping face over a dark wall | [photo](https://www.flickr.com/photos/62401943@N06/25335170044) |
-| dark, soft sheen at a grazing angle | [photo](https://www.flickr.com/photos/28752865@N08/6545066039) |
-| runs from the top edge | [photo](https://www.flickr.com/photos/58435577@N00/159761646) |
-| dark, clean foot | [photo](https://www.flickr.com/photos/97563569@N00/5867924626) |
-| pale runs from a beam, zone at the foot | [photo](https://commons.wikimedia.org/wiki/File:Base_of_the_U._S._Steel_Tower,_2025-12-27.jpg) |

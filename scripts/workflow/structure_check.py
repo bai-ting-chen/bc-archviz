@@ -2,7 +2,8 @@
 
 Checks: every folder named in SKILL.md exists; every Markdown link and backtick path resolves;
 every Python file compiles; every code folder with Python files appears in SKILL.md; no two
-reference files reach each other by links (a loop); every #anchor names a heading.
+reference files reach each other by links (a loop); every #anchor names a heading; no page links to a
+photograph on a photo site.
 Run from anywhere: python scripts/workflow/structure_check.py (exit 1 on any problem).
 """
 import glob
@@ -110,6 +111,26 @@ def broken_anchors():
     return problems
 
 
+# Pages of single photographs on the sites a field study collects from. A study's photographs and their links
+# stay in that study; the skill holds the rules as words. The sites' search interfaces in scripts are not pages.
+PHOTOGRAPH_PAGE = re.compile(r'https?://(?:commons\.wikimedia\.org/wiki/File:|upload\.wikimedia\.org/|(?:www\.)?flickr\.com/photos/'
+                             r'|\w+\.staticflickr\.com/|identify\.plantnet\.org/[^\s)]*observations/|(?:www\.)?inaturalist\.org/(?:observations|photos)/'
+                             r'|inaturalist-open-data\.|(?:www\.)?gbif\.org/occurrence/|(?:www\.)?openverse\.org/image/'
+                             r'|unsplash\.com/photos/|(?:www\.)?pexels\.com/photo/|(?:www\.)?geograph\.org\.uk/photo/)', re.I)
+
+
+def photograph_links():
+    """One problem per Markdown file that links to a photograph's page or file."""
+    problems = []
+    for md in glob.glob('**/*.md', recursive=True):
+        if md.startswith('.git') or md == 'MIGRATE.md':
+            continue
+        count = len(PHOTOGRAPH_PAGE.findall(open(md, encoding='utf-8').read()))
+        if count:
+            problems.append(f'{md}: {count} link(s) to photographs; they stay in the study that collected them'.replace(BACKSLASH, '/'))
+    return problems
+
+
 def main():
     """Print each problem and return a non-zero exit code when there are any."""
     os.chdir(SKILL_ROOT)
@@ -157,6 +178,8 @@ def main():
     problems += reference_loops()
     # 6. every #anchor names a heading in its target file
     problems += broken_anchors()
+    # 7. photographs of a field study stay in the study
+    problems += photograph_links()
     for p in problems:
         print(p)
     print(f'{len(problems)} problem(s)')
