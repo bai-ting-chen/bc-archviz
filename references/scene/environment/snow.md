@@ -3,12 +3,15 @@
 ## 1. Overview
 Lying snow in a still picture: on roofs, ledges and open ground, where it meets walls and eaves, shaped by one wind, with a trodden trail.
 
-**Use when:** the snow is on the building or the ground. Frost and snow on trees: `references/materials/vegetation/tree-snow.md`.
+**Use when:** the snow is on the building or the ground. Frost and snow on trees: `references/materials/vegetation/tree-snow.md`. Several
+situations from one set of rules, or deposits that must agree across a whole scene: [snow-weather-model.md](snow-weather-model.md).
 
-**State:** used in one study (overcast fog, about 7 mm per pixel at the house), which the user closed with this look. There the shade above the eave stayed weaker
-than the reference and the receding eave a little smoother. The tools of §3 were rewritten from it and are proved by their control on plain gable, hipped and flat roofs, not yet in a
-finished picture.
-**Not tried:** sun, views closer than about 4 mm per pixel, snow sliding off a whole roof, car tracks, icicles, falling snow. Snow heaped on a stump failed three times
+**State:** used in two studies in overcast light. The first (fog, about 7 mm per pixel at the house) matched a reference render and the user closed it
+with this look; there the shade above the eave stayed weaker than the reference and the receding eave a little smoother. The second set out to pass as a
+photograph: in a neutral grade its snow never did by modelling alone, and the look the user approved is the render finished by an AI edit, element by
+element (snow-weather-model.md, step 7). So this page gives amounts, bodies and contacts; fine form and surface grain near the camera go to the edit. The
+tools of §3 are proved by their control on plain gable, hipped and flat roofs.
+**Not tried:** sun, views closer than about 4 mm per pixel, snow sliding off a whole roof, car tracks, falling snow. Snow heaped on a stump failed three times
 (balloon, sheet over a frame, pile of clumps): start from a scan.
 
 ## 2. Procedure diagram
@@ -51,7 +54,8 @@ start from them; `check_hipped_roof()` shows a hipped roof with its corners. No 
 ## 4. Instructions and parameters
 
 ### Step 1. Look
-Photographs of the same situation first (RULES RES_03): roof snow at an eave, snow at a wall of the same material, a track over open snow. Decide **one wind** for the whole
+The rules of how snow lies, with photographs to check against: [field-studies/snow.md](../../research/field-studies/snow.md). Beside them, photographs
+of the same situation (RULES RES_03): roof snow at an eave, snow at a wall of the same material, a track over open snow. Decide **one wind** for the whole
 scene; the same one frosts the trees. If there is a reference, trace its snow edges in native crops now; step 8 measures them.
 
 | Decide | From |
@@ -120,6 +124,9 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
   and looked like a hat brim. A second body with its own crease looks like a slab.
 - Dark gaps behind the rim, if the reference has them: subtract thin uneven boxes from the lip's field before meshing, keep the snow around each gap joined, and check them in the final camera.
   A correct slit can disappear in soft light.
+- **A free side thins out over nine tenths of the snow's depth** (`free_end()`): right for a thin cap, but it takes half a metre off each free edge of
+  a 0.6 m cap, which then reads as a dome bevelled to nothing. Real deep caps hold their depth to the rim. For deep snow give the side a lip
+  (`lip_sides`), or build the edge as one body with the cap (snow-weather-model.md, step 4).
 - **Check the assembled snow, not each body.** Cast rays down through all bodies at once and compare every pair of surfaces they cross: no air under or inside the snow, no roof above it, no
   step across a join, right up to the rakes and corners (`check_assembled()` in the control). Closed bodies can still float or sink.
 
@@ -135,8 +142,13 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
 2. Press an uneven trough with pits, raise a broken rim, add clods along it.
 3. Only then stamp prints, and let few survive. A row of clean prints reads as a stamp.
 4. Never press deeper than the snow lies; partly refill what was pressed.
-5. Fresh broken snow is slightly brighter, pressed floors slightly darker; store both as mesh attributes for the material.
+5. Fresh broken snow is slightly brighter, pressed floors slightly darker; store both as mesh attributes for the material. Keep both neutral
+   and near the surface's tone: in photographs the floor of a trail is as bright as the snow beside it or brighter. A tint in the trodden state
+   rendered as blue holes.
 6. A person stands in the trail, sunk by the depth of the print, the shoe behind a small broken rim (`references/scene/people.md`).
+
+In snow deeper than about 0.3 m the print is no stamp: one passage leaves a furrow under one body wide. Pressed as a shape it read as a rut, a
+ladder or cut pits; walk it footfall by footfall (snow-weather-model.md, step 4), and leave its rims and crumbs to the edit.
 
 Refine **one** ground mesh locally by splitting shared edges. Separate patches show their borders.
 
@@ -148,7 +160,10 @@ Refine **one** ground mesh locally by splitting shared edges. Separate patches s
 | Clods | 30–100 mm |
 
 ### Step 7. Material and light
-- Matte, no sparkle: grains are smaller than a pixel. Subsurface was not needed at this distance; try it for a near view.
+- Matte, no sparkle: grains are smaller than a pixel. Subsurface was not needed at 7 mm per pixel in fog. In a neutral grade a plain white
+  material read as cartoon: there a scanned snow surface with subsurface light replaced it, one scan per state (untouched, wind-packed, trodden,
+  thrown, thin on grass), mixed by the weights the model stores on the mesh.
+- Geometry needs break-up from about 100 mm down to 5 mm before any material helps: smooth forms at one scale read as low-poly on a 2 cm mesh.
 - The blue of dusk snow comes from light and grade. Do not paint it into the base.
 - For bright snow or fog try the *Standard* view transform first; Khronos PBR Neutral compresses above about 0.8.
 
@@ -159,7 +174,8 @@ Refine **one** ground mesh locally by splitting shared edges. Separate patches s
 
 ### Step 8. Judge
 Native crops beside photographs at 100, 200 and 300 %: the eye first, then the numbers. Judge contacts, the trunk foot above all, in the final scene with its light and
-grade; a neutral preview hid a fin.
+grade; a neutral preview hid a fin. Judge whether it passes as a photograph in a neutral grade as well: dusk blue and mist hide what grey light shows
+(`references/review/neutral-check.md`; round by round with a critic: snow-weather-model.md, step 6).
 
 **Same scale first.** Bring the photograph or reference to your picture's millimetres per pixel at that edge, then trace both with the same rule, one height per pixel column. The same edge at half
 the scale changes every number here. The limits are provisional: they separated good from bad in one study. Each measure was passed by something ugly, so use them together.
@@ -192,6 +208,9 @@ No reference: photographs of step 1 serve for the first three. Then prove each l
 | Ground snow doubled, contact line too high | the ground was already snow | step 2 |
 | Doubled outline at an edge | two bodies overlap | cast camera rays, find the first hits, tuck one under (step 5) |
 | A check never fails | it tests nothing | break the real snow on purpose and see it fail (step 8) |
+| A deep cap bevels to nothing at a rake | `free_end()` tapers over nine tenths of the depth | a lip on that side, or one body (step 5) |
+| Trail holes blue, or darker than the field | a tint or a strong darkening in the trodden state | neutral, near the surface's tone (step 6) |
+| Snow reads as cartoon in grey light | plain white material on smooth forms | break-up, then scanned snow with subsurface (step 7) |
 
 Generic problems that show up with snow, in troubleshooting.md:
 - noise or blotches in large pale surfaces

@@ -210,7 +210,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 ## `materials.vegetation.tree.edit`
 
-- `bark_mask`: `coverage`, `set_for_now`, `rendered_coverage`, `render_to` — Which pixels of a picture are bark of the tree in front, and how much of each: the coverage Cycles counts per object (Cryptomatte).
+- `bark_mask`: `pixel_code`, `coverage`, `set_for_now`, `rendered_coverage`, `render_to` — Which pixels of a picture are bark of the tree in front, and how much of each: the coverage Cycles counts per object (Cryptomatte).
 - `count_across`: `strip_across`, `furrows`, `titled`, `main` — Compare the scale of the bark at the places "count_at" of edit.json: in the render, and in results laid into it.
 - `edit_facts`: `read_edit`, `picture_of`, `bark_share`, `report_changes`, `write_picture`, `lab_of`, `bgr_of`, `scaled`, `blurred`, `broad_of`, `window` — One bark edit, described in edit.json.
 - `lay_in_bark`: `fitted_place`, `fitted_exposure`, `with_sky_of`, `disc`, `trunk_and_limbs`, `with_gaps_closed`, `to_the_end`, `relief_of`, `strength`, `running_out`, `up_to_a_furrow`, `with_flat_pattern`, `laid_in`, `main` — Lay the bark of the edited crop into the whole render: bark only, our outline, running on into the render's limbs.
@@ -322,6 +322,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `renderer`
 
 - `cycles_render`: `use_gpu`, `framing_render`, `render_setup`, `denoise_finely`, `keep_grain`, `render_to` — Render engine, quality settings and output: the Cycles set-up every render starts from.
+- `mask_passes`: `class_outputs`, `remove_nodes`, `render_masks` — Coverage masks rendered beside a picture, for an edit that may change only part of it.
 - `render_variant`: `main` — Headless look-dev / control render of a saved .blend, with overrides.
 
 ## `renderer.finals`

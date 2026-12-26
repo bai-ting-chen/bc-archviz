@@ -14,6 +14,13 @@ SAMPLES = 64
 PAIRS = "rg", "ba"                      # each layer holds two objects: which one, and its share of the pixel
 
 
+def pixel_code(manifest_code):
+    """The number an object has in the pixels. Its code in the file's list is flipped in one bit there when it would
+    not read as an ordinary number (exponent bits all 0 or all 1): about one object name in 128."""
+    code = int(manifest_code, 16)
+    return code ^ 0x800000 if (code >> 23) & 255 in (0, 255) else code
+
+
 def coverage(path):
     """A function from an object's name to its share of every pixel, 0 to 1, rows from the top."""
     source, codes, pairs, part = oiio.ImageInput.open(str(path)), {}, [], 0
@@ -32,7 +39,7 @@ def coverage(path):
     if not pairs:
         raise ValueError(f"{path} holds no coverage of objects")
     pairs = [(np.ascontiguousarray(which).view(np.uint32), share) for which, share in pairs]
-    return lambda name: sum(share*(which == int(codes[name], 16)) for which, share in pairs) if name in codes else 0.
+    return lambda name: sum(share*(which == pixel_code(codes[name])) for which, share in pairs) if name in codes else 0.
 
 
 @contextmanager

@@ -59,6 +59,7 @@ Read the files for the stage you are in.
 - [Materials](references/materials/index.md): general rules, material families (water in `materials/water/`) and
   shared effects (`references/effects/`: wear, variation, wet surfaces, condensation, caustics, anisotropy); the index routes all three
 - [Snow](references/scene/environment/snow.md): snow on roofs, ledges and ground: depth, wind, edges, trail;
+  [several situations from one weather record](references/scene/environment/snow-weather-model.md), with what the model does and what goes to an AI edit;
   [frost and snow on trees](references/materials/vegetation/tree-snow.md)
 - [Trees](references/materials/vegetation/trees.md): a Maxtree tree made photoreal, step by step: leaves, bark, surroundings, AI edit of the bark
 
@@ -66,6 +67,7 @@ Read the files for the stage you are in.
 - [Renderer choice](references/renderer/renderer-choice.md): Cycles, or LuxCore for caustics
 - [Caustics](references/effects/caustics.md), [LuxCore](references/renderer/luxcore.md): when caustics are needed
 - [Render settings](references/renderer/render-settings.md): quality, VRAM, denoising
+- [Mask passes](references/renderer/mask-passes.md): masks of classes and whole objects beside a picture, for an edit of part of it
 - [Validation](references/review/validation.md): the match list and look rounds, controls, PNG measurements, bisects
 - [Study run](references/workflow/study-run.md): rendering one look round with `study_run.py`
 - [Neutral check](references/review/neutral-check.md): is it taken for a photograph; photographs first, a judge who knows nothing, a control

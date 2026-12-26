@@ -7,7 +7,7 @@ A few chosen pictures show what a thing can look like. Many show what is usual, 
 gets wrong first, and what the user sees at once.
 
 ## Finished studies
-[Trees](field-studies/trees.md), [weathering steel](field-studies/weathering-steel.md): look here first; what was learned once is not studied again. One page of text each
+[Trees](field-studies/trees.md), [weathering steel](field-studies/weathering-steel.md), [lying snow](field-studies/snow.md): look here first; what was learned once is not studied again. One page of text each
 in `field-studies/`, so every machine has it.
 
 **The photographs are only borrowed** (user, 2026-12-24): no photo library anywhere, since it takes space and does not sync between machines. They stay
@@ -122,6 +122,7 @@ called "first rules", in its title too.
 |---|---|---|
 | Most of a sheet shows something else | plain words, or a category that holds whole buildings and people | `deepcat:` with a narrower category; `drop` by the titles |
 | `0 new` | the category has another name, the words find nothing, or everything found is on the list | look the name up with `categories`; other words |
+| A state of a thing brings nothing useful (a thin cover, a walked path) | it has no category of its own, and plain words find pages that only mention it: 81 rows for two snow states were buildings without snow, satellite images and book scans | look every category name up with `categories` before the run, since a guessed name costs a search and brings 0; take the broad category and find the state while looking |
 | `keeps refusing`, `asks to wait … hours` | the service's limit | another source, or another day |
 | The same object again and again | one famous piece on many pages | narrower categories; both lookers may see it, but say so in the counts |
 | Rules that fit every photograph and help nobody | no numbers, no exceptions | ratios, and photographs that break the rule |

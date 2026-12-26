@@ -7,7 +7,10 @@ Conifers and broadleaf crowns in winter, seen as whole trees: rime in the foliag
 
 **State:** method from one study, in fog, trees from the middle ground to the horizon; the user closed it with this look. No builder and no control yet. Weak points left there: the
 big spruce looked slightly ribbed at 100 % and had no hanging curtains of shoots; the laden pair had too little dark; the broadleaf crowns carried frost
-only. A snowy tree near the camera was not tried.
+only.
+**A snowy conifer near the camera does not pass as geometry.** A second study built its snow five ways, and a critic beside photographs refused each
+(§4.6). Such a tree is rendered with the loads of §4.5 for amount and place, then redrawn whole by an AI edit. Far trees keep §4.1 to §4.4 and stay as
+rendered.
 
 ## 2. Layers and node-editor diagram
 ```
@@ -17,6 +20,7 @@ only. A snowy tree near the camera was not tried.
  │ Frost           sky access × patches × tip ─► white diffuse (§4.3)       │
  │ Wood frost      upper sides of thin branches               (§4.4)        │
  │ Snow bodies     one connected body per laden bough         (§4.5)        │
+ │ Near the camera amount and place only, then an AI edit     (§4.6)        │
  ├─ generic ────────────────────────────────────────────────────────────────┤
  │ Leaf material   thin sheet (tree-leaves.md)                              │
  │ Haze            fog, depth                                               │
@@ -107,6 +111,28 @@ Frost sits on the upper side of thin limbs and thins out with thickness and towa
 | Clearance between boughs | 0.1 m |
 | Frost left beneath | about a third |
 
+### 4.6 Near the camera
+What was built, each judged in neutral overcast light beside photographs of loaded spruce:
+
+| Built as | Read as |
+|---|---|
+| pads hung on the boughs | fingers and pebbles |
+| snow draped over the boughs on a volume grid | melted wax: smooth lobes, no needles through the edge |
+| many small pads, one per spray | roof tiles or mushrooms, and far less snow than the same volume joined |
+| pads joined into one load per bough | shingles: pointed lozenges combed along one diagonal |
+| one depth field and one closed body per bough | bell caps with clean rims and hollow undersides, strung like beads |
+
+- **Why each failed:** every version built the snow on a stand-in for the bough (a run of sprays, sampled sections), never on the needles, and the
+  stand-in's shape showed. In photographs the load is one irregular mass along the bough, from scraps to bough-long pillows, its underside ragged with
+  twigs, needle tips through every edge, fine snow on inner twigs.
+- **What the geometry is still for:** the amount on each bough, which boughs are bare, the bend, the well under the crown, and the masks. Give the
+  tree's snow bodies to the whole-tree mask ([mask-passes.md](../../renderer/mask-passes.md)).
+- **The edit** redraws snow, needles and bark of the tree together through that mask: the bc-image-roaster skill's way "Picture by elements". Snow
+  alone redrawn on the render's needles left the joint inside the tree.
+- **Bare shrubs and thickets:** leaf cards taken off for winter left shards; rebuilt as rooted stems with a ridge on each, they read as wire with even
+  piping. Photographs show uneven loads, clogged forks and bent stems: these went to the edit too.
+- The trunk meets deep snow inside a shallow well, not as a post cut off at the surface.
+
 ### Generic layers
 | Layer | Reference | Note |
 |---|---|---|
@@ -126,6 +152,9 @@ Put the frosted material on the shared mesh. One material override per object on
 | Caps look like buttons or an umbrella | built straight down, or one body with even waves | §4.5 |
 | Lumps on a leafy crown look like mushrooms | loose lobes on thin twigs | leave them out (§4.5) |
 | Speckle or slabs in the crown | few render samples, then the denoiser | §4.3 |
+| A near conifer's snow reads as wax, tiles, shingles or caps | built on a stand-in for the bough | amount and place only, then the edit (§4.6) |
+| Grey flat patches in a crown | a compositor mask adding sky colour over the tree | take the mask off the tree; measure the tone in the rendered picture |
+| A redrawn tree looks cut out, with a glow | laid in by the render's mask | the edit cuts it by its own drawing against the sky (§4.6) |
 
 Generic problems that show up with frosted trees, in troubleshooting.md:
 - black or dark cut-outs from too few transparent bounces
