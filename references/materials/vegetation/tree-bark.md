@@ -77,7 +77,7 @@ Seen on many trunks of some species (oak's and linden's ridge counts are in §4.
 | European linden | 1/10 to 1/5, shallow; large-leaved up to 1/3 | 1 to 3, hairline cross cracks closer than a ridge width | diamond lenticels in rows; knobbly foot with shoots; plain smooth limbs |
 | hornbeam | no cracks as a pattern; now and then a dark split, short or long | none | smooth everywhere, with 8 to 14 soft raised strands across old trunks; fluted, slightly twisted wood; pale upright lines; algae in the hollows |
 | Firmiana simplex | none | none | grey skin over green, split by a fine upright net; level rings and oval scars; no relief |
-| white poplar | about 1/3, deep | 3 to 6 | bare below about 10 cm, diamonds above; 3 to 4 ridges across old rough parts, mostly the foot, also as rough islands higher up; white skin; diamonds in level rows that join as they age; black moustache at joints |
+| white poplar | about 1/3, deep | 3 to 6 | bare below about 10 cm, diamonds above; 3 to 4 ridges in the middle half of the width (worked out from whole-width counts) on old rough parts, mostly the foot, also as rough islands higher up; white skin; diamonds in level rows that join as they age; black moustache at joints |
 
 ### 4.2 Prepare a scan
 ```
