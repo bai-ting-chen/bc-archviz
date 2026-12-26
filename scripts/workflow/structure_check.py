@@ -123,8 +123,10 @@ TEXT_FILES = ('.md', '.py', '.json', '.txt', '.csv', '.toml', '.yml', '.yaml', '
 def photograph_links():
     """One problem per text file of the skill, pages, code and notes alike, that links to a single photograph's page or file."""
     problems = []
-    for path in glob.glob('**/*', recursive=True):
-        if path.startswith('.git') or not path.lower().endswith(TEXT_FILES) or not os.path.isfile(path):
+    paths = [os.path.relpath(os.path.join(folder, name)) for folder, folders, names in os.walk('.')
+             if '.git' not in os.path.normpath(folder).split(os.sep) for name in names]   # hidden files too; only Git's own store is left out
+    for path in sorted(paths):
+        if not path.lower().endswith(TEXT_FILES):
             continue
         count = len(PHOTOGRAPH_PAGE.findall(open(path, encoding='utf-8', errors='replace').read()))
         if count:
