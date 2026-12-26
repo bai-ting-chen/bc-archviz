@@ -39,7 +39,7 @@ skill-maintaining.md › What may go in; build from this page and the tools of `
 ## 4. Instructions and parameters
 
 ### Step 1. Records
-The rules of how snow lies are in [field-studies/snow.md](../../research/field-studies/snow.md): one cover under four inputs. Put them in a record, and
+How snow lies is in `snow.md`, step by step: one cover under four inputs (its step 1). Put those inputs in a record, and
 keep everything else out of the code: no branch on a situation's name, no amount typed in for one place, no edge drawn by hand.
 
 | Weather record | Unit | Deep calm | Dry storm | Sticky storm | Thin |
@@ -88,7 +88,7 @@ Every amount is a continuous function of record and receiver: no switch, no thre
 | Foot sinks, of the depth | 0.2 to 0.8 by the snow's density (stickiness, hours, wind), at most about 0.45 m; the standing foot a quarter deeper |
 | Loose snow's angle of repose | 36° |
 
-The caps come from the field study's ratios; the others are the study's estimates, not measurements.
+The caps are the ratios of `snow.md` step 3; the others are one study's estimates, not measurements.
 
 ### Step 4. From amount to surface: three shared mechanisms
 A design that gives each receiver an amount still has to say how an amount becomes a surface. Without that, every builder invented its own edge, and the
@@ -141,7 +141,7 @@ With the ai-work-modes skill this is its peer review mode, which has the roles a
 - **Judge in a neutral grade.** Blue dusk, mist and fine frost hid faults that grey light showed at once; keep the mood grade as a second output.
 - **Measure tone in the rendered picture, not on rays or in the material.** Trail holes rendered blue from a tint written into the trodden state; grey
   flat patches in the crowns came from a compositor mask adding sky colour. Neither shows in the shader's numbers. Compare the trail's tone with the
-  photograph of the same kind of trail (the field study's rule on trails).
+  photograph of the same kind of trail (`snow.md` step 6).
 - **Look at the picture yourself before sending it to the critic,** and write your own verdict first: the lead read one trail as better than the critic did.
 
 ### Step 7. What the model keeps and what goes to the edit

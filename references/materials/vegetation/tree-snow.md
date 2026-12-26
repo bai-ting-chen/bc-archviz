@@ -31,6 +31,15 @@ rendered.
                opacity = larger of (needle, ring) ─► cut-out;  the ring itself is white
    broadleaf:  exposure ─► whiteness on the upper leaf sides, no tip mask, no ring
 ```
+What photographs of many trees show, for any weather:
+- **Conifers.** Thin or dry snow: tops of boughs whitened, undersides and trunk dark. Sticky: one pad per bough, 2 to 4 bough thicknesses, joined
+  across the tops; underneath, notches, hanging fingers and needle tips stay open and dark; boughs bend with the load. Loads differ within a
+  tree, and shed boughs leave dark gaps.
+- **Broadleaf trees.** Sticky: a ridge on every twig, 1.5 to 4 times the wood, widening in forks, missing on steep fine tips. Light wind during
+  the fall: trunks stippled on one side. Dry or after wind: strips on main limbs only.
+- **Trunk foot.** Straight contact or a slight cone is the common case; a scoop on one side needs wind. In thin snow the bare patch is as wide
+  as the crown.
+
 Choose per tree from photographs:
 
 | Look | Weather | Layers |
@@ -131,7 +140,8 @@ What was built, each judged in neutral overcast light beside photographs of load
   alone redrawn on the render's needles left the joint inside the tree.
 - **Bare shrubs and thickets:** leaf cards taken off for winter left shards; rebuilt as rooted stems with a ridge on each, they read as wire with even
   piping. Photographs show uneven loads, clogged forks and bent stems: these went to the edit too.
-- The trunk meets deep snow inside a shallow well, not as a post cut off at the surface.
+- In deep snow the trunk must not end like a post cut off at the surface: the contact is soft and a little uneven (§2), and under a wide crown
+  the snow lies lower, where the tree kept it off.
 
 ### Generic layers
 | Layer | Reference | Note |

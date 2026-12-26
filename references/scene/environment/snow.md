@@ -54,12 +54,25 @@ start from them; `check_hipped_roof()` shows a hipped roof with its corners. No 
 ## 4. Instructions and parameters
 
 ### Step 1. Look
-The rules of how snow lies: [field-studies/snow.md](../../research/field-studies/snow.md). To check against them, search photographs
-of the same situation for this study (RULES RES_03): roof snow at an eave, snow at a wall of the same material, a track over open snow. Decide **one wind** for the whole
+**One cover, four inputs.** All snow in a picture is one cover under four things: **snowfall** (how deep it lies on open flat ground), **wind**
+(strength, and whether its direction held), **stickiness** (wet near freezing against cold and dry) and **time since the fall**. Deep calm snow,
+a storm and a thin cover are corners of that space, not three kinds of snow. The rules in the steps below come from about 1,500 usable
+photographs read by two lookers; they are first rules, ratios read by eye, without centimetres.
+- **One direction, one history.** Every object is loaded on the same side and to a degree that fits its neighbours. Calm and sticky: roof, rails,
+  every twig and bough carry snow at once. Wind: twigs and rails bare, open ground thin, snow in lee drifts. Storm with sticky snow: one-sided
+  plaster on trees and posts, carved ground. Shelter from above, and where people cleared, are the exceptions.
+- **Thin snow shows what is under it and where it is warm.** Roof courses, cobble joints and grass read through; heated parts of a roof are
+  patchy while an unheated porch is white; coping, sills and string courses each carry one thin unbroken line; walked ground is bare and wet.
+- **Time removes by kind of surface,** not in a fixed list: whatever is steep, smooth, warm, flexible or narrow loses first. Under trees, litter
+  collects on old snow.
+
+Search photographs of the same situation for this study (RULES RES_03): roof snow at an eave, snow at a wall of the same material, a track over open snow. Decide **one wind** for the whole
 scene; the same one frosts the trees. If there is a reference, trace its snow edges in native crops now; step 8 measures them.
 
 | Decide | From |
 |---|---|
+| Snowfall depth; stickiness; hours since the fall | the weather the picture is to show; one set for everything in it |
+| Cap on narrow supports, eave projection, width of a used trail | the ratios of steps 3, 5 and 6, by stickiness and age |
 | `Wind.toward_deg` | which side of roof and trees is loaded in the reference; else across the picture, so that drifts show from the side |
 | Falling snow's drift for step 3 | `wind = speed / 1 m/s × direction`: flakes fall about 1 m/s, so 0.3 is a light breeze |
 
@@ -79,7 +92,11 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
 `snow_depth_m(snowfall, sky_share(points, fall_directions(), world_surface(solids), world_surface(cards), opaque_share), normal_z)`.
 - Points and blockers in world space. A `BVHTree.FromObject` keeps the object's own space and gives full snow under a moved porch.
 - Trees go in as `foliage` with the mean of their opacity map. As solid cards they leave bare shadows.
-- Narrow ledges carry less: a cap no higher than about its width, rounded, broken in two or three places. Look at the reference for the amount.
+- **Flat tops get the ground's depth.** In calm weather a stack, a balcony slab and a gentle roof carry what the ground carries. Steep, smooth
+  or warm roofs carry less or none; returns and junctions collect several times more.
+- **On narrow supports the width sets the cap, not the snowfall.** Sticky and fresh, a rail or picket carries 1 to 2 of its own widths, flush or
+  slightly overhanging, domed, cut clean at every post; a post top carries a dome about as high as wide. Dry, windy or older: far less, and
+  narrow supports lose first. Treads are white and risers dark at any depth.
 - Take the share at many points of a surface, not one: a roof under a tree or beside a tower is loaded unevenly.
 - Lower snowfall must thin every surface, and none must leave none. A width limit or a least depth can silently override it.
 
@@ -109,13 +126,23 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
 | `LooseSnow.repose_deg` | 38 loose, 50 packed on a roof; below the roof's pitch the snow slides |
 | `calm_share` | 0.5 |
 
-Under an overcast sky slope makes the tone, not depth: relief of a few centimetres shows only where it is steep.
+Under an overcast sky slope makes the tone, not depth: relief of a few centimetres shows only where it is steep. **Open ground is nearly blank in
+that light.** What shows: metre-wide swells over buried things, pits from fallen clumps under trees, a path. Sharp crests come only with wind: a
+gentle back, a sharp lip, a hollow, all aligned, beside quiet areas. Relief on untouched ground that reads at first glance is wrong unless the
+weather is a storm; low sun shows everything.
 
 ### Step 5. Bodies and edges
 Height fields cannot overhang and look cut out at the edge; edges are solid bodies.
 - **Events, not noise.** A real edge has calm stretches, then a group of teeth, a sag, a gap, each of another size. Even noise reads as a ruffle, equal bumps as beads,
   straight-sided ones as paper, round ones as popcorn. `crest_m()` makes hollow wedges, steep to windward and trailing to lee.
 - **Wall foot:** `wall_bank()` with `ground_m` from step 4, so it grows out of the drift. In real board joints a few thin films may climb higher.
+  Calm: the surface runs to the wall in one line; under a deep overhang it is lower at the wall. Wind: a hollow on one side and a bank at the
+  return, about one obstacle height wide. A trench along the wall is never a rule.
+- **The eave edge depends on roof and age, not on a style.** Fresh and cold: flush, a vertical face, projecting about a tenth of the depth.
+  Settled or wet: a rounded nose, a third to three quarters of the depth. Creeping: it hangs one depth or more, sags in scallops at the roofing's
+  own module, cracks behind and breaks off clean; very deep, it curls under towards the ground. Icicles hang from the cap's lower edge or from
+  bare metal. Teeth or slots along an eave must repeat with the roofing, and need a creeping cap. Ridge and hips round off with depth: crisp
+  when shallow, a loaf when deep.
 - **Roof:** `eave_lip()` along each eave with the depth of steps 3 and 4 at its join, then `roof_cap()` over the whole roof with the eaves' own outline, the sides that carry a lip and
   their `join_m`; free sides thin out round. A flat roof is one plane. Decide eave by eave: snow too thin for a lip lies there as cap alone.
 - **Corner of two eaves:** give each lip the neighbour's slope in `ends` and both the same depth there, `inside_m` and `radius_m`. Then both follow one shape round the hip.
@@ -146,8 +173,11 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
    their own: a tint in the trodden state rendered as blue holes.
 6. A person stands in the trail, sunk by the depth of the print, the shoe behind a small broken rim (`references/scene/people.md`).
 
-In deep soft snow one passage leaves a furrow, not prints (the field study's rule on trails). Pressed as a shape it read as a rut, a ladder or
-cut pits: snow-weather-model.md, step 4.
+**How often it was used decides the trail.** One passage in deep soft snow: a trench under one body wide with slumped walls, not prints. Seen
+clearly only once, on an animal's trail in overcast light: its floor as bright as the surface or brighter. A route used again: a band of
+overlapping crisp holes, two to three bodies wide, stray prints beside it. Around a deep step in loose snow the broken strip is 2 to 3 hole
+widths. Cleared: straight cuts, lumps at the foot, heaps beyond, greyer and rougher than untouched snow. A deep trench pressed as a shape read
+as a rut, a ladder or cut pits: snow-weather-model.md, step 4.
 
 Refine **one** ground mesh locally by splitting shared edges. Separate patches show their borders.
 
@@ -188,6 +218,19 @@ the scale changes every number here. The limits are provisional: they separated 
 | Ground relief: subtract the broad slope, shift the height grid along and across the wind, and take the shift at which its correlation falls to 0.37 (`correlation_m()` in the control) | m | longer along the wind | corduroy: look for a peak in the spectrum across the wind |
 
 No reference: photographs of step 1 serve for the first three. Then prove each layer by hiding it, against a repeat with another seed (RULES VAL_01).
+
+**Twelve questions for a snow render:**
+1. Do three objects agree on the wind direction? 2. Could all deposits come from the one stated weather? 3. Is untouched ground quiet in this light?
+4. Do flat tops at different heights carry the same depth? 5. Does the eave edge fit the roofing and the age? 6. Do narrow supports carry less than
+broad ones, and is the cap cut at posts? 7. Are treads white and risers dark? 8. Are the undersides of loaded boughs open and dark? 9. Do steep fine
+twigs lose their ridge? 10. Does the trail show how often it was used? 11. In thin snow, does the substrate read through? 12. Is anything loaded that
+time would have cleared first?
+
+Give-aways found while building from these rules: equal forms in a row (pads, scallops, footfalls, lumps under a tree); loads that sit on the foliage
+as separate objects with clean rims; a smooth single-scale surface where real snow breaks up from metres down to crumbs; contacts drawn as a ruled
+line; fresh trodden snow tinted blue.
+
+Not known: what drives the eave overhang; roof depth against ground depth on pitched roofs; a deep well at a trunk; the colour inside prints.
 
 ## 5. Troubleshooting
 | Symptom | Cause | Fix |

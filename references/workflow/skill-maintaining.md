@@ -12,7 +12,7 @@ leaves it instructions (MIGRATE.md).
   names that point at one (project folder names, project repos, study folder names (`<yymmdd>-<topic>`),
   client or site names). Lessons from a study go in stripped of where they came from. Say "a
   pool soffit rendered cyan from the bounce" and leave out which study it was.
-- **Images of a field study:** the rule is in [visual-field-study.md](../research/visual-field-study.md) › Finished studies.
+- **Images of a field study:** the rule is in [visual-field-study.md](../research/visual-field-study.md) › Where findings go.
 - **Paths stay portable:** `~`, `%LOCALAPPDATA%`, or the current project found by
   `archviz.project_root()`, never a user folder or a fixed project path. A machine-specific
   resource such as the Render Reference Library gets a default location plus "ask if missing".

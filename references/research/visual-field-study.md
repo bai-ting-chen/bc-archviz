@@ -6,9 +6,14 @@ weather, furniture, people. It gives the rules of how the real thing looks; how 
 A few chosen pictures show what a thing can look like. Many show what is usual, what only some have, and what never happens. That is what a render
 gets wrong first, and what the user sees at once.
 
-## Finished studies
-[Trees](field-studies/trees.md), [weathering steel](field-studies/weathering-steel.md), [lying snow](field-studies/snow.md): look here first; what was learned once is not studied again. One page of text each
-in `field-studies/`, so every machine has it.
+## Where findings go
+**Look in the topic's own page first;** what was learned once is not studied again. So far: lying snow in `references/scene/environment/snow.md`
+and `references/materials/vegetation/tree-snow.md`, bark in `references/materials/vegetation/tree-bark.md`, weathering steel in
+`references/materials/metal/metal.md`.
+
+**Generic findings go into the topic's section, scene-specific ones stay in the study** (user, 2026-12-26). A rule that holds in any scene is
+written into the page a reader of that topic already uses, in that page's own voice, once. What was true of one scene, view, asset or set of
+photographs stays in that study's records. The skill has no folder of field studies.
 
 **The photographs are only borrowed** (user, 2026-12-24): no photo library anywhere, since it takes space and does not sync between machines. They stay
 in the study's folder while the study runs and are deleted at its end.
@@ -118,9 +123,8 @@ called "first rules", in its title too.
 - **The counts,** as `record_looks.py <folder> counts` prints them, also when they are below the plan. A subject is counted once for each page; several pages may show the same
   object, so say "at most".
 - Show the user the rules, the counts and the clean set before anything is built.
-- **Last of all,** when every objection is settled and the user has seen the result: the rules become a page in `field-studies/` that stands without
-  photographs, by the rule under "Finished studies" above, with nothing of the project. Add the page to "Finished studies". Then delete the study's
-  folder with all photographs, `kept/` too.
+- **Last of all,** when every objection is settled and the user has seen the result: the generic rules go into the topic's own page, by "Where
+  findings go" above, and that page is named there. Then delete the study's folder with all photographs, `kept/` too.
 
 ## Troubleshooting
 | Symptom | Cause | Fix |

@@ -1240,4 +1240,18 @@ From: LAPTOP-25
 ## Steps
 - Only if that check fails: `winget install --id astral-sh.uv --exact`.
 
+# MIGRATE: field-study pages dissolved into their topic pages
+From: DESKTOP-6RE38U4
+
+## What changed
+- `references/research/field-studies/` is gone (`trees.md`, `weathering-steel.md`, `snow.md`). Their rules now stand in the topic pages:
+  bark in `references/materials/vegetation/tree-bark.md` (questions in §4.13), weathering steel in `references/materials/metal/metal.md` §4.3,
+  lying snow in `references/scene/environment/snow.md` (steps 1 to 8) and `references/materials/vegetation/tree-snow.md` §2.
+- No skill page links to a photograph any more; `scripts/workflow/structure_check.py` reports such a link as a problem.
+
+## Check after pull
+- `git grep -n "field-studies/"` in the skill finds only this file.
+- `python scripts/workflow/structure_check.py` prints `0 problem(s)`.
+- A study note or brief on this machine that points at a `field-studies/` page: point it at the topic page above.
+
 Remove each section after applying it; delete this file when none is left.

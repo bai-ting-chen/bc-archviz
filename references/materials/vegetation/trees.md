@@ -4,7 +4,7 @@
 One Maxtree tree from its download to a finished picture: which tree to take, the steps in order, what each step hands to the
 next, and how a failed check is mended.
 
-**How real trees look,** and twelve questions for judging a render: [field study of trees](../../research/field-studies/trees.md).
+**How real bark looks,** and twelve questions for judging a render: [tree-bark.md](tree-bark.md) §4.13.
 
 **Use when:** a tree stands near enough that its bark, twigs or leaves read in the picture. Litter, grass and ground: `vegetation.md`.
 Trees for far views only: `references/assets/index.md` › Tiers.
