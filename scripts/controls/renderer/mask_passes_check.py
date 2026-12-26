@@ -142,6 +142,7 @@ def main():
     scene.render.image_settings.exr_codec = "PXR24"
     scene.render.image_settings.views_format = "STEREO_3D"
     bpy.context.view_layer.use_pass_cryptomatte_material = True
+    bpy.context.view_layer.name = "cryptoobject"
     kept_pass = bpy.context.view_layer.aovs.add()
     kept_pass.name = "kept"
     before = state(scene, fog_box)

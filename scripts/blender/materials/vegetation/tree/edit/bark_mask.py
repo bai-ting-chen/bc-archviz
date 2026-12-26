@@ -27,12 +27,14 @@ def coverage(path):
     while source.seek_subimage(part, 0):
         spec = source.spec()
         kinds = {attribute.name.split("/")[1] for attribute in spec.extra_attribs       # objects only: a material may bear an object's name
-                 if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/name") and "cryptoobject" in attribute.value.lower()}
+                 if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/name") and attribute.value.lower().split(".")[-1] == "cryptoobject"}
         for attribute in spec.extra_attribs:
             if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/manifest") and attribute.name.split("/")[1] in kinds:
                 codes |= json.loads(attribute.value)
         names = [name.lower() for name in spec.channelnames]
-        layers = sorted({name.rpartition(".")[0] for name in names if "cryptoobject" in name})
+        # "<view layer>.CryptoObject00.r": the pass is the part before the channel, whatever the view layer is called.
+        layers = sorted({name.rpartition(".")[0] for name in names
+                         if name.rpartition(".")[0].rpartition(".")[2].rstrip("0123456789") == "cryptoobject"})
         if layers:
             pixels = source.read_image(part, 0, 0, spec.nchannels, oiio.FLOAT)
             pairs += [tuple(pixels[..., names.index(f"{layer}.{channel}")] for channel in pair) for layer in layers for pair in PAIRS]
