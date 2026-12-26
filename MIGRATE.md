@@ -1246,7 +1246,7 @@ From: DESKTOP-6RE38U4
 ## What changed
 - `references/research/field-studies/` is gone (`trees.md`, `weathering-steel.md`, `snow.md`). Their rules now stand in the topic pages:
   bark in `references/materials/vegetation/tree-bark.md` (questions in §4.13), weathering steel in `references/materials/metal/metal.md` §4.3,
-  lying snow in `references/scene/environment/snow.md` (steps 1 to 8) and `references/materials/vegetation/tree-snow.md` §2.
+  lying snow in `references/scene/environment/snow.md` (steps 1 to 8) and `references/materials/vegetation/tree-snow.md` §4.4 to §4.6.
 - No skill page links to a photograph any more; `scripts/workflow/structure_check.py` reports such a link as a problem.
 
 ## Check after pull

@@ -62,7 +62,7 @@ for a claim about what never happens. Colours are sRGB medians in overcast light
    | bare or half rusted | blue-grey to grey-brown skin, rust in dots and streaks | none in shade; grey between the dots nearly neutral |
    | orange | even orange-brown; comes within weeks | hue 21 to 24, saturation 0.54 to 0.60 |
    | dark | red-brown to plum, quiet; age unknown | hue 345 to 26, saturation 0.2 to 0.56, much darker than the orange |
-2. **Each face has its own brightness.** A face turned to the sky is much lighter than the wall below it and takes the sky's colour; in one measured case about three times as bright.
+2. **Each face has its own brightness.** A face turned to the sky is much lighter than the wall below it and takes the sky's colour.
 3. **Outline clean, faces flat, corners sharp.** No flakes, no clear buckling; panels lying flat sag a little and hold puddles.
 4. **How lively a plate is and how much plates differ are two choices.** An even plate is not a mistake: some are nearly uniform.
    Choose both numbers, then measure them on the render.

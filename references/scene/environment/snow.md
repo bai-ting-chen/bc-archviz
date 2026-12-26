@@ -96,10 +96,11 @@ scene; the same one frosts the trees. If there is a reference, trace its snow ed
   or warm roofs carry less or none; returns and junctions collect several times more.
 - **On narrow supports the width limits the cap.** It carries what fell, but no more than its width allows: sticky and fresh, 1 to 2 of its own
   widths on a rail or picket, flush or slightly overhanging, domed, cut clean at every post; a post top carries a dome about as high as wide.
-  Dry, windy or older: far less, and narrow supports lose first. The cap is rounded and broken in two or three places. Treads are white and
-  risers dark at any depth.
+  Dry, windy or older: far less, and narrow supports lose first. A deep cap on a ledge is rounded and broken in two or three places; a thin line on a sill is unbroken.
+  Treads are white and risers dark at any depth.
 - Take the share at many points of a surface, not one: a roof under a tree or beside a tower is loaded unevenly.
-- Lower snowfall must thin every surface, and none must leave none. A width limit or a least depth can silently override it.
+- Lower snowfall must thin every surface that is not at its width's limit, and none must leave none. A least depth can silently override it,
+  and so can a width limit set lower than the photographs give.
 
 | Parameter | Start |
 |---|---|
@@ -230,7 +231,7 @@ Give-aways found while building from these rules: equal forms in a row (pads, sc
 as separate objects with clean rims; a smooth single-scale surface where real snow breaks up from metres down to crumbs; contacts drawn as a ruled
 line; fresh trodden snow tinted blue.
 
-Not known: what drives the eave overhang; roof depth against ground depth on pitched roofs; a deep well at a trunk; the tone inside prints and trails (one clear case of a single passage showed a floor as bright as the surface).
+Not known: what drives the eave overhang; roof depth against ground depth on pitched roofs; a deep well at a trunk; the tone inside prints and trails.
 
 ## 5. Troubleshooting
 | Symptom | Cause | Fix |

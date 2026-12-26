@@ -69,15 +69,15 @@ Kinds of bark, to know which one a species has before choosing:
 | cork | cork oak | thick, pale, layered walls; on its own, not a kind of ridge |
 | palms | palms | rings or leaf bases; no ageing bark, no taper rule |
 
-Seen on many trunks of some species; counts and diameters are in §4.3 and §4.4:
+Seen on many trunks of some species (oak's and linden's ridge counts are in §4.3, their diameters in §4.4):
 
 |  | crack / ridge | plate length / width | its own marks |
 |---|---|---|---|
 | sessile oak | 1/8 to 1/3 | 1 to 10, mostly 1.5 to 4 | grey-brown; lichen on tops; brown crack floors |
 | European linden | 1/10 to 1/5, shallow; large-leaved up to 1/3 | 1 to 3, hairline cross cracks closer than a ridge width | diamond lenticels in rows; knobbly foot with shoots; plain smooth limbs |
-| hornbeam | no cracks as a pattern; now and then a dark split, short or long | none | fluted, slightly twisted wood; pale upright lines; algae in the hollows |
+| hornbeam | no cracks as a pattern; now and then a dark split, short or long | none | smooth everywhere, with 8 to 14 soft raised strands across old trunks; fluted, slightly twisted wood; pale upright lines; algae in the hollows |
 | Firmiana simplex | none | none | grey skin over green, split by a fine upright net; level rings and oval scars; no relief |
-| white poplar | about 1/3, deep | 3 to 6 | white skin; diamonds in level rows that join as they age; black moustache at joints |
+| white poplar | about 1/3, deep | 3 to 6 | bare below about 10 cm, diamonds above; 3 to 4 ridges across old rough parts, mostly the foot, also as rough islands higher up; white skin; diamonds in level rows that join as they age; black moustache at joints |
 
 ### 4.2 Prepare a scan
 ```
@@ -136,7 +136,7 @@ uv run --no-project --with numpy --with pillow --with scipy python $T/prepare/pr
 
 | Parameter | Value |
 |---|---|
-| Smooth below, ridged above | oak 6, 22 cm; linden: seen smooth below about 15 cm, some stems to 30, and fully ridged from 35 to 40 cm (one built tree of 28 cm stayed a skin with 30, 70 cm); `ridged_above_diameter_m` `null` for species that never crack |
+| Smooth below, ridged above | oak 6, 22 cm (seen: fully ridged from 20 to 25 cm); linden: seen smooth below about 15 cm, some stems to 30, and fully ridged from 35 to 40 cm (one built tree of 28 cm stayed a skin with 30, 70 cm). Diameters read from photographs are guesses; `ridged_above_diameter_m` `null` for species that never crack |
 | `foot_climbs` | 1.5 on plane; birch marks climb 5 (§4.8) |
 
 ### 4.5 Depth

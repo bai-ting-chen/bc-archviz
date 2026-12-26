@@ -82,7 +82,7 @@ Every amount is a continuous function of record and receiver: no switch, no thre
 
 | Parameter | Start |
 |---|---|
-| Cap on a narrow support, in its own widths | 0.3 dry; sticky 1 to 2 on a rail, 2 to 4 on a bough, 1.5 to 4 on a twig; grows with stickiness squared and with flexibility + roughness |
+| Cap on a narrow support, in its own widths (a bough's or twig's thickness) | 0.3 dry; sticky 1 to 2 on a rail, 2 to 4 on a bough, 1.5 to 4 on a twig; grows with stickiness squared and with flexibility + roughness |
 | Slope limit | 35° dry to 65° sticky, fading over 10° |
 | Eave projection, in depths | 0.1 fresh and cold to about 1.2 when creeping; the observed ranges by age are in `snow.md` step 5 |
 | Foot sinks, of the depth | 0.2 to 0.8 by the snow's density (stickiness, hours, wind), at most about 0.45 m; the standing foot a quarter deeper |
