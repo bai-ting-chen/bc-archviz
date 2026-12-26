@@ -26,8 +26,10 @@ def coverage(path):
     source, codes, pairs, part = oiio.ImageInput.open(str(path)), {}, [], 0
     while source.seek_subimage(part, 0):
         spec = source.spec()
+        kinds = {attribute.name.split("/")[1] for attribute in spec.extra_attribs       # objects only: a material may bear an object's name
+                 if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/name") and "cryptoobject" in attribute.value.lower()}
         for attribute in spec.extra_attribs:
-            if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/manifest"):
+            if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/manifest") and attribute.name.split("/")[1] in kinds:
                 codes |= json.loads(attribute.value)
         names = [name.lower() for name in spec.channelnames]
         layers = sorted({name.rpartition(".")[0] for name in names if "cryptoobject" in name})

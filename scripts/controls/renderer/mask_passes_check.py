@@ -141,6 +141,7 @@ def main():
     bpy.context.view_layer.pass_alpha_threshold = 0
     scene.render.image_settings.exr_codec = "PXR24"
     scene.render.image_settings.views_format = "STEREO_3D"
+    bpy.context.view_layer.use_pass_cryptomatte_material = True
     kept_pass = bpy.context.view_layer.aovs.add()
     kept_pass.name = "kept"
     before = state(scene, fog_box)
@@ -175,7 +176,7 @@ def main():
     else:
         passed("a weight that is no socket is refused", None, False)
     for label, arguments in (("a class named like a pass the view layer has", dict(classes={"kept": [(bpy.data.materials["ground"], 1.0)]})),
-                             ("a group whose objects are not in the render", dict(objects={"gone": [bpy.data.objects.new("gone", None)]}))):
+                             ("a group whose objects are not in the render", dict(objects={"gone": [bpy.data.objects.new("probe", None)]}))):  # named like a material that is in the render
         try:
             mask_passes.render_masks(folder / "bad", **arguments)
         except ValueError as error:
