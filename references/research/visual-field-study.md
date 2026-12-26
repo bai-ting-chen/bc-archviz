@@ -114,8 +114,8 @@ called "first rules", in its title too.
   object, so say "at most".
 - Show the user the rules, the counts and the clean set before anything is built.
 - **Last of all,** when every objection is settled and the user has seen the result: the rules become a page in `field-studies/` that stands without
-  photographs (no list numbers; links only to telling ones; nothing of the project), with a table of links to the check photographs. Add it to
-  "Finished studies". Then delete the study's folder with all photographs, `kept/` too.
+  photographs: no list numbers, no links to photographs, nothing of the project. Photographs and their links belong to the study that made them
+  and stay there (user, 2026-12-26). Add the page to "Finished studies". Then delete the study's folder with all photographs, `kept/` too.
 
 ## Troubleshooting
 | Symptom | Cause | Fix |
