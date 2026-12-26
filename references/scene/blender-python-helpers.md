@@ -322,7 +322,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 ## `renderer`
 
 - `cycles_render`: `use_gpu`, `framing_render`, `render_setup`, `denoise_finely`, `keep_grain`, `render_to` — Render engine, quality settings and output: the Cycles set-up every render starts from.
-- `mask_passes`: `class_outputs`, `remove_nodes`, `render_masks` — Coverage masks rendered beside a picture, for an edit that may change only part of it.
+- `mask_passes`: `class_outputs`, `hidden_from_render`, `render_masks` — Coverage masks rendered beside a picture, for an edit that may change only part of it.
 - `render_variant`: `main` — Headless look-dev / control render of a saved .blend, with overrides.
 
 ## `renderer.finals`

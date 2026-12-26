@@ -61,7 +61,8 @@ def rendered_coverage(folder, objects):
     raw = Path(folder)/"coverage.exr"
     with (set_for_now(scene.cycles, samples=SAMPLES, use_denoising=False, use_adaptive_sampling=False),
           set_for_now(layer, use_pass_cryptomatte_object=True, pass_cryptomatte_depth=6),
-          set_for_now(scene.render.image_settings, media_type="MULTI_LAYER_IMAGE", file_format="OPEN_EXR_MULTILAYER", color_depth="32"),
+          # ZIP keeps every bit: an object's number is compared exactly.
+          set_for_now(scene.render.image_settings, media_type="MULTI_LAYER_IMAGE", file_format="OPEN_EXR_MULTILAYER", color_depth="32", exr_codec="ZIP"),
           set_for_now(scene.render, filepath=str(raw))):
         bpy.ops.render.render(write_still=True)
     share_of = coverage(raw)

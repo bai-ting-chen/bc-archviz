@@ -142,13 +142,12 @@ Height fields cannot overhang and look cut out at the edge; edges are solid bodi
 2. Press an uneven trough with pits, raise a broken rim, add clods along it.
 3. Only then stamp prints, and let few survive. A row of clean prints reads as a stamp.
 4. Never press deeper than the snow lies; partly refill what was pressed.
-5. Fresh broken snow is slightly brighter, pressed floors slightly darker; store both as mesh attributes for the material. Keep both neutral
-   and near the surface's tone: in photographs the floor of a trail is as bright as the snow beside it or brighter. A tint in the trodden state
-   rendered as blue holes.
+5. Fresh broken snow is slightly brighter, pressed floors slightly darker; store both as mesh attributes for the material, without a colour of
+   their own: a tint in the trodden state rendered as blue holes.
 6. A person stands in the trail, sunk by the depth of the print, the shoe behind a small broken rim (`references/scene/people.md`).
 
-In snow deeper than about 0.3 m the print is no stamp: one passage leaves a furrow under one body wide. Pressed as a shape it read as a rut, a
-ladder or cut pits; walk it footfall by footfall (snow-weather-model.md, step 4), and leave its rims and crumbs to the edit.
+In deep soft snow one passage leaves a furrow, not prints (the field study's rule on trails). Pressed as a shape it read as a rut, a ladder or
+cut pits: snow-weather-model.md, step 4.
 
 Refine **one** ground mesh locally by splitting shared edges. Separate patches show their borders.
 
@@ -163,7 +162,7 @@ Refine **one** ground mesh locally by splitting shared edges. Separate patches s
 - Matte, no sparkle: grains are smaller than a pixel. Subsurface was not needed at 7 mm per pixel in fog. In a neutral grade a plain white
   material read as cartoon: there a scanned snow surface with subsurface light replaced it, one scan per state (untouched, wind-packed, trodden,
   thrown, thin on grass), mixed by the weights the model stores on the mesh.
-- Geometry needs break-up from about 100 mm down to 5 mm before any material helps: smooth forms at one scale read as low-poly on a 2 cm mesh.
+- Smooth forms at one scale read as low-poly whatever the material: snow-weather-model.md, step 4.
 - The blue of dusk snow comes from light and grade. Do not paint it into the base.
 - For bright snow or fog try the *Standard* view transform first; Khronos PBR Neutral compresses above about 0.8.
 
@@ -209,7 +208,7 @@ No reference: photographs of step 1 serve for the first three. Then prove each l
 | Doubled outline at an edge | two bodies overlap | cast camera rays, find the first hits, tuck one under (step 5) |
 | A check never fails | it tests nothing | break the real snow on purpose and see it fail (step 8) |
 | A deep cap bevels to nothing at a rake | `free_end()` tapers over nine tenths of the depth | a lip on that side, or one body (step 5) |
-| Trail holes blue, or darker than the field | a tint or a strong darkening in the trodden state | neutral, near the surface's tone (step 6) |
+| Trail holes blue | a tint in the trodden state | no colour of its own (step 6) |
 | Snow reads as cartoon in grey light | plain white material on smooth forms | break-up, then scanned snow with subsurface (step 7) |
 
 Generic problems that show up with snow, in troubleshooting.md:

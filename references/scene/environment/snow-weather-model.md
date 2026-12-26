@@ -7,8 +7,7 @@ the same code with other numbers.
 **Use when:** a scene needs more than one snow situation, or its deposits must agree with each other (roof, ledges, trees, ground, trail). One situation
 on one building: `snow.md`, whose tools this method uses for roofs and ground.
 
-**State:** built and run in one study on a test hut and a house in a forest: four weathers and three uses from one command, in-between records lying between their
-neighbours. **No picture of it alone passed as a photograph.** A fresh critic judged the house round after round beside photographs: each time "a good
+**State:** built and run in one study on a test hut and a house in a forest: four weathers and three uses from one command. **No picture of it alone passed as a photograph.** A fresh critic judged the house round after round beside photographs: each time "a good
 architectural visualisation"; the thin cover passed once, narrowly, and the ground of the empty house passed. The look the user approved is the render
 plus an AI edit (step 7). The study's code is not in the skill (§3).
 
@@ -103,9 +102,9 @@ same three faults came back on all of them. Write each mechanism once and use it
    the support repeats (roofing), sizes vary round its module by a third.
 
 What the rounds added:
-- **Break-up at every scale.** With meshes of 1 to 2.6 cm the snow still read as low-poly: the shapes were smooth at one scale. Loose surface needs
-  bands from about 100 mm down to 5 mm, each only where the mesh samples it three times, strongest at edges and where it was trodden, fading under
-  old crust; the mean depth stays.
+- **Break-up at every scale.** With meshes of 1 to 2.6 cm the snow still read as low-poly: the shapes were smooth at one scale. The study added
+  bands from 100 mm down to 5 mm, each only where the mesh's edges are a third of the band or shorter (so the mesh is refined near the camera first),
+  strongest at edges and where it was trodden, fading under old crust; the mean depth stays. It changed the trail clearly, step and trees little.
 - **No stamped repeats.** Lumps under a tree and bumps at a wall foot placed as a pattern were seen at once as identical. Take each from its cause: the
   lumps from what the shedding dropped there, the wall line from wind and overhang. Then check that the cause left anything: both overshot to nearly flat.
 - **Bridging.** Sticky snow joins neighbouring twigs into loads as long as the bough. The same volume as separate equal pads read as a fraction of it.
@@ -113,15 +112,17 @@ What the rounds added:
   off, the walker in the last footfalls at the depth step 3 gives.
 - **A trail is walked, footfall by footfall.** Smudges, stamped holes and a pressed trough with crescents all failed. Lay the gait out backwards from
   the standing feet and walk it forwards: each step sweeps heel, shin and toe through the bed as the steps before left it, compacts most of what it cuts
-  and spills the rest forward and out at the angle of repose. That gives the right width, depth and tone. Its rims still came out beaded (step 7).
+  and spills the rest forward and out at the angle of repose. The critic called this the best of the model's trails, right in tone and nearer one
+  walker's width, and still refused it: beaded saw-tooth rims, no stride to read, the walker hardly sunk. The approved trail came from the edit (step 7).
 - **Shrubs keep their twigs.** Taking the leaf cards off deciduous shrubs for winter left hard shards. Build the wood as rooted, connected stems, then
   the ridges on them.
 
 ### Step 5. Checks
 Measured from a report of every receiver's depth and loaded side, written before meshing rounds the edges off:
 - three objects agree on the wind direction; flat tops at different heights carry the same depth in calm; narrow supports carry less than broad ones;
-- **one path:** the same script for six records, the four situations and two between them. It fails if anything but the record file differs, or if an
-  in-between result does not lie between its neighbours;
+- **one path:** the same script for six records, the four situations and two between them. It fails if anything but the record file differs. Compare
+  each in-between result with its neighbours and look at every row that falls outside them: the study accepted its run with three such rows and one
+  jump (a near conifer lost its pads at once towards the dry storm), so set beforehand how much is allowed;
 - a check must be able to fail: break the snow on purpose once and see it fail.
 
 These prove that the model follows its record. They say nothing about whether the picture passes.
@@ -133,25 +134,28 @@ With the ai-work-modes skill this is its peer review mode, which has the roles a
   the change.
 - **It rules per item** (trees, trail, eave, wall foot, ground), names what a stranger would see, and ranks the situations. Ask it each time whether the
   picture would pass at a glance, and at native size.
-- **Three "not yet" on one item** (that mode's rule): the cause is then seldom a value. Look for the mechanism that is missing in the design. Wall plaster
-  failed three times as paint until partial cover was tied to relief; conifer loads failed until they were given up (step 7).
+- **Three "not yet" on one item** (that mode's rule): the cause is then seldom a value. Look for the mechanism that is missing in the design. Wall
+  plaster failed three times as paint; that led to partial cover tied to relief (step 4), which is the right mechanism and was still refused, as flat
+  and pixelated, to the last round. Conifer loads failed five times and were given up (step 7). A named mechanism is a next attempt, not a pass.
 - **Judge in a neutral grade.** Blue dusk, mist and fine frost hid faults that grey light showed at once; keep the mood grade as a second output.
 - **Measure tone in the rendered picture, not on rays or in the material.** Trail holes rendered blue from a tint written into the trodden state; grey
-  flat patches in the crowns came from a compositor mask adding sky colour. Neither shows in the shader's numbers. Trodden snow is as bright as the
-  surface or brighter, and neutral.
+  flat patches in the crowns came from a compositor mask adding sky colour. Neither shows in the shader's numbers. Compare the trail's tone with the
+  photograph of the same kind of trail (the field study's rule on trails).
 - **Look at the picture yourself before sending it to the critic,** and write your own verdict first: the lead read one trail as better than the critic did.
 
 ### Step 7. What the model keeps and what goes to the edit
-| The model does well | Goes to the AI edit |
+| Kept from the model in the approved picture | Went to the AI edit |
 |---|---|
-| volumes and depths that follow the record, on every receiver | near conifers whole: snow, needles and bark together (`references/materials/vegetation/tree-snow.md`) |
+| amounts of snow on roof, ground and step, as the record gives them | near conifers whole: snow, needles and bark together (`references/materials/vegetation/tree-snow.md`) |
 | which side is loaded, what is scoured, what melted | surface grain of ground and roof at native size |
-| ground relief, drifts, the well under a tree | rims: of a trail, an eave lip, a step's cushion |
-| contacts that have a cause; things sunk into the snow | the footfalls' crumbs; a walker's legs in the snow |
-| the trail's route, width and depth | twigs of a thicket and their loads |
-| masks of every class, for the edit | — |
+| broad ground relief | the roof's lip, the step's cushion |
+| the trail's route and place | the trail's depth, walls and footfalls, painted into the crop before the edit; the walker's legs in the snow |
+| far trees and whatever stands in haze: redrawn they came back too crisp | the contacts at wall foot and trunk foot; the thicket |
+| masks of every class and of each near tree | — |
 
-Far trees and whatever stands in haze stay as rendered: redrawn they came back too crisp.
+Not everything on the left was right: the critic's last round still found a balcony carrying far too little snow, which is the model's fault and
+stayed in the picture. Contacts never passed in the model (a trunk like a sawn-off post, a ruled or scalloped wall line), although their causes are
+in it.
 
 The edit is the bc-image-roaster skill's way "Picture by elements": each element gets its own mask, crop, prompt and check, and the set repeats on a
 later render of the view. Render the masks with every picture ([mask-passes.md](../../renderer/mask-passes.md)); a new picture goes to the image service
@@ -166,10 +170,10 @@ other in detail. Decide which picture is finished before editing.
 | Snow looks low-poly on a fine mesh | smooth shapes at one scale | break-up in bands (step 4) |
 | Bumps or lumps "look identical" | stamped repeats | take them from their cause; few unequal forms (step 4) |
 | Tree carries too little snow though the amounts are right | separate equal pads | bridging; for a near tree, the edit (steps 4, 7) |
-| Wall or bark snow reads as paint, a stencil or peeling plaster | cover placed by noise or a mask | partial cover follows relief (step 4) |
+| Wall or bark snow reads as paint, a stencil or peeling plaster | cover placed by noise or a mask | partial cover follows relief (step 4); not solved in the study |
 | Deep cap bevels to nothing at a free edge | a taper as long as the snow is deep | `snow.md` step 5 |
 | Trail reads as a rut, a ladder or stamped pits | pressed as a shape | walk it footfall by footfall (step 4) |
-| Trail holes blue or darker than the field | a tint in the trodden state | measure the rendered tone; neutral, as bright as the surface (step 6) |
+| Trail holes blue | a tint in the trodden state | measure the rendered tone against the photograph (step 6) |
 | Grey flat patches in a crown | a compositor mask adding sky colour | step 6 |
 | Walker stands on the snow | placed on the surface | sink by the depth of step 3 (step 4) |
 | The same item "not yet" three times | a mechanism is missing, not a value | step 6 |

@@ -22,10 +22,9 @@ and the gradual trail; object coverage missed both; index passes missed 7 % of l
    class everywhere, or the 0..1 socket that mixes the class in. Where one material holds two classes, give each its share (trodden × cover,
    untrodden × cover): the classes of a pixel then add up to the sum mask exactly.
 2. **Whole objects:** a name and the objects that make it up. A tree is its mesh, its roots and the snow bodies built on it, which are objects of
-   their own. `<sum_name>-objects.png` holds all the named objects together.
-3. **Write the picture first, then** `render_masks(folder, classes, objects, sum_name, hidden)`. It adds the outputs, renders once and takes them out
-   again. One study could not prove a picture identical once outputs were installed: rendered again it differed by up to 92 of 255 in single pixels
-   at foliage edges (0.3 on average, mostly render noise). Writing the picture first removes the question.
+   their own. Groups may share objects: each tree, and all near trees together.
+3. **Write the picture first, then** `render_masks(folder, classes, objects, sum_name, hidden)`. It adds the outputs, renders the active view layer
+   once and takes them out again, so the picture is never rendered with them in its shaders.
 4. **`hidden`: every fog or other volume.** A mask rendered through fog fades with distance: 40 % on a distant roof whose snow was whole.
 5. **Look at each mask by itself and over the picture** before it is used: white where the class is, black on sky, glass, people and wood.
 
@@ -36,11 +35,11 @@ and the gradual trail; object coverage missed both; index passes missed 7 % of l
 | Masks beside the picture | a folder named as the picture, in the same place |
 
 ## What a mask counts
-Checked by the control:
-- **The first surface a camera ray meets that is at least half opaque.** A leaf card's holes let the ray through, so cut-out foliage works. For a
-  class that lies on cut-out cards, multiply its weight by the card's opacity, or soft texels count whole.
-- **Not through glass and not in reflections:** snow seen through a pane is the pane's pixel.
-- **Displacement and loose pieces are followed,** since the mask is rendered from the same geometry.
+- **A class counts on the first surface a camera ray meets that is at least half opaque** (checked by the control; `render_masks` sets the view
+  layer's alpha threshold to 0.5 for its render). A leaf card's holes let the ray through, so cut-out foliage works. For a class that lies on
+  cut-out cards, multiply its weight by the card's opacity, or soft texels count whole. Object coverage is weighted by opacity by Cycles itself.
+- **Not through glass and not in reflections** (seen in one study, not in the control): snow seen through a pane was black in every mask.
+- **Displacement and loose pieces were followed** there: of the pixels that loose crumbs covered, none was missed.
 - **Not beyond the outline.** A mask cannot allow new snow outside the old one. An edit that redraws an object's rim needs room: the roaster skill
   cuts a redrawn object against the sky by its own drawing, not by this mask.
 
@@ -48,8 +47,8 @@ Checked by the control:
 | Symptom | Cause | Fix |
 |---|---|---|
 | Masks pale in the distance | fog in the mask render | `hidden` (step 4) |
-| A whole object missing from its mask | objects built on it were left out; before the fix in `bark_mask.pixel_code`, about one object name in 128 was never found | step 2; rerun the control after a Blender upgrade |
+| A whole object missing from its mask | objects built on it were left out | step 2. About one object name in 128 has a number that Cycles writes with one bit flipped; `bark_mask.pixel_code` covers it, and the control fails if a Blender upgrade changes that |
 | Far trees black in an object mask | their snow is a mix in the shader, not an object | a class (step 1) |
 | A dark rim when the mask is multiplied onto the picture | edge pixels are a mix | use the mask as a share when laying in, not as a cut |
 | Out of GPU memory | masks after a large picture on the GPU | `device="CPU"` |
-| The picture changed after masks were added | outputs added before the picture was written | step 3 |
+| A picture rendered again for its masks differs in single pixels at foliage edges | not the masks: one study saw up to 92 of 255 (0.3 on average) between two renders of one build with no output installed, cause not found | lay the masks over the first picture and judge the fit there; do not replace the picture |

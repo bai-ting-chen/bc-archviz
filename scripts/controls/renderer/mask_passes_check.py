@@ -114,12 +114,37 @@ def patch(levels, x_m, y_m, size_px=6):
     return float(levels[row - size_px:row + size_px, column - size_px:column + size_px].mean()) / mask_passes.FULL
 
 
+def state(scene, fog_box):
+    """What a mask render sets for itself and has to put back."""
+    layer, image = bpy.context.view_layer, scene.render.image_settings
+    return (len(layer.aovs), layer.active_aov_index, layer.pass_alpha_threshold, layer.use_pass_cryptomatte_object,
+            [other.use for other in scene.view_layers], scene.cycles.samples, scene.cycles.max_bounces, scene.cycles.device,
+            fog_box.hide_render, image.file_format, image.exr_codec, image.views_format, scene.render.filepath,
+            scene.render.use_compositing, sum(len(item.node_tree.nodes) for item in bpy.data.materials))
+
+
+def probe_shares(levels, probes):
+    """Mean share inside each probe's own pixels, its edge columns and rows left out."""
+    shares = []
+    for index in range(len(probes)):
+        row, column = divmod(index, PROBE_COLUMNS)
+        top, left = HEIGHT_PX - 20 * (row + 1), WIDTH_PX // 2 + 5 * column
+        shares.append(float(levels[top + 2:top + 18, left + 1:left + 4].mean()) / mask_passes.FULL)
+    return np.array(shares)
+
+
 def main():
     folder = Path(sys.argv[sys.argv.index("--") + 1])
     scene, classes, probes, fog_box = build()
-    before = (len(bpy.context.view_layer.aovs), scene.cycles.samples, scene.cycles.max_bounces, fog_box.hide_render,
-              sum(len(item.node_tree.nodes) for item in bpy.data.materials))
-    groups = {"probes-low": probes[:PROBE_COLUMNS * 7], "probes-high": probes[PROBE_COLUMNS * 7:]}
+    # Settings a scene may come with, which would spoil the masks if they were not set for the render.
+    scene.view_layers.new("ground")
+    bpy.context.view_layer.pass_alpha_threshold = 0
+    scene.render.image_settings.exr_codec = "PXR24"
+    kept_pass = bpy.context.view_layer.aovs.add()
+    kept_pass.name = "kept"
+    before = state(scene, fog_box)
+    split = PROBE_COLUMNS * 7
+    groups = {"probes-low": probes[:split], "probes-high": probes[split:], "probes": probes, "one-probe": probes[:1]}
     mask_passes.render_masks(folder, classes, groups, hidden=[fog_box], samples=16)
     ground, strip, everything = (read(folder / f"{name}.png") for name in ("ground", "strip", "all"))
 
@@ -131,14 +156,23 @@ def main():
     passed("a card that is less than half opaque lets the ground count by the rays that pass", patch(ground, -3.3, -2.5), abs(patch(ground, -3.3, -2.5) - .9) < .05)
     passed("nothing where no class is", patch(everything, 2, 0), patch(everything, 2, 0) == 0)
 
-    low, high = read(folder / "probes-low.png"), read(folder / "probes-high.png")
-    passed("every object of a group is in its mask, whatever its name", (float(low[165:290, 205:395].min()) / mask_passes.FULL,
-           float(high[10:135, 205:395].min()) / mask_passes.FULL), low[165:290, 205:395].min() == mask_passes.FULL and high[10:135, 205:395].min() == mask_passes.FULL)
-    passed("no group reaches into the other's rows", (int(low[:135].max()), int(high[165:].max())), (low[:135] == 0).all() and (high[165:] == 0).all())
+    low, high = (probe_shares(read(folder / f"{name}.png"), probes) for name in ("probes-low", "probes-high"))
+    passed("every object of a group is in its mask, whatever its name", (float(low[:split].min()), float(high[split:].min())),
+           (low[:split] == 1).all() and (high[split:] == 1).all())
+    passed("no object is in the other group's mask", (float(low[split:].max()), float(high[:split].max())),
+           (low[split:] == 0).all() and (high[:split] == 0).all())
+    both, one = (probe_shares(read(folder / f"{name}.png"), probes) for name in ("probes", "one-probe"))
+    passed("groups that share objects are each whole", (float(both.min()), float(one[0]), float(one[1:].max())),
+           (both == 1).all() and one[0] == 1 and (one[1:] == 0).all())
 
-    after = (len(bpy.context.view_layer.aovs), scene.cycles.samples, scene.cycles.max_bounces, fog_box.hide_render,
-             sum(len(item.node_tree.nodes) for item in bpy.data.materials))
+    after = state(scene, fog_box)
     passed("the scene is as before", after, after == before)
+    try:
+        mask_passes.render_masks(folder / "bad", {"ground": [(bpy.data.materials["ground"], 1.0), (bpy.data.materials["strip"], "no socket")]})
+    except Exception as error:
+        passed("a failed set-up leaves the scene as before too", type(error).__name__, state(scene, fog_box) == before)
+    else:
+        passed("a weight that is no socket is refused", None, False)
 
     mask_passes.render_masks(folder / "in-fog", classes, samples=16)
     in_fog = patch(read(folder / "in-fog" / "ground.png"), -3, -1)

@@ -37,8 +37,8 @@ and a thin cover are corners of that space, not three kinds of snow.
    ([photo](https://commons.wikimedia.org/wiki/File:Brenno_Useria_-_Monte_Useria_0943.JPG)). Light wind during the fall: trunks stippled on one side.
    Dry or after wind: strips on main limbs only.
 9. **Trunk foot.** Straight contact or a slight cone is the common case; a scoop on one side needs wind. In thin snow the bare patch is as wide as the crown.
-10. **Trails.** One passage in deep soft snow: a trench under one body wide with slumped walls, its floor as bright as the surface or brighter
-    ([photo](https://commons.wikimedia.org/wiki/File:Lontra_canadensis_snow_tracks_4.jpg), an animal's). A route used again: a band of overlapping crisp
+10. **Trails.** One passage in deep soft snow: a trench under one body wide with slumped walls; in the one photograph kept of it, an animal's in
+    overcast light, the floor is as bright as the surface or brighter ([photo](https://commons.wikimedia.org/wiki/File:Lontra_canadensis_snow_tracks_4.jpg)). A route used again: a band of overlapping crisp
     holes, two to three bodies wide, stray prints beside it. Around a deep step in loose snow the broken strip is 2 to 3 hole widths. Cleared: straight
     cuts, lumps at the foot, heaps beyond, greyer and rougher than untouched snow.
 11. **Thin snow shows what is under it and where it is warm.** Roof courses, cobble joints and grass read through; heated parts of a roof are patchy
@@ -59,7 +59,7 @@ time would have cleared first?
 
 Give-aways found while building from these rules: equal forms in a row (pads, scallops, footfalls, lumps under a tree); loads that sit on the foliage
 as separate objects with clean rims; a smooth single-scale surface where real snow breaks up from metres down to crumbs; contacts drawn as a ruled
-line; trodden snow darker or bluer than the surface.
+line; fresh trodden snow tinted blue.
 
 Not known: what drives the eave overhang; roof depth against ground depth on pitched roofs; a deep well at a trunk; the colour inside prints.
 
