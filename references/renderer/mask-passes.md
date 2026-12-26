@@ -39,7 +39,8 @@ and the gradual trail; object coverage missed both; index passes missed 7 % of l
   layer's alpha threshold to 0.5 for its render). A leaf card's holes let the ray through, so cut-out foliage works. For a class that lies on
   cut-out cards, multiply its weight by the card's opacity, or soft texels count whole. Object coverage is weighted by opacity by Cycles itself.
 - **Not through glass and not in reflections** (seen in one study, not in the control): snow seen through a pane was black in every mask.
-- **Displacement and loose pieces were followed** there: of the pixels that loose crumbs covered, none was missed.
+- **Displacement and loose pieces were followed** there, as far as it was counted: of the 2,296 pixels that loose crumbs covered by more than 65 %,
+  none was missed. Thinner crumb edges were not counted.
 - **Not beyond the outline.** A mask cannot allow new snow outside the old one. An edit that redraws an object's rim needs room: the roaster skill
   cuts a redrawn object against the sky by its own drawing, not by this mask.
 
@@ -51,4 +52,4 @@ and the gradual trail; object coverage missed both; index passes missed 7 % of l
 | Far trees black in an object mask | their snow is a mix in the shader, not an object | a class (step 1) |
 | A dark rim when the mask is multiplied onto the picture | edge pixels are a mix | use the mask as a share when laying in, not as a cut |
 | Out of GPU memory | masks after a large picture on the GPU | `device="CPU"` |
-| A picture rendered again for its masks differs in single pixels at foliage edges | not the masks: one study saw up to 92 of 255 (0.3 on average) between two renders of one build with no output installed, cause not found | lay the masks over the first picture and judge the fit there; do not replace the picture |
+| A picture rendered again for its masks differs in single pixels at foliage edges | not found. One study saw up to 86 of 255 between two renders in one session and up to 92 (0.3 on average) between two builds, both with no output installed; whether an installed output adds to that is unproved | first render twice without outputs to know the scene's own difference; lay the masks over the first picture and judge the fit there; do not replace the picture |

@@ -23,6 +23,9 @@ def class_outputs(layer, classes):
 
     classes: class name -> list of (material, weight). weight is a 0..1 output socket of that material's graph
     (the mix factor that shows the class), or a number for a material that is the class everywhere."""
+    taken = sorted(set(classes) & {aov.name for aov in layer.aovs})
+    if taken:
+        raise ValueError(f"the view layer already has passes named {taken}: name the classes otherwise")
     nodes, passes, active = [], [], layer.active_aov_index
     try:
         for name, parts in classes.items():
@@ -50,7 +53,7 @@ def hidden_from_render(items):
     """Objects left out of the renders inside a with block."""
     before = []
     try:
-        for item in items:
+        for item in dict.fromkeys(items):       # each once, or its second entry would record it as hidden
             before.append((item, item.hide_render))
             item.hide_render = True
         yield
@@ -121,6 +124,8 @@ def render_masks(folder, classes=None, objects=None, sum_name="all", hidden=(), 
     image = scene.render.image_settings
     with ExitStack() as scene_as_before, tempfile.TemporaryDirectory() as raw_folder:
         raw = Path(raw_folder) / "masks.exr"
+        # Registered first, so put back last: a stereo setting is dropped by the change to EXR and cannot be set while it holds.
+        scene_as_before.callback(setattr, image, "views_format", image.views_format)
         for other in scene.view_layers:
             scene_as_before.enter_context(set_for_now(other, use=other == layer))
         for held in (class_outputs(layer, classes), hidden_from_render(hidden),
@@ -129,9 +134,9 @@ def render_masks(folder, classes=None, objects=None, sum_name="all", hidden=(), 
                                  max_bounces=0, device=device),
                      set_for_now(layer, use_pass_cryptomatte_object=bool(objects), pass_cryptomatte_depth=12,
                                  pass_alpha_threshold=HALF_OPAQUE),
-                     # ZIP keeps every bit: object numbers are compared exactly. views_format last, so it is put back last.
+                     # ZIP keeps every bit: object numbers are compared exactly.
                      set_for_now(image, media_type="MULTI_LAYER_IMAGE", file_format="OPEN_EXR_MULTILAYER",
-                                 color_depth="32", exr_codec="ZIP", views_format=image.views_format),
+                                 color_depth="32", exr_codec="ZIP"),
                      set_for_now(scene.render, filepath=str(raw), use_compositing=False)):
             scene_as_before.enter_context(held)
         bpy.ops.render.render(write_still=True)
@@ -140,4 +145,7 @@ def render_masks(folder, classes=None, objects=None, sum_name="all", hidden=(), 
         if objects:
             share_of = coverage(raw)
             for name, items in objects.items():
-                _write(folder / f"{name}.png", sum(share_of(item.name) for item in items))
+                share = sum(share_of(item.name) for item in items)
+                if not isinstance(share, np.ndarray):
+                    raise ValueError(f"{name}: none of its objects is in this view layer's render")
+                _write(folder / f"{name}.png", share)

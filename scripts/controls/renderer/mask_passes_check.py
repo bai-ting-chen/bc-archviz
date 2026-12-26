@@ -140,12 +140,13 @@ def main():
     scene.view_layers.new("ground")
     bpy.context.view_layer.pass_alpha_threshold = 0
     scene.render.image_settings.exr_codec = "PXR24"
+    scene.render.image_settings.views_format = "STEREO_3D"
     kept_pass = bpy.context.view_layer.aovs.add()
     kept_pass.name = "kept"
     before = state(scene, fog_box)
     split = PROBE_COLUMNS * 7
     groups = {"probes-low": probes[:split], "probes-high": probes[split:], "probes": probes, "one-probe": probes[:1]}
-    mask_passes.render_masks(folder, classes, groups, hidden=[fog_box], samples=16)
+    mask_passes.render_masks(folder, classes, groups, hidden=[fog_box, fog_box], samples=16)
     ground, strip, everything = (read(folder / f"{name}.png") for name in ("ground", "strip", "all"))
 
     passed("open ground is full white without the fog", patch(ground, -3, -1), patch(ground, -3, -1) == 1)
@@ -173,6 +174,14 @@ def main():
         passed("a failed set-up leaves the scene as before too", type(error).__name__, state(scene, fog_box) == before)
     else:
         passed("a weight that is no socket is refused", None, False)
+    for label, arguments in (("a class named like a pass the view layer has", dict(classes={"kept": [(bpy.data.materials["ground"], 1.0)]})),
+                             ("a group whose objects are not in the render", dict(objects={"gone": [bpy.data.objects.new("gone", None)]}))):
+        try:
+            mask_passes.render_masks(folder / "bad", **arguments)
+        except ValueError as error:
+            passed(label + " is refused, the scene as before", str(error)[:60], state(scene, fog_box) == before)
+        else:
+            passed(label + " is refused", None, False)
 
     mask_passes.render_masks(folder / "in-fog", classes, samples=16)
     in_fog = patch(read(folder / "in-fog" / "ground.png"), -3, -1)
