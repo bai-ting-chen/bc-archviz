@@ -55,7 +55,7 @@ Rule: Research physics and full-resolution source evidence, compare workflows, c
 Read: [research-loop.md](references/research/research-loop.md)
 
 **RES_02 — Making A Look Decision Or Recreating A Reference**  
-Rule: Shortlist the reference library; solve the reference camera first and adjust exposure last.  
+Rule: Take atmosphere, artistic treatment and visual style from the reference library; take how a real material looks from photographs, not from the library (a field study, RES_03, only for what is not proven yet); shortlist the library with its search tool; solve the reference camera first and adjust exposure last.  
 Read: [reference-library.md](references/research/reference-library.md), [reference-match.md](references/scene/reference-match.md)
 
 **RES_03 — Something Not Built Before**  
