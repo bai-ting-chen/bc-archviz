@@ -22,7 +22,7 @@ Repeated units that really tilt and step in or out. Tone and roughness per unit:
 
 ## 3. Code
 - Rhino: Rook `rhino_block_transform_instance_batch`, one transform per instance.
-- Blender: no builder yet.
+- Blender: tiles and hung panels get tilt, step and shift in their own build (`references/materials/modular/tiles.md` §4.3); other surfaces: no builder yet.
 
 ## 4. Instructions and parameters
 1. **Where.**
@@ -47,8 +47,7 @@ Repeated units that really tilt and step in or out. Tone and roughness per unit:
    import: blocks `instancer` (`set_unit_keys`), separate objects `object`.
 4. **In Blender.** A non-destructive modifier on the imported surface, re-applied after a re-import. Cut the
    surface into units joined by a narrow joint strip that takes the step, so the mesh stays manifold.
-   Alternative: displace each unit by lift + slope × its local position, as tiles' cracked pieces do
-   (`references/materials/tile/tiles.md` §4.4). Store an integer per face while the units are still apart
+   Alternative: displace each unit by lift + slope × its local position. Store an integer per face while the units are still apart
    (*Store Named Attribute*, Face domain, `unit_key`); the shading key `geometry` reads it.
    Check: no open edges; the key as emission shows each unit flat.
 

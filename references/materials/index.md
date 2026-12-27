@@ -29,8 +29,10 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 |---|---|
 | [Concrete](concrete/concrete.md) | `materials.concrete.concrete` |
 | [Board Formed Concrete](concrete/board-formed-concrete.md) | `materials.concrete.concrete` |
-| [Tiles](tile/tiles.md) | `materials.tile.tile_surface` |
-| [Modular, with joints](modular/modular.md) (brick, planks, paving, board bands) | `materials.modular.build.assemble`, `materials.modular.layout` |
+| [Modular, with joints](modular/modular.md): which page, set-out, units, joints | — |
+| [Brick](modular/brick.md), [planks](modular/planks.md) | `materials.modular.build.assemble`, `materials.modular.layout` |
+| [Tiles and ceramic panels](modular/tiles.md) | `materials.modular.panels.panel_wall`; drawn: `materials.modular.drawn_tiles.tile_surface` |
+| [Breakage](modular/breakage.md): cracks, lost pieces, leaks | `materials.modular.breakage` |
 | [Stone](stone/stone.md) | `materials.stone.stone` |
 | [Wood](wood/wood.md) | `materials.wood.wood` |
 | [Metal](metal/metal.md) | `materials.metal.metal` |

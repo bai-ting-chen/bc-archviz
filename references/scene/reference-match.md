@@ -49,6 +49,12 @@ Host side, MCP venv python (numpy, Pillow):
       at the façade vanishing point; apparent height h ∝ 1/depth, so equal steps in 1/h prove an
       equal pitch; eye height `= H·(y_base − horizon)/h` must be the same for every repeat. The focal
       is the weak unknown: take a plausible lens and judge by the overlay.
+   6. **A view that looks up or down** (converging verticals, long lens): steps 1 to 5 and `reference_camera.py` assume a level camera. Fix one real
+      size (a storey height), read 15 to 20 points of a repeated element on two façades and several levels, and solve focal, pitch, yaw, distance, eye
+      height and the element's own sizes together by least squares (`scipy.optimize.least_squares`, `loss="soft_l1"`), from two or three first
+      guesses of the focal. It holds when all guesses end in one camera and the residual stays at a few pixels.
+      `project_edges.py` and the depth formula of step 2 know no pitch: check with `framing_render` and `reference_match.py pair --overlay`, and place
+      points by turning the pixel's ray with the solved rotation and cutting it with the plane they lie on.
    Check: a far point on the axis projected with `world_to_camera_view` lands on the measured
    vanishing point; the model's edges overlay the reference (`project_edges.py`, `edge_overlay.py`);
    `framing_render` with `reference_match.py pair --overlay`. Once the vanishing point and one height

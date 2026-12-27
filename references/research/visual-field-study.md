@@ -9,7 +9,8 @@ gets wrong first, and what the user sees at once.
 ## Where findings go
 **Look in the topic's own page first;** what was learned once is not studied again. So far: lying snow in `references/scene/environment/snow.md`
 and `references/materials/vegetation/tree-snow.md`, bark in `references/materials/vegetation/tree-bark.md`, weathering steel in
-`references/materials/metal/metal.md`.
+`references/materials/metal/metal.md`, snow that clings to walls and rails in `references/scene/environment/snow-fall.md`, cracked tiles in
+`references/materials/modular/breakage.md`.
 
 **Generic findings go into the topic's section, scene-specific ones stay in the study** (user, 2026-12-26). A rule that holds in any scene is
 written into the page a reader of that topic already uses, in that page's own voice, once. What was true of one scene, view, asset or set of
@@ -133,5 +134,7 @@ called "first rules", in its title too.
 | `0 new` | the category has another name, the words find nothing, or everything found is on the list | look the name up with `categories`; other words |
 | A state of a thing brings nothing useful (a thin cover, a walked path) | it has no category of its own, and plain words find pages that only mention it: 81 rows for two snow states were buildings without snow, satellite images and book scans | look every category name up with `categories` before the run, since a guessed name costs a search and brings 0; take the broad category and find the state while looking |
 | `keeps refusing`, `asks to wait … hours` | the service's limit | another source, or another day |
+| Certificate errors though the site opens in a browser | Python finds no certificate bundle | set `SSL_CERT_FILE` to the file `python -c "import certifi; print(certifi.where())"` names |
+| Good-looking finds that are another material (glass or concrete under "cracked tile"), or a collage | the search goes by words | name the material of each before counting; what is not the subject may serve for form only |
 | The same object again and again | one famous piece on many pages | narrower categories; both lookers may see it, but say so in the counts |
 | Rules that fit every photograph and help nobody | no numbers, no exceptions | ratios, and photographs that break the rule |

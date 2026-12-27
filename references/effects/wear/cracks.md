@@ -23,7 +23,7 @@ Never straight: kink at irregular steps, add fine wobble and short branches, tap
 Opening cracks head out of re-entrant corners. Edge cracks are short sparse paths roughly square
 into the face. Keep a few; symmetric opposite pairs read as one long line. At room scale a true
 hairline vanishes; a dirt-darkened core and halo over a shallow groove carries the reading.
-Glazed tile cracking is a separate per-tile network in `references/materials/tile/tiles.md`.
+Glazed tiles break into real pieces: `references/materials/modular/breakage.md`.
 
 | Parameter | Starting point (RULES MAT_02) |
 |---|---|

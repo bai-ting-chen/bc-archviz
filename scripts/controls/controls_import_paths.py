@@ -6,7 +6,7 @@ import os
 import sys
 
 CONTROLS = os.path.dirname(os.path.abspath(__file__))
-TOPICS = ('archviz', 'tile', 'effects', 'water', 'lighting', 'environment', 'regression')
+TOPICS = ('archviz', 'drawn_tiles', 'effects', 'water', 'lighting', 'environment', 'regression')
 
 for folder in [CONTROLS] + [os.path.join(CONTROLS, topic) for topic in TOPICS]:
     if folder not in sys.path:

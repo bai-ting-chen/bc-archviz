@@ -33,7 +33,8 @@ Choosing the map, measuring it, rotating it and scaling it to lux.
    equirect, not the thumbnail sphere: tone-map a 1024 px strip and draw the horizon line. All of
    these must fit in one map, so shortlist widely:
    - the condition (clear, overcast, dusk, night, interior);
-   - the height of the brightest source (rotation changes only its azimuth);
+   - the height of the brightest source (rotation changes only its azimuth). Bright fronts with dark soffits under an even white sky need the bright side
+     **low and behind the camera**; an overcast sky with a bright zenith greys the fronts and lifts the soffits;
    - the horizon content and how high it reaches. Content metres from the HDRI camera fills the
      sky and leaves nothing bright to reflect.
    Check: the map's horizon content sits where the shot needs it. A viewer at eye height h_e

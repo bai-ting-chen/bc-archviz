@@ -1254,4 +1254,21 @@ From: DESKTOP-6RE38U4
 - `python scripts/workflow/structure_check.py` prints `0 problem(s)`.
 - A study note or brief on this machine that points at a `field-studies/` page: point it at the topic page above.
 
+# MIGRATE: tiles moved into the modular section, old tile cracks removed
+From: DESKTOP-6RE38U4
+
+## What changed
+- `references/materials/tile/tiles.md` is now `references/materials/modular/tiles.md`. The modular section has a page for each unit: `modular.md`
+  (general), `brick.md`, `planks.md`, `tiles.md`, `breakage.md`.
+- Package `materials.tile` is now `materials.modular.drawn_tiles`; `scripts/controls/tile/` is now `scripts/controls/drawn_tiles/`.
+- The crack pattern of the drawn tiles is gone: modules `tile_damage` and `damage_*`, `tile_surface.use_damage_displacement`, `displacement="damage"`,
+  the feature `damage`, and the `tile_material` keywords for it (`damage`, `crack_*`, `chip_*`, `spall_*`, `step_height`, `piece_tilt_rad`,
+  `glaze_thickness`, `engobe_*`, `glaze_lip_width`, `force_kind`, `shell_exponent`, `dirt_width`, `warp`, `warp_scale`). Broken tiles are real pieces
+  now: `materials.modular.breakage`.
+
+## Check after pull
+- `scripts/blender/materials/tile/` and `scripts/controls/tile/` hold nothing but `__pycache__`: delete them.
+- `python scripts/workflow/structure_check.py` prints `0 problem(s)`.
+- `blender -b --factory-startup --python scripts/controls/modular/broken_panels_check.py` prints `PASS`.
+
 Remove each section after applying it; delete this file when none is left.

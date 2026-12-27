@@ -92,6 +92,19 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 - `metal`: `polished_steel`
 
+## `materials.modular.breakage`
+
+- `broken_panel`: `broken_panel`, `broken_panels` — Builds a panel broken by its cracks as real pieces: glaze, bare clay where it has flaked, clay on the broken edges, cement behind what is gone.
+- `broken_piece`: `Breakage`, `Move`, `piece_moves`, `flake_depths`, `piece_borders` — The pieces of a broken panel: how each has moved, how deep it has flaked, where it needs a wall.
+- `cement_material`: `cement_material` — Grey cement behind a fallen piece: sandy, with lumps, pits and a few broad trowel marks, damp and dirty in patches.
+- `clay_material`: `clay_material` — Bare ceramic body where glaze has flaked off or a panel has broken: matt, grainy, warm buff, rusty and dirty in patches.
+- `crack_pattern`: `Crack`, `Damage`, `wander`, `bowed_line`, `flaked_strip`, `crack_along`, `splintered_outline`, `broken` — Cracks of one glazed panel as lines with changing width and flakes, in panel coordinates (a across, b up, metres; numpy only).
+- `damage_groups`: `liability`, `damaged_panels` — Which panels of a wall are broken, and how: groups with a cause, whole panels in between (numpy only).
+- `damage_in_view`: `panels_in_view` — How much of the damage a camera really sees: panels behind something, outside the picture or covered do not count.
+- `leak_stains`: `Leakage`, `Courses`, `StainMaps`, `stain_image` — Dirt that grows out of the damage: water leaves every crack and hole, runs down the glaze, crosses the joints and leaves grime, lime and rust.
+- `panel_cut`: `Cut`, `cut_panel`, `doubled_area`, `inside_any` — Cuts the plan of one panel along its cracks: triangles, the piece each belongs to, and where the glaze has flaked off.
+- `stain_layer`: `lay_stains` — Lays the stain image of leak_stains over the colour of a material.
+
 ## `materials.modular.build`
 
 - `assemble`: `place_units`, `build_modular` — Build jointed walls and floors from charts: instanced 3D units plus one continuous joint surface.
@@ -103,6 +116,25 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `sweeps`: `sweep`, `impressions` — Sweep joint sections in the local chart, mitring each ring at a fold.
 - `units`: `prototype`, `box_grid`, `unit_mesh` — Closed rounded boxes.
 - `upload`: `add_attribute`, `new_mesh`, `link_object` — Upload millimetre vertices, fields and linked objects to Blender.
+
+## `materials.modular.drawn_tiles`
+
+- `layout_build`: `layout_group`
+- `layout_instance`: `add_layout`
+- `layout_reference`: `reference`
+- `tile_albedo`: `desaturate`, `face_tone`, `albedo`, `dust` — Tile colour: face and grout albedo, per-tile tint, dust in the corners, and the macro variation.
+- `tile_build`: `tile_material` — Build a tile material: layout, face maps, finish, colour, relief and shading in one node tree.
+- `tile_displacement`: `use_displacement`, `store_displacement`, `use_bump` — Tile geometric displacement: switch a tile material between bump shading and true displacement.
+- `tile_finish`: `finish_group`, `gate`, `toggle` — Tile finish group: the owned node group that exposes every editable finish parameter, plus the feature switch helpers.
+- `tile_glazed`: `glazed_tiles` — Procedural glazed ceramic tiles (Poly Haven has no pool mosaic).
+- `tile_maps`: `find_maps`, `image_stats`, `mean_linear`, `resolve_map_size`, `warn_albedo` — Tile face maps: find a face folder's albedo, roughness and height images, measure them in linear light, and resolve their physical size.
+- `tile_relief`: `height` — Tile relief height: rounded shoulders, tilt, waviness, lippage and pit relief, in metres.
+- `tile_settings`: `read_settings`, `set_param` — Tile settings: read a tile material's settings back from its node tree and change one parameter.
+- `tile_shading`: `surface_shader` — Tile shading: coated clay face and grout, mixed by the joint mask, with a world-metre bump field.
+- `tile_specks`: `specks` — Iron specks and pinholes on the glaze: clustered, irregular, varied-size dots from a warped Voronoi.
+- `tile_uv_node`: `layout_vector`
+- `tile_uv_planar`: `planar_uv`
+- `tile_uv_polar`: `cylinder_uv`, `annulus_uv`
 
 ## `materials.modular.layout`
 
@@ -117,9 +149,17 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `records`: `exact_mm`, `normalize`, `Face`, `Unit`, `Layout`, `variation` — Physical units and their visible rectangles in a developed surface.
 - `wall`: `pier_wall` — Develop the four exposed segments of a Flemish wall with an end pier.
 
+## `materials.modular.panels`
+
+- `glazed_panel`: `glaze_material` — Glazed ceramic panels: one reactive glaze, different on every piece.
+- `hung_panels`: `PanelFit`, `sample_lines`, `HungPanels`, `panel_arrays` — Ceramic panels and tiles as separate pieces of one mesh: each a quad with a joint round it, a rounded rim, its own small tilt and step.
+- `panel_joints`: `backing_arrays`, `grout_arrays`, `joint_material` — What lies in and behind the joints of hung panels: a dark backing for open joints, and grout for bedded tiles.
+- `panel_wall`: `hang_wall` — Mesh objects of a tiled wall: whole panels, broken ones, everything that leaks out of them, and what lies in the joints.
+
 ## `materials.shared`
 
 - `albedo`: `albedo_material`
+- `array_mesh`: `mesh_object` — Mesh objects from numpy arrays.
 - `compact_graph`: `CompactGraph` — Node trees of hundreds of nodes, written like formulas: every call returns a socket and places its own node.
 - `dielectric`: `dielectric`
 - `flat_color_materials`: `flat_color_material`, `white_backdrop`
@@ -135,28 +175,6 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `granite`: `polished_granite`
 - `pavers`: `long_pavers`
 - `stone_tiles`: `stone_tiles`
-
-## `materials.tile`
-
-- `damage_build`: `damage_group`
-- `damage_shading`: `damage_shaders`
-- `layout_build`: `layout_group`
-- `layout_instance`: `add_layout`
-- `layout_reference`: `reference`
-- `tile_albedo`: `desaturate`, `face_tone`, `albedo`, `dust` — Tile colour: face and grout albedo, per-tile tint, dust in the corners, and the macro variation.
-- `tile_build`: `tile_material` — Build a tile material: layout, face maps, finish, colour, relief, shading and damage in one node tree.
-- `tile_config`: `validate_damage` — Tile material parameters: feature names, the parameter groups that map to node sockets, and the validation rules for each metre or probability value.
-- `tile_displacement`: `use_displacement`, `store_displacement`, `use_damage_displacement`, `use_bump` — Tile geometric displacement: switch a tile material between bump shading and true displacement.
-- `tile_finish`: `finish_group`, `gate`, `toggle` — Tile finish group: the owned node group that exposes every editable finish parameter, plus the feature switch helpers.
-- `tile_glazed`: `glazed_tiles` — Procedural glazed ceramic tiles (Poly Haven has no pool mosaic).
-- `tile_maps`: `find_maps`, `image_stats`, `mean_linear`, `resolve_map_size`, `warn_albedo` — Tile face maps: find a face folder's albedo, roughness and height images, measure them in linear light, and resolve their physical size.
-- `tile_relief`: `height` — Tile relief height: rounded shoulders, tilt, waviness, lippage and pit relief, in metres.
-- `tile_settings`: `read_settings`, `set_param` — Tile settings: read a tile material's settings back from its node tree and change one parameter.
-- `tile_shading`: `surface_shader` — Tile shading: coated clay face and grout, mixed by the joint mask, with a world-metre bump field.
-- `tile_specks`: `specks` — Iron specks and pinholes on the glaze: clustered, irregular, varied-size dots from a warped Voronoi.
-- `tile_uv_node`: `layout_vector`
-- `tile_uv_planar`: `planar_uv`
-- `tile_uv_polar`: `cylinder_uv`, `annulus_uv`
 
 ## `materials.vegetation`
 
@@ -364,6 +382,8 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `edge_line`: `wander`, `crest_m`, `roughness_bands`, `calm_share`, `longest_straight_run` — An uneven snow edge as a line of heights, and the measures that tell it from a drawn one (numpy only).
 - `exposure`: `fall_directions`, `world_surface`, `sky_share`, `snow_depth_m` — Share of the falling snow that reaches each point, by rays in world space against the snow's fall directions.
 - `roof_cap`: `deck_height`, `snow_top`, `roof_cap` — Snow lying on a roof of straight slopes (shed, gable, hipped) as one closed body with soft ridges and hips.
+- `snow_flakes`: `cluster_mesh`, `thin_snow_material`, `skin_points`, `sight_blocker`, `in_sight`, `add_flakes`, `instance_cloud`, `in_frame` — Fresh flakes on the skin of the snow: small clusters of crystals as instances, where the camera can see them.
+- `snow_grains`: `ragged_mesh`, `grain_material`, `add_clinging_snow` — Clinging snow as instances: loose grains, and the solid bodies of larger clots; each place has its own turn and size.
 - `solid_edge`: `rounded_max`, `ridge_radius`, `free_end`, `grain`, `crumble`, `closed_mesh`, `smooth_object`, `wall_bank`, `eave_lip` — Solid snow edges on a volume grid, so they can sag, overhang and crumble: a bank at a wall and a lip at an eave.
 - `wind_drift`: `Wind`, `LooseSnow`, `blur`, `shift`, `DriftGrid` — Wind moves loose snow over a height grid: it is lifted, hops downwind, and settles in shelter (saltation).
 

@@ -27,4 +27,6 @@ repeated, painted. So the first look goes to somebody who knows nothing.
 - **The first reason goes to the top of the fault list, in its own words.** It names the most visible fault, not the hardest one.
 - One look each: ten points more or less mean nothing. Reasons that come back do.
 - What is named after the subject is mended are its surroundings: a straight horizon, copied trees, even grass, grain. They are faults of the picture too.
+- **A reviewer who knows it is a render is another instrument.** In one study their estimate rose with the mended faults while a neutral judge's hardly moved: use
+  them to find faults, not to measure. When their advice contradicts what they asked for before, stop and ask the user.
 - It is a check, not the goal. The user decides.

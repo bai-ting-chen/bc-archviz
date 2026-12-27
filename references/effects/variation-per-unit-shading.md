@@ -21,7 +21,7 @@ roughness. Units that really tilt or step: variation-per-unit-geometry.md.
 - `scripts/blender/effects/variation_per_unit_shading.py`: `unit_key`, `set_unit_keys` (step 1),
   `unit_values` (step 2), `random_tone_material` (one tone per leaf).
 - Control: `scripts/controls/effects/variation_lab.py --only units`.
-- Tiles: their own, `scripts/blender/materials/tile/tile_albedo.py` (`variation`).
+- Tiles: their own, `tile-random` on real pieces (`scripts/blender/materials/modular/panels/glazed_panel.py`), `tile_albedo.py` (`variation`) in the drawn pattern.
 
 ## 4. Instructions and parameters
 1. **Key.** Pick the source from how the units are built:

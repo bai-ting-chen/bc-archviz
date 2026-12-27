@@ -16,7 +16,7 @@ CASES = {
     "coated_wood": lambda m: m['materials.wood.wood'].coated_wood(),
     "clear_glass": lambda m: m['materials.glass.glass'].clear_glass(),
     "white_backdrop": lambda m: m['materials.shared.pbr'].white_backdrop(),
-    "glazed_tiles": lambda m: m['materials.tile.tile_surface'].glazed_tiles(),
+    "glazed_tiles": lambda m: m['materials.modular.drawn_tiles.tile_surface'].glazed_tiles(),
     "emitter": lambda m: m['scene.lighting.artificial'].emitter("E", 1000.0),
     "polished_granite": lambda m: m['materials.stone.stone'].polished_granite(),
     "stone_tiles": lambda m: m['materials.stone.stone'].stone_tiles(),

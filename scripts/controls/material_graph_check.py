@@ -27,10 +27,9 @@ TOPIC_MODULES = {
     "luxcore": "renderer.luxcore.luxcore",
     "pbr": "materials.shared.pbr",
     "stone": "materials.stone.stone",
-    "tile_damage": "materials.tile.tile_damage",
-    "tile_layout": "materials.tile.tile_layout",
-    "tile_mapping": "materials.tile.tile_mapping",
-    "tile_nodes": "materials.tile.tile_nodes",
+    "tile_layout": "materials.modular.drawn_tiles.tile_layout",
+    "tile_mapping": "materials.modular.drawn_tiles.tile_mapping",
+    "tile_nodes": "materials.modular.drawn_tiles.tile_nodes",
     "vegetation": "materials.vegetation.vegetation",
     "water": "materials.water.pool_material",
 }
@@ -132,15 +131,7 @@ def run(topic, out):
             fresh()
             result[label] = dump_material(builder())
 
-        if topic == "tile_damage":
-            fresh()
-            group = m.damage_group()
-            result["default"] = group_state(group)
-            result["reuse"] = m.damage_group() == group
-            group["tile_damage_revision"] = -1
-            result["upgrade"] = group_state(m.damage_group())
-            material("damage_bsdfs", lambda: importlib.import_module("materials.tile.tile_surface").tile_material("damage", displacement="damage"))
-        elif topic == "tile_layout":
+        if topic == "tile_layout":
             fresh()
             group = m.layout_group()
             result["default"] = group_state(group)
@@ -287,9 +278,8 @@ def run(topic, out):
             result["surface"] = mesh_state(obj)
         elif topic == "tile_nodes":
             fresh()
-            result["layout"] = group_state(importlib.import_module("materials.tile.tile_layout").layout_group())
-            result["damage"] = group_state(importlib.import_module("materials.tile.tile_damage").damage_group())
-            material("tile", lambda: importlib.import_module("materials.tile.tile_surface").tile_material("tile"))
+            result["layout"] = group_state(importlib.import_module("materials.modular.drawn_tiles.tile_layout").layout_group())
+            material("tile", lambda: importlib.import_module("materials.modular.drawn_tiles.tile_surface").tile_material("tile"))
             fresh()
             old = bpy.data.node_groups.new("Old", "ShaderNodeTree")
             new = bpy.data.node_groups.new("New", "ShaderNodeTree")

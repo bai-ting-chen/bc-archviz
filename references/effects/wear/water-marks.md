@@ -19,7 +19,8 @@ Location/orientation and raycast setup: [wear-locations.md](wear-locations.md).
 ## 4. Instructions and parameters
 ### 4.1 Run-off streaks
 Gravity-shaped streaks stretch down, vary their lengths and cluster patchily along the wall.
-Isotropic noise reads as smoke. Start on the flat-wall control, then install the same graph;
+Isotropic noise reads as smoke. On tiles and ceramic panels, runs that start at a crack or a hole are
+walked down one by one instead (`references/materials/modular/breakage.md` step 5). Start on the flat-wall control, then install the same graph;
 check joints introduce no step. Sunlit walls can need full strength. Origin fields are owned by
 wear-locations.md §4.3; do not derive them from chipped geometry.
 

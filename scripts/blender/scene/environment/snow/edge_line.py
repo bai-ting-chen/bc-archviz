@@ -3,7 +3,10 @@ import numpy as np
 
 
 def wander(along_m, scale_m, seed):
-    """Smooth noise within -1..1 along a line, with bends about `scale_m` long."""
+    """Smooth noise within -1..1 along a line, with bends about `scale_m` long.
+
+    The values belong to the whole array: a slab of the line asked for by itself gets others, which leaves steps between slabs. Compute the line
+    once and interpolate."""
     position = along_m / scale_m
     low = np.floor(position).astype(int)
     knots = np.random.default_rng(seed).uniform(-.8, .8, low.max() - low.min() + 4)       # the curve overshoots by 1/4

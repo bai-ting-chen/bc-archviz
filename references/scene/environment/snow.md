@@ -4,7 +4,8 @@
 Lying snow in a still picture: on roofs, ledges and open ground, where it meets walls and eaves, shaped by one wind, with a trodden trail.
 
 **Use when:** the snow is on the building or the ground. Frost and snow on trees: `references/materials/vegetation/tree-snow.md`. Several
-situations from one set of rules, or deposits that must agree across a whole scene: [snow-weather-model.md](snow-weather-model.md).
+situations from one set of rules, or deposits that must agree across a whole scene: [snow-weather-model.md](snow-weather-model.md). Rails, ledges,
+bars and walls near the camera: [snow-fall.md](snow-fall.md).
 
 **State:** used in two studies in overcast light. The first (fog, about 7 mm per pixel at the house) matched a reference render and the user closed it
 with this look; there the shade above the eave stayed weaker than the reference and the receding eave a little smoother. The second set out to pass as a

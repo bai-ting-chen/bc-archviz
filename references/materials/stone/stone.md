@@ -4,7 +4,7 @@
 Natural stone: pavers, slabs, large-format stone tiles, polished granite, honed limestone and marble;
 one material per stone and finish.
 
-**Use when:** natural stone. Glazed tile with a set-out layout: tiles.md (plain text).
+**Use when:** natural stone. Glazed tile: tiles.md (plain text).
 
 ## 2. Layers and node-editor diagram
 This file has no stack. Each entry (§4.1 to §4.5) is one material with its own set of inputs, and
