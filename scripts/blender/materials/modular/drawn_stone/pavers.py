@@ -1,4 +1,4 @@
-"""Pavers; canonical implementation behind stone."""
+"""Long stone pavers in running bond, drawn over a stone or concrete map."""
 
 from materials.shared.node_graph import NodeGraph, active_socket
 

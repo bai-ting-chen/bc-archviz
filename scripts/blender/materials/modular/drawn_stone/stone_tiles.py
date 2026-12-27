@@ -1,4 +1,4 @@
-"""Stone tiles; canonical implementation behind stone."""
+"""Large stone tiles in stack bond, drawn with their own procedural stone."""
 
 import bpy
 

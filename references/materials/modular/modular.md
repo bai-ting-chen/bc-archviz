@@ -1,16 +1,17 @@
 # Modular materials: units laid with joints
 
 ## 1. Overview
-What brick, planks and tiles have in common: how units are set out, built and jointed. Read this page, then the unit's own.
+What brick, planks, tiles and laid stone have in common: how units are set out, built and jointed. Read this page, then the unit's own.
 
 | Units | Page |
 |---|---|
 | Brick walls and piers, brick paving | [brick.md](brick.md) |
 | Plank and herringbone floors, parquet | [planks.md](planks.md) |
 | Ceramic tiles and hung ceramic panels | [tiles.md](tiles.md) |
+| Stone pavers, large stone tiles, slab floors | [stone-units.md](stone-units.md) |
 | Cracks, broken units, what leaks out of them | [breakage.md](breakage.md) |
 
-**Not here:** glass block (glass-block.md), large stone slabs (stone.md), board marks in cast concrete (board-formed-concrete.md). The band layout
+**Not here:** glass block (glass-block.md), the look of the stone itself (stone.md), board marks in cast concrete (board-formed-concrete.md). The band layout
 for those marks comes from `layout/bonds.board_impressions`.
 
 ## 2. Layers and node-editor diagram
@@ -41,6 +42,7 @@ differently.
 | `layout/` (runs outside Blender), `build/` | solid units with a mortar or joint surface, from set-out records in exact millimetres | brick, planks, paving |
 | `panels/` | thin pieces from quads in world metres, also on a curved plan | tiles, hung panels |
 | `drawn_tiles/` | a shader pattern on a flat surface | plain tiled walls far from the camera |
+| `drawn_stone/` | the same for stone | pavers, large stone tiles |
 | `breakage/` | cracks, pieces, cement, leaks | panels |
 
 Controls: `scripts/controls/modular/`, `scripts/controls/drawn_tiles/`.
@@ -54,7 +56,7 @@ memory and nothing else.
 | Shows in the shot | Way |
 |---|---|
 | joint depth or shadow, a wall end, a corner, a curved plan, glossy units that must each reflect differently, damage | real units |
-| none of these: a plain flat wall whose joints are a pixel or two | drawn pattern (tiles.md §4.6) |
+| none of these: a plain flat wall or floor whose joints are a pixel or two | drawn pattern (tiles.md §4.6, stone-units.md) |
 
 ### 4.2 Set-out
 - Rhino keeps the massing and the set-out dimensions; Blender makes the units.

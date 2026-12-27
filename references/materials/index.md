@@ -33,7 +33,8 @@ is made of; effects used only by that family live with it (water ripple, foam, s
 | [Brick](modular/brick.md), [planks](modular/planks.md) | `materials.modular.build.assemble`, `materials.modular.layout` |
 | [Tiles and ceramic panels](modular/tiles.md) | `materials.modular.panels.panel_wall`; drawn: `materials.modular.drawn_tiles.tile_surface` |
 | [Breakage](modular/breakage.md): cracks, lost pieces, leaks | `materials.modular.breakage` |
-| [Stone](stone/stone.md) | `materials.stone.stone` |
+| [Laid stone](modular/stone-units.md): pavers, large tiles, slab floors | `materials.modular.drawn_stone.pavers`, `materials.modular.drawn_stone.stone_tiles` |
+| [Stone](stone/stone.md): polished granite, honed limestone and marble | `materials.stone.granite` |
 | [Wood](wood/wood.md) | `materials.wood.wood` |
 | [Metal](metal/metal.md) | `materials.metal.metal` |
 | [Glass](glass/glass.md) (flat pane; glass touching water) | `materials.glass.glass`, `materials.glass.glassware` |

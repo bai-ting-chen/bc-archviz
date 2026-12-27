@@ -1,4 +1,4 @@
-"""Granite; canonical implementation behind stone."""
+"""Polished speckled granite."""
 
 import bpy
 

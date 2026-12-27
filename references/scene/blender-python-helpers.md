@@ -117,6 +117,11 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `units`: `prototype`, `box_grid`, `unit_mesh` — Closed rounded boxes.
 - `upload`: `add_attribute`, `new_mesh`, `link_object` — Upload millimetre vertices, fields and linked objects to Blender.
 
+## `materials.modular.drawn_stone`
+
+- `pavers`: `long_pavers` — Long stone pavers in running bond, drawn over a stone or concrete map.
+- `stone_tiles`: `stone_tiles` — Large stone tiles in stack bond, drawn with their own procedural stone.
+
 ## `materials.modular.drawn_tiles`
 
 - `layout_build`: `layout_group`
@@ -172,9 +177,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 ## `materials.stone`
 
-- `granite`: `polished_granite`
-- `pavers`: `long_pavers`
-- `stone_tiles`: `stone_tiles`
+- `granite`: `polished_granite` — Polished speckled granite.
 
 ## `materials.vegetation`
 

@@ -4,7 +4,7 @@
 Glazed ceramic: small tiles bedded in grout, and large panels hung with open joints; whole. Broken ones, and what leaks out of them:
 [breakage.md](breakage.md).
 
-**Use when:** glazed units. Stone slabs, pavers or large stone tiles: stone.md (plain text). Units and joints in general:
+**Use when:** glazed units. Stone pavers, tiles or slabs: stone-units.md. Units and joints in general:
 `references/materials/modular/modular.md`.
 
 ## 2. Layers and node-editor diagram
@@ -43,20 +43,6 @@ Drawn pattern, `scripts/blender/materials/modular/drawn_tiles/`: `tile_mapping.p
 (`tile_material`, `set_param`, `toggle`, `use_bump`, `use_displacement`). Controls in `scripts/controls/drawn_tiles/`: `tile_mapping_check.py`,
 `tile_layout_check.py`, `tile_surface_check.py`, `tile_graph_check.py`.
 
-**Shortest use**, a wall in running bond with nothing broken:
-```python
-quads, exposure = [], []                       # quads: (n, 4, 3) world metres
-for row in range(rows):
-    edges = np.arange(columns + 1) * tile_width_m - (row % 2) * tile_width_m / 2
-    edges = np.unique(np.clip(np.append(edges, wall_width_m), 0, wall_width_m))      # half tiles at the ends
-    for x0, x1 in zip(edges[:-1], edges[1:]):
-        z0, z1 = row * tile_height_m, (row + 1) * tile_height_m
-        quads.append([(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1)]); exposure.append(1.)
-panels = HungPanels(np.array(quads), np.array(exposure), PanelFit(joint=.003, thickness=.008, rim_radius=.0012))
-hang_wall(panels, tones, layers={"runoff": .25}, grout=joint_material((.34, .33, .30), (.42, .41, .38), "grout"))
-```
-Broken tiles: `damages=damaged_panels(...)` ([breakage.md](breakage.md)).
-
 ## 4. Instructions and parameters, per layer
 
 ### 4.1 Real or drawn
@@ -70,6 +56,20 @@ piece of its surroundings.
 - Run course lines round corners at one height. Leave corners as two pieces that meet, not as one bent one.
 - `exposure` per tile: 1 on the open front, 0.7 to 0.8 on upper reveals and soffits of open frames, about 0.5 to 0.6 deep in loggias. Rain never
   washes sheltered faces, so they carry a film of grime; without it reveals and soffits come out almost as pale as the front.
+
+**Shortest use**, a wall in running bond with nothing broken:
+```python
+quads, exposure = [], []                       # quads: (n, 4, 3) world metres
+for row in range(rows):
+    edges = np.arange(columns + 1) * tile_width_m - (row % 2) * tile_width_m / 2
+    edges = np.unique(np.clip(np.append(edges, wall_width_m), 0, wall_width_m))      # half tiles at the ends
+    for x0, x1 in zip(edges[:-1], edges[1:]):
+        z0, z1 = row * tile_height_m, (row + 1) * tile_height_m
+        quads.append([(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1)]); exposure.append(1.)
+panels = HungPanels(np.array(quads), np.array(exposure), PanelFit(joint=.003, thickness=.008, rim_radius=.0012))
+hang_wall(panels, tones, layers={"runoff": .25}, grout=joint_material((.34, .33, .30), (.42, .41, .38), "grout"))
+```
+Broken tiles: `damages=damaged_panels(...)` ([breakage.md](breakage.md)).
 
 ### 4.3 Pieces
 `PanelFit` takes metres; the table gives millimetres.

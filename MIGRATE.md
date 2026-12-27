@@ -1271,4 +1271,17 @@ From: DESKTOP-6RE38U4
 - `python scripts/workflow/structure_check.py` prints `0 problem(s)`.
 - `blender -b --factory-startup --python scripts/controls/modular/broken_panels_check.py` prints `PASS`.
 
+# MIGRATE: laid stone moved into the modular section
+From: DESKTOP-6RE38U4
+
+## What changed
+- Pavers, large stone tiles and slab floors: `references/materials/modular/stone-units.md`. `references/materials/stone/stone.md` keeps the look of the
+  stone itself (granite, honed stone).
+- `materials.stone.stone` is gone. `long_pavers` is in `materials.modular.drawn_stone.pavers`, `stone_tiles` in
+  `materials.modular.drawn_stone.stone_tiles`, `polished_granite` in `materials.stone.granite`. The functions are unchanged.
+
+## Check after pull
+- `git grep -n "materials.stone.stone"` in the skill finds only this file; study scripts on this machine that import it: use the paths above.
+- `python scripts/workflow/structure_check.py` prints `0 problem(s)`.
+
 Remove each section after applying it; delete this file when none is left.

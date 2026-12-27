@@ -1,7 +1,7 @@
 """Deterministic node-graph baseline of one material topic, built from tiny generated maps.
 
 blender -b --factory-startup --python-exit-code 1 --python material_graph_check.py -- <topic> <out.json>
-Topics: the keys of TOPIC_MODULES plus wood_wear. Compare two outputs to prove a refactor.
+Topics: the keys of TOPIC_MODULES plus wood_wear and laid_stone. Compare two outputs to prove a refactor.
 No study files are edited.
 """
 import importlib
@@ -19,14 +19,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # graph_dump
 from graph_dump import dump_material, dump_tree, value, write
 from materials.shared.node_graph import add_group_input
 
-# topic -> the facade module whose builders the topic's cases call (wood_wear imports its own)
+# topic -> the facade module whose builders the topic's cases call (wood_wear and laid_stone import their own)
 TOPIC_MODULES = {
     "concrete": "materials.concrete.concrete",
     "glass": "materials.glass.glass",
     "ground": "materials.ground.ground",
     "luxcore": "renderer.luxcore.luxcore",
     "pbr": "materials.shared.pbr",
-    "stone": "materials.stone.stone",
+    "stone": "materials.stone.granite",
     "tile_layout": "materials.modular.drawn_tiles.tile_layout",
     "tile_mapping": "materials.modular.drawn_tiles.tile_mapping",
     "tile_nodes": "materials.modular.drawn_tiles.tile_nodes",
@@ -68,8 +68,13 @@ def import_smoke(topic):
     """Import material owners and direct callers; check control imports without running renders."""
     scripts = Path(__file__).resolve().parents[1]
     for path in sorted((scripts / "blender" / "materials").glob("*/*.py")):
-        if path.stem != "__init__":
+        if path.stem == "__init__":
+            continue
+        try:
             importlib.import_module("materials." + path.parent.name + "." + path.stem)
+        except ModuleNotFoundError as missing:
+            if missing.name != "PIL":       # modules that prepare images run outside Blender, whose Python has no Pillow
+                raise
     module = TOPIC_MODULES.get(topic)
     if module is None:
         print("IMPORT_SMOKE", topic, [])
@@ -121,7 +126,7 @@ def run(topic, out):
         import core.archviz as archviz
         # Route only this process's asset requests to disposable, measured fixtures.
         archviz.library = lambda *parts: str(folder / "map.png") if Path(parts[-1]).suffix else str(folder)
-        m = importlib.import_module(TOPIC_MODULES[topic]) if topic != "wood_wear" else None
+        m = importlib.import_module(TOPIC_MODULES[topic]) if topic in TOPIC_MODULES else None
         result = {}
 
         def fresh():
@@ -227,9 +232,12 @@ def run(topic, out):
             result["cached_mean"] = m.map_mean_linear_rgb("fixture")
         elif topic == "stone":
             material("granite", m.polished_granite)
-            material("tiles", m.stone_tiles)
+        elif topic == "laid_stone":
+            from materials.modular.drawn_stone.pavers import long_pavers
+            from materials.modular.drawn_stone.stone_tiles import stone_tiles
+            material("tiles", stone_tiles)
             for axis in ("X", "Y"):
-                material("pavers_" + axis, lambda axis=axis: m.long_pavers("fixture", "pavers", (.3, .4, .5), long_axis=axis))
+                material("pavers_" + axis, lambda axis=axis: long_pavers("fixture", "pavers", (.3, .4, .5), long_axis=axis))
         elif topic == "luxcore":
             import addon_utils
             fresh()
