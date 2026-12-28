@@ -1,7 +1,7 @@
 # Materials
 Use when: choosing which material or effect file (and helper) to read for a surface, or which water method to build.
 
-Recipes describe node structure and mechanisms; tune scene values in study notes (GOV_01). Use all applicable maps at real size with physical surface ranges (MAT_01).
+Recipes describe node structure and mechanisms; tune scene values in study notes (GOV_01). Which maps to use and how: MAT_01.
 
 ## Layer assembly (MAT_05)
 - **Colour and roughness:** each layer is a multiplier around 1 on the base, chained in sequence.

@@ -26,6 +26,18 @@ around that, rather than carrying someone else's numbers.
   several pixels and land on the same pixels; fireflies are lone random pixels. Remove fireflies
   *before* the denoiser (clamping; [luxcore.md](luxcore.md) › Fireflies) — OIDN smears them into blotches.
 
+## Overall ambient occlusion (RULES REN_03)
+`scripts/blender/renderer/occlusion_overlay.py`: `switch_on(scene)` before the render, `lay_over(scene, picture)` after it. It is a choice
+of taste, not light: the path tracer already computes the real shadow. It separates leaves, joints and things that touch, above all under a
+closed sky.
+- **Strength 0.35, reach 0.30 m** held on forest floors and on an interior close-up: joints and the line where a wall meets the floor gain
+  depth. A reach of 1 m only greyed the whole floor; at strength 0.75 sunlit leaves turn grey.
+- **Where it goes wrong:** the pass sees the first surface only, so nothing seen through or in glass, mirrors and water; it greys the corners of
+  white rooms; it darkens in full sun, where no shadow should be. In fog leave it out: it draws the edges the fog should hide, and the pass is
+  not denoised, so it comes out grainy.
+- Compare versions, controls (VAL_01) and measurements on the plain pictures. An AI edit starts from the plain one; lay the pass over afterwards.
+- LuxCore has no such pass.
+
 ## Final in the open UI (`finals.py`, RULES GAT_04)
 Cycles: `scripts/blender/renderer/finals/finals.py` does the whole run. `start_in_ui(out_dir, res)`
 starts an untiled render with no limit (samples high, `time_limit = 0`, adaptive off; LuxCore no

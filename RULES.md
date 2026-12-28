@@ -72,6 +72,10 @@ Read: [renderer-choice.md](references/renderer/renderer-choice.md)
 Rule: Otherwise render in Cycles; say it is an external engine when you switch.  
 Read: [renderer-choice.md](references/renderer/renderer-choice.md), [luxcore.md](references/renderer/luxcore.md)
 
+**REN_03 — Finishing A Picture**  
+Rule: Lay a light overall ambient occlusion over every finished Cycles picture and keep the plain one beside it. Weaken it or leave it out for glass, mirrors, water, fog, white interiors and places in strong sun, and say so.  
+Read: [render-settings.md](references/renderer/render-settings.md)
+
 ### Lighting And Camera
 
 **LGT_01 — Setting Lights Or Camera**  
@@ -85,7 +89,7 @@ Read: [hdri.md](references/scene/lighting/hdri.md)
 ### Materials
 
 **MAT_01 — Authoring Surface Materials**  
-Rule: Use all applicable maps, real-scale directional UVs and physically plausible surface ranges.  
+Rule: Use every map in the material's or asset's package, occlusion and cavity included, each for its own job; leave one out only when it repeats another or is one flat value, and say which and why. Use real-scale directional UVs and physically plausible surface ranges.  
 Read: [physical-ranges.md](references/materials/physical-ranges.md)
 
 **MAT_02 — Sizing Visible Detail**  
