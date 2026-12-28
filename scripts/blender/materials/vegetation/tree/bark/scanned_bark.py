@@ -82,7 +82,7 @@ def sample_scan(g, sample, look):
             square = g.vector_math("MULTIPLY", vector, (1., height_px/width_px*tall, 1.))
             sideways = g.add("ShaderNodeCombineXYZ")
             g.put(sideways.inputs["X"], g.math("MULTIPLY", g.separate(square)[1], ridge_lean(folder)))
-            places[vector] = g.vector_math("ADD", square, sideways.outputs[0])
+            places[vector] = g.scan_place(g.vector_math("ADD", square, sideways.outputs[0]))
         return places[vector]
 
     def from_file(name, colour=False):
@@ -204,7 +204,7 @@ def matched_colour(g, colour, crack, look):
 def shape(g, height, level, normal_colour, look, displaced, age, variation, normal_strength):
     """Shading normal and, on displaced wood, the scan's real relief. Its depth follows the ridge size and varies from
     place to place, and young cracks are shallower still."""
-    depth_m = g.math("MULTIPLY", g.attribute("bark-size"), scan_facts(look["scan"])["relief_m"])
+    depth_m = g.math("MULTIPLY", g.bark_size(), scan_facts(look["scan"])["relief_m"])
     depth_m = g.math("MULTIPLY", g.math("MULTIPLY", depth_m, variation), bark_grooves.depth_by_thickness(g, look))
     depth_m = g.math("MULTIPLY", depth_m, g.math("MULTIPLY_ADD", age, 1-YOUNG_CRACK_DEPTH_SHARE, YOUNG_CRACK_DEPTH_SHARE))
     normal = None

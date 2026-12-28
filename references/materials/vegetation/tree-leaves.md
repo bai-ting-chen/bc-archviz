@@ -3,6 +3,8 @@
 ## 1. Overview
 Leaves, leaf stalks and thin shoots of a vendor tree: summer leaves, dry or in rain.
 
+**Leaves within about 10 m of the camera** that look like film: `tree-near-leaves.md`.
+
 ## 2. Layers and node-editor diagram
 ```
                        TREE LEAVES AND TWIGS — LAYER DIAGRAM

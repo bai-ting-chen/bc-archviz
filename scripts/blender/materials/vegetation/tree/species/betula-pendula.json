@@ -1,0 +1,15 @@
+{
+ "sources": {
+  "tone, warmth": "the photographed skin as it is; a dark wood may want it darker, which is a choice of the picture",
+  "marks": "by eye on slim stems in a wood: photographed marks shrink with the stem, so slim ones had none"
+ },
+ "bark": {
+  "ridge_width_on_metre_trunk_m": null,
+  "cracks_from_diameter_m": null,
+  "ridged_from_diameter_m": null,
+  "ridged_look": null,
+  "tone": 0,
+  "warmth": 0,
+  "marks": {"below_diameter_m": 0.24, "across_per_m": 5, "up_per_m": 26, "noise_from": 0.6, "noise_full": 0.68, "left_of_light": 0.13, "foot_height_m": 0.75}
+ }
+}

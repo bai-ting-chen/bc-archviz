@@ -1,3 +1,23 @@
+# MIGRATE: trees in a group, near leaves, free bark edits
+From: LAPTOP-25
+
+## What changed
+- `materials.vegetation.tree.edit.bark_mask`: `rendered_coverage(folder, objects)` is gone; use `coverages(folder)`, which gives a function from an object's name to its
+  share, and add up the objects. `coverage(path)` refuses a file that holds the objects of several view layers unless `view_layer=` names one.
+- `bark/bark_materials.py`: `raised_by_skin` is now `raised_by`. `bark/bark_growth.py`: `threshold(g, cover)` takes the graph first; `grown` and `mossy` return the share of moss as
+  a third value.
+- `BarkGraph` (`bark/bark_graph.py`) takes the place of `CompactGraph` for whoever calls the bark helpers; bark settings put together by hand need `"in_a_stand": false` and
+  `"scars_folder": null`, as in `tree_defaults.json`.
+- Scanned bark on a tree that is **turned, mirrored or stretched** in the scene: crust, wear and growth sit up to a plate's width elsewhere than before, for the middle of a plate was looked up in the
+  wrong space. Any other tree looks the same.
+- Folded rings of a vendor trunk are mended at every build (`wood/ring_folds.py`). The log says how many; `built-*.blend` stored before keep the fold until they are stored again.
+
+## Steps
+- Only for scars on trees in a group: `library/local/bark-scars/` needs `scars.png`, or trees have no scars; `scars.json` beside it names its source, to make it anew (tree-stand.md).
+
+## Check after pull
+- `uv run --no-project --with numpy --with scipy --with opencv-python --with openexr python scripts/controls/vegetation/<name>.py` for `species_rules_check`, `stand_check`, `ring_folds_check` and `near_leaves_check`: the last line of each begins with ok.
+
 # MIGRATE: signed edge-drip solves and explicit drainage inputs
 From: LAPTOP-25
 

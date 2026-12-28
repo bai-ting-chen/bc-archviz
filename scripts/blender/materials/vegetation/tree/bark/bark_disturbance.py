@@ -13,7 +13,7 @@ PLACES = {"bark-worn": -1., "bark-runoff": -.2}         # doublings of depth a p
 
 def field(g, diameter_m, seed, patches, place=None):
     """One field from about -1 to 1 with calm plateaus and quick changes between them, at a place in the space of the tree."""
-    place = place or g.object_place()
+    place = place or g.noise_place()
     total = 0.
     for i, (width, part) in enumerate(patches):
         wave = .5/(width*diameter_m)

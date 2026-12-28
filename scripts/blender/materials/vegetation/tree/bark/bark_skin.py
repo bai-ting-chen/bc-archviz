@@ -84,7 +84,7 @@ def on_the_picture(g, look, vector, size_px):
     up = g.math("MULTIPLY", along, turn*height_px/width_px*size_px[0]/size_px[1])
     g.put(there.inputs["X"], g.math("MULTIPLY_ADD", up, PICTURE_LEAN, g.math("MULTIPLY", across, turn)))
     g.put(there.inputs["Y"], up)
-    return there.outputs[0]
+    return g.picture_place(there.outputs[0])
 
 
 @cache
@@ -214,7 +214,7 @@ def by_height(g, look, own, against):
     if not foot:
         return own
     climbed = g.math("DIVIDE", g.separate(g.object_place())[2], FOOT_COLOUR_CLIMBS*look["trunk_diameter_m"])
-    climbed = g.math("MULTIPLY_ADD", g.attribute("bark-side"), DAMP_AHEAD, climbed)
+    climbed = g.math("MULTIPLY_ADD", g.weather_side(), DAMP_AHEAD, climbed)
     climbed = g.math("MULTIPLY_ADD", field(g, look["trunk_diameter_m"], 75, FOOT_PATCHES), FOOT_STRAYS, climbed)
     return g.blend(g.smooth_range(climbed, 0., 1.), foot, own)
 

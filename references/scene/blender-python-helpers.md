@@ -202,11 +202,12 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `bark_colours`: `Doublings`, `painted`, `dark_parts`, `areas`, `shed_blocks`, `relief_colours` — Broad colour of the bark: dark parts that have a cause, areas of different hue between them, and places where a block fell.
 - `bark_crust`: `specked` — Pale crusts and specks that belong to old bark: broken into grains, on the tops of the ridges, everywhere some and in places more.
 - `bark_disturbance`: `field`, `depth_factor` — Random fields over the whole tree, and the depth of the bark that follows them.
+- `bark_graph`: `BarkGraph`, `StandBarkGraph`, `bark_graph` — What the bark of one tree has for itself, though it shares its mesh with others.
 - `bark_grooves`: `waves`, `thickness`, `depth_by_thickness`, `deepest`, `groove_waves`, `own_depth`, `streaks`, `with_furrows`, `unequal` — Every groove of the bark its own depth: many are hairlines, some middling, a few deep and black.
 - `bark_growth`: `threshold`, `grown`, `filmed`, `crusted`, `mossy` — What grows on bark, from thin to thick: a green film of algae on plate faces, crusts of lichen, and cushions of moss.
 - `bark_knots_material`: `nearness`, `relief_share`, `bark_lines`, `seam`, `folds`, `folded`, `skin_on_knot`, `knot` — Maxtree's bark knots: wood with pictures of its own that comes out of the bark.
 - `bark_marks`: `marked_photograph`, `marks_age`, `marked_share` — Marks that grow with the age of the wood, such as black cork on a white skin: few small cores high up, large joined marks at the foot.
-- `bark_materials`: `with_skin_normal`, `raised_by_skin`, `scan_maps`, `grown_bark`, `material_name`, `thick_material`, `thin_material`, `knot_material` — The materials of all wood of a tree: one per vendor part, for displaced wood, for thin wood, and for thin wood at a joint.
+- `bark_materials`: `with_skin_normal`, `raised_by`, `scan_maps`, `grown_bark`, `material_name`, `thick_material`, `thin_material`, `knot_material` — The materials of all wood of a tree: one per vendor part, for displaced wood, for thin wood, and for thin wood at a joint.
 - `bark_patterns`: `stretched_noise`, `bark_facing` — Small shader patterns shared by the bark modules, and what the shader shares with the scripts that make its pictures.
 - `bark_plates`: `plate_picture`, `lots`, `edges`, `to_the_middle`, `wish_in_deviations`, `tilted`, `lifted`, `apart`, `varied`, `outlined`, `breaks`, `broken`, `joined` — Every plate of the bark its own: as each brick of a good wall has its own tone, colour, height and roughness.
 - `bark_relief`: `widened`, `narrow_valleys`, `level_relief`, `relief_picture` — The relief of a scan as the grooves need it: height without the swells of the wood, the narrow cracks, and the plate tops beside every place.
@@ -214,8 +215,9 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `bark_sampling`: `closing_sampler`, `joint_sampler`, `mix_maps` — How the bark's pictures are read through the coordinates of the wood: closed round the stem, and continued across a joint.
 - `bark_skin`: `Skin`, `photograph`, `on_the_picture`, `fine_marks`, `direction`, `second_place`, `warm_marks`, `height_and_plates`, `height_picture`, `normal_path`, `position`, `by_height`, `mixed`, `smooth_skin` — Smooth bark of young wood, and of species whose bark never cracks: always a photograph, never drawn marks.
 - `bark_small_relief`: `highest_near`, `split`, `small_relief`, `finest_normal` — The small relief of a scan as a layer of its own: grain, crumbs and checks on the faces of the plates.
-- `bark_spot`: `Spot` — What every layer of colour, dirt, water and growth needs to know about a place on the bark.
+- `bark_spot`: `in_the_tree`, `Spot` — What every layer of colour, dirt, water and growth needs to know about a place on the bark.
 - `bark_wear`: `dusted`, `stained`, `opened` — Thin layers that lie on bark or break it open: dust and soil, runs of water, fresh cracks.
+- `own_scars`: `Scars`, `around_m`, `one`, `scars`, `bark_left`, `coloured` — Scars that one tree of a stand has for itself, on a mesh it shares: healed branches, knots and holes from a scan, never drawn.
 - `picture_arrays`: `linear_picture`, `averaged`, `calculated_picture` — Pictures as arrays, for what the shader needs to know about them beforehand.
 - `scan_facts`: `scan_facts`, `data_picture`, `relief_from_normals`, `full_size_pixels_per_m`, `ridges_per_tile`, `ridge_lean`, `report_ridges`, `trunk_tile_width_m`, `trunk_ridge_m`, `trunk_relief_m`, `wood_pixels_per_m`, `mean_colour` — What a bark scan is: its maps, real size and relief, how many ridges it holds, and how large it is laid on the wood.
 - `scan_files`: `scan_maps`, `recorded_values` — The files of a bark scan: its maps by name, and what its source wrote down.
@@ -231,30 +233,68 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 
 ## `materials.vegetation.tree.edit`
 
-- `bark_mask`: `pixel_code`, `coverage`, `set_for_now`, `rendered_coverage`, `render_to` — Which pixels of a picture are bark of the tree in front, and how much of each: the coverage Cycles counts per object (Cryptomatte).
+- `bark_mask`: `pixel_code`, `layer_and_pass`, `coverage_pairs`, `coverage`, `set_for_now`, `coverages`, `write_grey`, `render_to` — Which pixels of a picture are bark of the tree in front, and how much of each: the coverage Cycles counts per object (Cryptomatte).
 - `count_across`: `strip_across`, `furrows`, `titled`, `main` — Compare the scale of the bark at the places "count_at" of edit.json: in the render, and in results laid into it.
 - `edit_facts`: `read_edit`, `picture_of`, `bark_share`, `report_changes`, `write_picture`, `lab_of`, `bgr_of`, `scaled`, `blurred`, `broad_of`, `window` — One bark edit, described in edit.json.
 - `lay_in_bark`: `fitted_place`, `fitted_exposure`, `with_sky_of`, `disc`, `trunk_and_limbs`, `with_gaps_closed`, `to_the_end`, `relief_of`, `strength`, `running_out`, `up_to_a_furrow`, `with_flat_pattern`, `laid_in`, `main` — Lay the bark of the edited crop into the whole render: bark only, our outline, running on into the render's limbs.
 - `mend_bark`: `taken_from`, `crosses`, `best_piece`, `marks_taken_out`, `main` — Mend single places of a finished edit without a new image.
 - `prepare_crop`: `photo_sheet`, `main` — The two pictures the model gets: the trunk enlarged, and one sheet of the same size with photographs at exactly the scale its bark must have.
+- `trunk_sheets`: `tile_px`, `crop_of`, `suggest`, `pack`, `view_of`, `share_from`, `Bark`, `inside`, `begins`, `without_cast`, `with_our_light`, `lay`, `choice` — New bark for many trunks of one picture in a few images: trunks side by side on sheets for an image model that may draw freely, and back again, tree by tree.
+
+## `materials.vegetation.tree.near_leaves`
+
+- `lay_in_leaves`: `read_channels`, `light_of_leaves`, `lightness_matched`, `share_of_new`, `stops`, `laid_in`, `main` — Lay near leaves that were rendered again (near_places.py) into the linear picture of the finished scene.
+- `leaf_detail`: `give`, `show_veins` — What a leaf shows from a few metres besides its thickness: stronger veins, yellower margins, dull and shining leaves.
+- `leaf_files`: `near_folder`, `prepared`, `file_of` — Where the prepared pictures and flat leaves of a tree lie.
+- `leaf_layout`: `LeafLayout`, `layout_of`, `lay_out`, `usual_length_m` — How the blades of a planted leaf object lie in its mesh (leaf_blades.py writes them): full trees have seven columns of points, light ones three.
+- `leaf_nodes`: `picture_nodes`, `sheets`, `linked`, `drawn`, `own_place` — What the near looks share about the node tree of a leaf material (leaf_material.py).
+- `linear_render`: `active_layer_alone`, `of_pass`, `taken`, `picture_size`, `write_exr` — Render into linear light, keep it in an EXR, and show it: another exposure or a repair laid in needs no new render.
+- `modelled_leaves`: `exchange`, `lie_of`, `pictures_shown`, `part_of`, `values_of_leaves`, `for_instances`, `cut_by_opacity`, `height_over_midrib`, `modelled` — Near leaves with a real shape from a small store: every leaf of the map, cut along its outline by prepare/leaf_thickness.py, is bent in a few ways and gets bulging fields and a rim with thickness.
+- `near_leaves`: `recipe_with`, `give`, `on_picture`, `seen_near` — Give the leaves close to the camera modelled shape and signs of thickness, in the open scene:
+- `near_places`: `widened`, `boxes_round`, `covered`, `render` — Render only the places of near leaves in a finished scene again, with a recipe, to lay them into the finished picture (lay_in_leaves.py).
+- `thickness_look`: `give`, `round_one`, `patches`, `arched`, `upper_or_under` — Signs of thickness in the material of near leaves: thick veins let less light through, the rim is pale, fields bulge between the veins, and halves arch where the leaf itself is not modelled.
 
 ## `materials.vegetation.tree.prepare`
 
 - `describe_tree`: `trunk_view_m`, `rounded`, `linear_mean`, `starting_colour`, `leaf_target`, `views`, `describe`, `kept` — Write <tree folder>/<variant>.json, the record of one variant: what is measured on it, and the choices to make for it.
 - `extract_tree`: `column`, `part_name`, `arrays_of`, `bare_stalks`, `without_flowers`, `stem_width_m`, `surface_m2`, `leaf_layers`, `main` — Store one variant of a Maxtree FBX as plain arrays in metres, so later steps need not open the vendor's large file.
+- `leaf_pictures`: `shown_leaves`, `linear`, `without_veins`, `stops`, `hue_of`, `save`, `normal_slope`, `with_veins`, `main` — The leaf pictures of one tree with stronger veins, for leaves close to the camera.
+- `leaf_thickness`: `line_filter`, `veins_of`, `without_speckles`, `bulge_of`, `ring_of`, `separate_leaves`, `foot_of`, `flat_leaf`, `main` — Where the leaves of one tree are thick, and every leaf as a flat mesh cut along its outline.
 - `photo_skin`: `unrolled`, `sheet`, `leaning`, `seam`, `side_mask`, `PatchSearch`, `sewn`, `slopes`, `main` — Seamless bark picture of a smooth trunk, sewn together from patches of one real photograph, with its normal map.
 - `prepare_scan`: `height_map`, `ridge_width_px`, `climbed_tops`, `joined_plates`, `middles`, `outlines`, `joined_neighbours`, `rows_of`, `distance_to`, `closed_grooves`, `groove_lines`, `furrows`, `wavy`, `long_breaks`, `break_rows`, `broken_plates`, `crossing_breaks`, `numbered`, `block_centres`, `prepared_pictures` — Number the plates of a ridged bark scan, join some neighbours into wide plates and break the long ones into blocks, so that the shader can give every block its own tone, height and roughness.
+- `prepare_scars`: `cut`, `height_from`, `cell`, `main` — Cut scars out of a picture of bark into one small picture that every trunk of a stand can take its marks from.
 - `prepare_tree`: `last_file`, `leaf_chart`, `prepare` — Read from a stored tree variant what the builder needs: leaf outlines and places, bark height, bark density, and the wood that gets relief.
 - `vendor_maps`: `sizes_px`, `on_a_leaf`, `check` — The vendor's own maps of a tree: all there, all readable, and the tree's picture coordinates on them.
 - `wood_facts`: `bark_height`, `standardize`, `valley_response`, `periodic_components`, `furrow_lines`, `wall_profile`, `network_height`, `furrowed_height`, `picture_size`, `bark_density`, `thick_bark`, `uv_distortion` — Facts about the wood of a stored tree variant, without Blender: height of the vendor's bark from its normal map, texture density and girth per UV island, and which wood gets real relief.
+
+## `materials.vegetation.tree.stand`
+
+- `bark_values`: `slow_run`, `drawn`, `of_one`, `spread`, `colour`, `ridges`, `amount`, `scars` — The bark of every tree in a stand: from its size, its place and one seed.
+- `close_trunks`: `box_of`, `joined`, `depth_by_turns`, `only_box`, `laid_in`, `laid_in_shares`, `read`, `write` — Real depth for trunks seen close when the card cannot hold it for all of them at once: the picture is rendered without, then each group of neighbouring trunks once more in a box of its own with real depth, and the boxes are laid into the picture and its masks.
+- `foot_soil`: `rings_m`, `mound`, `usual_height_m`, `heap` — Soil that lies a little higher round every trunk, uneven all round, so that no trunk meets the ground in a level line.
+- `fresh_bark`: `parts_in_order`, `renew` — Make the bark of a stored tree anew from its record: its mesh keeps the places, so a change of the look needs no new tree.
+- `leaner_pictures`: `pictures_of`, `halved`, `reduced`, `given_back`, `lean` — Pictures at the size a stand needs.
+- `planted_stand`: `object_name`, `plant`, `give_species_look` — Plant a list of trees that share a few built ones, each with bark of its own (bark_values.py).
+- `root_feet`: `attributes_of`, `with_foot`, `RootFeet` — Trunks of a stand with feet that spread into the ground (root_shape.py).
+- `root_shape`: `drawn_toes`, `stems`, `outline`, `middle`, `stands_in_the_soil`, `has_roots`, `bulge`, `rooted`, `pockets`, `finer_foot` — The foot of a trunk that spreads a little into the ground: an uneven outward sweep and a few low roots, told as the toes of wood/root_toes.py.
+- `slim_stem_marks`: `give`, `marked` — Dark marks and dark patches at the foot for slim stems of species that have them ("marks" in species/*.json).
+- `species`: `latin_name`, `bark_record`, `asset_and_variant`, `bark_of`, `trunk_width_m`, `with_choices`, `usual_values`, `ridged_share` — Bark by species: one record for each, and the rules that turn it into values for one tree.
+- `stand_scene`: `gathered_leaves`, `StandScene`, `main` — A neutral place to judge many trunks in: planted trees that share their meshes, a forest floor, more trees behind, one sky.
+- `stand_trees`: `bark_change`, `made_from`, `load`, `ready`, `StandKinds` — Stored trees ready for a stand: bark that differs from tree to tree, and pictures of the size a stand needs.
+- `thin_out`: `triangles`, `thinned`, `main` — Give a stored light tree fewer triangles in the wood that no picture of a stand shows: twigs and leaf stalks.
+- `thin_wood_mend`: `Facts`, `facts`, `is_sail`, `mend` — Mend thin wood after thinning.
+- `tree_masks`: `longest_run`, `shaft`, `seen`, `box`, `px_per_m_at_1m`, `seen_now`, `write` — Which pixels of a picture are bark, and of which tree of a stand: to measure trunks, and to edit each by itself.
+- `trunk_body`: `flute`, `girth_of_points`, `recolour`, `colour` — Body and colour for the bark of a trunk seen close: long flutes, and on ridged bark the scan's own brown instead of grey, and no shine.
 
 ## `materials.vegetation.tree.trial`
 
 - `find_grove_seed`: `outlines`, `open_horizon`, `main` — Find seeds for a grove that leave the main tree in free sight and close the horizon.
 - `grove_places`: `neighbour_places` — Where the neighbours of a tree stand, drawn from one seed.
 - `planted_trees`: `varied`, `neighbours`, `place_copy`, `crown_width_m`, `belt` — Copies of built trees in the trial scene: neighbours that close the view and give shade, and a belt of trees at the horizon.
+- `take_branch`: `in_box`, `in_world`, `part_of`, `removed`, `panorama_from`, `points_in_crop`, `take`, `main` — Take the near leaves and twigs of one crop out of any scene, with the light round them as a panorama, so that leaves can be tried alone and fast (try_branch.py).
 - `trial_scene`: `fallen_leaves`, `ground_material`, `build_ground`, `Trial`, `pictures_in`, `main` — A neutral place to judge one tree in: lawn, neighbours, horizon, one sky, and cameras on the whole tree, its trunk and its leaves.
 - `trial_settings`: `trial_settings` — The settings of a trial: trial_defaults.json, over it trial.json; views with the cameras of the tree's record.
+- `try_branch`: `nothing_left_behind`, `light_of`, `opened`, `main` — Try recipes for near leaves side by side on one branch in the light of its scene (take_branch.py), and print the time of each.
 
 ## `materials.vegetation.tree.twigs`
 
@@ -274,6 +314,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `bark_places`: `band`, `kept_open`, `flutes`, `foot_places`, `crotches`, `limb_characters`, `Marks`, `facing_places`, `above_forks`, `places` — Say where on the wood the bark has a reason to differ.
 - `bark_texture`: `local_girth`, `metres_per_v`, `taper_along`, `offset_pictures`, `swellings_on_limbs`, `trunk_of`, `lay_bark` — The size of the bark on every part of a tree, laid into its picture coordinates: ridges as wide as the girth asks, and one turn of the picture closed round each limb.
 - `branch_bases`: `ringed_branches`, `branch_bases`, `supporting_girth`, `inherit_bark`, `begins_at_insertion`, `separate_bases`, `inserted_bark` — Branches that Maxtree pushes into their parent instead of welding them: where each starts, how thick the wood is that carries it, and how the parent's bark runs up onto it.
+- `finer_mesh`: `Cut`, `edge_keys`, `grid`, `cut_finer`, `rounded` — Cut some triangles of a mesh finer, without gaps to the others, and round them by their normals.
 - `joint_pictures`: `pinched`, `extend_picture`, `ease_pinches`, `less_stretched`, `picture_width`, `joint_coordinates` — The bark's picture near a joint: eased where the vendor's coordinates pinch it, and the parent's picture unrolled onto a welded limb.
 - `joint_shape`: `outward_normals`, `rims`, `lift`, `shape` — Shape the wood where a limb leaves its parent.
 - `joint_turns`: `gradients`, `ridge_directions`, `angles_to_parent`, `turned`, `follow_parents` — Let the ridges of the trunk run on into its limbs.
@@ -284,6 +325,7 @@ the everyday helpers (import, UVs, camera, HDRI, render set-up, assets).
 - `plate_size`: `at_places`, `facing`, `fitted`, `follow` — Let the size of the bark plates differ over the wood by place.
 - `ridge_bends`: `bent_round`, `without_folds`, `bend` — Lead the ridges round old wounds and let them swerve where the wood forks, never so far that the bark's picture folds.
 - `ridge_count`: `pixels_per_m_around`, `rounds_over`, `smoothed`, `profile`, `Limb`, `parent_at_joint`, `follow_girth` — Let the number of ridges around the wood follow its girth, and let no part of the scan come back along a limb.
+- `ring_folds`: `Ring`, `goes_round`, `rings_of`, `measured`, `folds`, `laid_between`, `mend`, `smoothed`, `carry_twins` — Folds in the vendor's trunks and limbs.
 - `root_toes`: `pulled_out`, `widen_picture` — Root toes: ridges at the foot of a trunk drawn out into unequal roots, for an old tree that the vendor lets go into the ground like a pole.
 - `trunk_foot`: `section_radii`, `in_stretch`, `bark_girth` — The foot of a trunk as the vendor made it: its outline, and how thick its wood counts for the bark.
 - `wood_meshes`: `add_attribute`, `bark_attributes`, `build_wood`, `build_knots`, `build_thin_wood`, `build_displaced_wood` — The wood of a tree as Blender meshes: displaced trunk and limbs, thin wood, and the vendor's bark knots.

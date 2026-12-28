@@ -149,10 +149,14 @@ class Trial:
         started = time.time()
         archviz.render_to(str(path))
         if view["bark_mask"]:
-            bark_mask.render_to(path.with_name(f"{path.stem}-bark-mask.png"), self.bark)
+            self.write_masks(path, view)
         print("RENDERED", path.name, "exposure", round(scene.view_settings.exposure, 2), round(time.time()-started), "s", flush=True)
         for item in (camera, lawn):
             bpy.data.objects.remove(item)
+
+    def write_masks(self, path, view):
+        """The bark of the tree in front, for an AI edit."""
+        bark_mask.render_to(path.with_name(f"{path.stem}-bark-mask.png"), self.bark)
 
     def exposure_offset(self, name, light):
         """The offset of a view under a light: its own, measured by its "meter", or that of the view named in "exposure_as"."""
@@ -234,4 +238,5 @@ def main():
         scene.render(name, light)
 
 
-main()
+if __name__ == "__main__":
+    main()

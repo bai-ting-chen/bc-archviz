@@ -1,0 +1,17 @@
+{
+ "sources": {
+  "ridge_width_on_metre_trunk_m": "one curve through 15 cracked trunks of oak and linden, 14 to 105 cm thick, whose ridges had been set by eye beside photographs; none lies further off than .36 doublings",
+  "cracks_from_diameter_m, ridged_from_diameter_m": "taken from sessile oak",
+  "ridged_look": "by eye on near trunks beside photographs",
+  "tone, warmth": "by eye among other species: a little lighter and less warm than its scan"
+ },
+ "bark": {
+  "ridge_width_on_metre_trunk_m": 0.057,
+  "cracks_from_diameter_m": 0.06,
+  "ridged_from_diameter_m": 0.22,
+  "ridged_look": {"saturation": 1.18, "tint": [1.05, 1, 0.92], "lightness": 1.25},
+  "tone": 0.12,
+  "warmth": -0.4,
+  "marks": null
+ }
+}

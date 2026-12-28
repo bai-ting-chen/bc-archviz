@@ -1,0 +1,16 @@
+{
+ "sources": {
+  "ridge_width_on_metre_trunk_m": "one curve through 15 cracked trunks of oak and linden, 14 to 105 cm thick, whose ridges had been set by eye beside photographs; none lies further off than .36 doublings",
+  "cracks_from_diameter_m, ridged_from_diameter_m": "by eye on near trunks 14 to 36 cm thick, for lindens that are ridged early. Photographs also show stems that stay smooth up to 30 cm: raise both for those",
+  "ridged_look": "by eye on near trunks beside photographs"
+ },
+ "bark": {
+  "ridge_width_on_metre_trunk_m": 0.057,
+  "cracks_from_diameter_m": 0.083,
+  "ridged_from_diameter_m": 0.194,
+  "ridged_look": {"saturation": 1.25, "tint": [1.09, 1, 0.8], "lightness": 1.6},
+  "tone": 0,
+  "warmth": 0,
+  "marks": null
+ }
+}

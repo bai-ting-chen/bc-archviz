@@ -33,9 +33,9 @@ def marked_photograph(look, stem):
 def marks_age(g, look):
     """0 where the skin is clean to 1 where all of it is marked."""
     width_m, (first_m, all_m) = grown_diameter_m(g, look), look["marks_by_width_m"]
-    age = g.math("DIVIDE", g.math("LOGARITHM", g.math("DIVIDE", width_m, first_m), 2.), np.log2(all_m/first_m))
+    age = g.math("DIVIDE", g.math("LOGARITHM", g.math("DIVIDE", g.telling_m(width_m), first_m), 2.), np.log2(all_m/first_m))
     if look["marks_climb"]:
-        age = g.math("MAXIMUM", age, foot_age(g, g.object_place(), g.math("MULTIPLY", width_m, look["marks_climb"])))
+        age = g.math("MAXIMUM", age, foot_age(g, g.object_place(), g.climbing(g.math("MULTIPLY", width_m, look["marks_climb"]))))
     age = g.math("MULTIPLY_ADD", g.attribute("bark-under-limb"), look["marks_under_limbs"], age, clamp=True)
     between = g.math("MULTIPLY", age, g.math("SUBTRACT", 1., age))          # clean and fully marked wood stay as they are
     ahead = g.math("MULTIPLY", field(g, look["trunk_diameter_m"], 74, PATCHES), PATCH_SHIFT)

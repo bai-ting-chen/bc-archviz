@@ -1,0 +1,16 @@
+{
+ "sources": {
+  "ridge_width_on_metre_trunk_m": "one curve through 15 cracked trunks of oak and linden, 14 to 105 cm thick, whose ridges had been set by eye beside photographs; none lies further off than .36 doublings",
+  "cracks_from_diameter_m, ridged_from_diameter_m": "photographs: fully ridged from 20 to 25 cm",
+  "ridged_look": "by eye on near trunks beside photographs"
+ },
+ "bark": {
+  "ridge_width_on_metre_trunk_m": 0.057,
+  "cracks_from_diameter_m": 0.06,
+  "ridged_from_diameter_m": 0.22,
+  "ridged_look": {"saturation": 1.2, "tint": [1.06, 1, 0.9], "lightness": 1.25},
+  "tone": 0,
+  "warmth": 0,
+  "marks": null
+ }
+}

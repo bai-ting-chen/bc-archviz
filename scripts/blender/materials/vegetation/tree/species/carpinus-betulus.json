@@ -1,0 +1,14 @@
+{
+ "sources": {
+  "tone, warmth": "by eye among other species: a little less warm than the photographed skin"
+ },
+ "bark": {
+  "ridge_width_on_metre_trunk_m": null,
+  "cracks_from_diameter_m": null,
+  "ridged_from_diameter_m": null,
+  "ridged_look": null,
+  "tone": 0.1,
+  "warmth": -0.35,
+  "marks": null
+ }
+}

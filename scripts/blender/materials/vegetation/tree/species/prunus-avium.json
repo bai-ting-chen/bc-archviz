@@ -1,0 +1,15 @@
+{
+ "sources": {
+  "no ridges": "photographs and the vendor's trunk picture: level bands of lenticels, no ridges up to about 40 cm. Other photographs show upright cracks: measure again for older trunks",
+  "tone, warmth": "by eye, in renders of one model beside photographs. It counts from that model's bark_colour (.165, .153, .146): a model with another one needs its own look. The photographs, 13 trunks, showed a lightness of about .10 to .12 and red 1.14, blue .80 of green, roughly, against leaf litter; the value was not reckoned from them"
+ },
+ "bark": {
+  "ridge_width_on_metre_trunk_m": null,
+  "cracks_from_diameter_m": null,
+  "ridged_from_diameter_m": null,
+  "ridged_look": null,
+  "tone": 0.9,
+  "warmth": 0.7,
+  "marks": null
+ }
+}

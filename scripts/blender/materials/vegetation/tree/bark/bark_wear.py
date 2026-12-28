@@ -37,14 +37,14 @@ def dusted(spot, colour, roughness):
     # A hollow counts only near the ground, where the foot field is high.
     ground = g.math("MULTIPLY", g.attribute("bark-foot"), g.math("MULTIPLY_ADD", g.attribute("bark-toe-hollow"), HOLLOW_MORE, 1.))
     soil = g.smooth_range(g.math("MULTIPLY_ADD", spot.ragged, .4, ground), SOIL_FROM, SOIL_FULL)
-    soil = g.math("MULTIPLY", soil, SOIL_COVER)
+    soil = g.splashed(g.math("MULTIPLY", soil, SOIL_COVER), spot.height, spot.ragged)
     colour = g.blend(soil, colour, SOIL)
     return colour, g.math("MULTIPLY_ADD", g.math("MAXIMUM", dust, soil), ROUGHER, roughness, clamp=True)
 
 
 def stained(spot, colour):
     """Runs that come down from crotches and scars ("bark-runoff"), break into streaks and end ragged, with a paler dry edge."""
-    if not spot.cover("runs"):
+    if "runs" in spot.look["layers_off"] or not spot.look["wear"]["runs"]:
         return colour
     g = spot.g
     reach = spot.edged("bark-runoff", .25, .5)
@@ -56,8 +56,8 @@ def stained(spot, colour):
 
 def opened(spot, colour):
     """Where the wood grows, a few of the narrow young grooves show rust-orange inner bark."""
-    cover = spot.cover("fresh-cracks")
-    if not cover:
+    cover = spot.look["wear"]["fresh-cracks"]
+    if "fresh-cracks" in spot.look["layers_off"] or not cover:
         return colour
     g = spot.g
     start = FIELD_DEVIATION*NormalDist().inv_cdf(1-cover)-SOFT/2

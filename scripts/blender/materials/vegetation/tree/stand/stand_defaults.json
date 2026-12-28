@@ -1,0 +1,13 @@
+{
+ "fallen-leaves": {"count": 26000, "radius_m": 14, "height_m": [0.005, 0.05]},
+ "bark": {
+  "seed": 1, "weather_side_deg": 200, "slow_run_m": 45,
+  "tone": 0.22, "slow_run_tone": 0.15, "dark_share": 0.1, "dark_by": [0.6, 1.1], "warmth": 0.35, "age": 0.35, "ridges": 0.18,
+  "film": {"on": 0.6, "cover": [0.02, 0.1, 0.45], "without": -0.2},
+  "lichen": {"on": 0.35, "cover": [0.01, 0.03, 0.08], "without": -0.1},
+  "damp": 0.5,
+  "moss": {"cover": [0.03, 0.12, 0.4], "without": 0},
+  "scars": {"on": [0.9, 0.6], "height_m": [0.5, 3.6], "half_width": [0.2, 0.45]},
+  "root_feet": 0, "root_reach": 1, "by_species": false, "species": null
+ }
+}

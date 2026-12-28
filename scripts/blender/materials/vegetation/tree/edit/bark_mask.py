@@ -21,29 +21,43 @@ def pixel_code(manifest_code):
     return code ^ 0x800000 if (code >> 23) & 255 in (0, 255) else code
 
 
-def coverage(path):
-    """A function from an object's name to its share of every pixel, 0 to 1, rows from the top."""
-    source, codes, pairs, part = oiio.ImageInput.open(str(path)), {}, [], 0
+def layer_and_pass(name):
+    """The view layer and the pass in "<view layer>.CryptoObject00", the pass in small letters and without the number."""
+    layer, _, own_pass = name.rpartition(".")
+    return layer, own_pass.lower().rstrip("0123456789")
+
+
+def coverage_pairs(path, view_layer=None):
+    """What a raw file knows of its objects: the number of every name, and pairs of pictures, which object and its share of the pixel, rows from the top.
+    view_layer: name of the layer to read; without it the file may hold the objects of one layer only."""
+    source, codes, pairs, part, seen_layers = oiio.ImageInput.open(str(path)), {}, [], 0, set()
+    is_wanted = lambda layer, own_pass: own_pass == "cryptoobject" and (view_layer is None or layer == view_layer)
     while source.seek_subimage(part, 0):
         spec = source.spec()
         kinds = {attribute.name.split("/")[1] for attribute in spec.extra_attribs       # objects only: a material may bear an object's name
-                 if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/name") and attribute.value.lower().split(".")[-1] == "cryptoobject"}
+                 if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/name") and is_wanted(*layer_and_pass(attribute.value))}
         for attribute in spec.extra_attribs:
             if attribute.name.startswith("cryptomatte/") and attribute.name.endswith("/manifest") and attribute.name.split("/")[1] in kinds:
                 codes |= json.loads(attribute.value)
-        names = [name.lower() for name in spec.channelnames]
-        # "<view layer>.CryptoObject00.r": the pass is the part before the channel, whatever the view layer is called.
-        layers = sorted({name.rpartition(".")[0] for name in names
-                         if name.rpartition(".")[0].rpartition(".")[2].rstrip("0123456789") == "cryptoobject"})
+        names = [f"{own_pass}.{channel.lower()}" for own_pass, _, channel in (name.rpartition(".") for name in spec.channelnames)]
+        layers = sorted({name.rpartition(".")[0] for name in names if is_wanted(*layer_and_pass(name.rpartition(".")[0]))})
+        seen_layers |= {layer_and_pass(layer)[0] for layer in layers}
         if layers:
             pixels = source.read_image(part, 0, 0, spec.nchannels, oiio.FLOAT)
             pairs += [tuple(pixels[..., names.index(f"{layer}.{channel}")] for channel in pair) for layer in layers for pair in PAIRS]
         part += 1
     source.close()
     if not pairs:
-        raise ValueError(f"{path} holds no coverage of objects")
-    pairs = [(np.ascontiguousarray(which).view(np.uint32), share) for which, share in pairs]
-    return lambda name: sum(share*(which == pixel_code(codes[name])) for which, share in pairs) if name in codes else 0.
+        raise ValueError(f"{path} holds no coverage of objects{f' of the view layer {view_layer}' if view_layer else ''}")
+    if len(seen_layers) > 1:
+        raise ValueError(f"{path} holds the objects of {len(seen_layers)} view layers: name the one to read")
+    return {name: pixel_code(code) for name, code in codes.items()}, [(np.ascontiguousarray(which).view(np.uint32), share) for which, share in pairs]
+
+
+def coverage(path, view_layer=None):
+    """A function from an object's name to its share of every pixel, 0 to 1, rows from the top. view_layer: as in coverage_pairs."""
+    codes, pairs = coverage_pairs(path, view_layer)
+    return lambda name: sum(share*(which == codes[name]) for which, share in pairs) if name in codes else 0.
 
 
 @contextmanager
@@ -59,8 +73,8 @@ def set_for_now(owner, **values):
             setattr(owner, name, value)
 
 
-def rendered_coverage(folder, objects):
-    """The share of these objects in every pixel, seen through the active camera. folder: for the raw file, which is read and dropped."""
+def coverages(folder):
+    """A function from an object's name to its share of every pixel, seen through the active camera. folder: for the raw file, which is read and dropped."""
     scene, layer = bpy.context.scene, bpy.context.view_layer
     raw = Path(folder)/"coverage.exr"
     with (set_for_now(scene.cycles, samples=SAMPLES, use_denoising=False, use_adaptive_sampling=False),
@@ -69,16 +83,21 @@ def rendered_coverage(folder, objects):
           set_for_now(scene.render.image_settings, media_type="MULTI_LAYER_IMAGE", file_format="OPEN_EXR_MULTILAYER", color_depth="32", exr_codec="ZIP"),
           set_for_now(scene.render, filepath=str(raw))):
         bpy.ops.render.render(write_still=True)
-    share_of = coverage(raw)
-    return sum(share_of(item.name) for item in objects)
+    return coverage(raw, layer.name)
+
+
+def write_grey(path, values, depth=np.uint8):
+    """A picture of one channel, whole numbers of 8 bits, or of 16 with depth=np.uint16."""
+    grey = oiio.ImageOutput.create(str(path))
+    grey.open(str(path), oiio.ImageSpec(values.shape[1], values.shape[0], 1, oiio.UINT16 if depth == np.uint16 else oiio.UINT8))
+    grey.write_image(values[..., None].astype(depth))
+    grey.close()
 
 
 def render_to(path, objects):
     """Write the coverage of these objects through the active camera as a grey picture. Nothing in the scene changes."""
     with tempfile.TemporaryDirectory() as folder:
-        share = rendered_coverage(folder, objects)
-    grey = oiio.ImageOutput.create(str(path))
-    grey.open(str(path), oiio.ImageSpec(share.shape[1], share.shape[0], 1, oiio.UINT8))
-    grey.write_image(np.rint(255*np.clip(share, 0, 1))[..., None].astype(np.uint8))
-    grey.close()
+        share_of = coverages(folder)
+    share = sum(share_of(item.name) for item in objects)
+    write_grey(path, np.rint(255*np.clip(share, 0, 1)))
     print("BARK MASK", path.name, round(100*float((share > .5).mean()), 1), "% of the picture", flush=True)

@@ -33,14 +33,13 @@ def bark_age(g, look, displaced, block):
     smooth_m, ridged_m = look["smooth_below_diameter_m"], look["ridged_above_diameter_m"]
     if ridged_m is None:                    # a species that never cracks
         return 0.
-    place = g.object_place()
     # Every limb cracks a little earlier or later than the species. The wave gives each its own number without a step at a joint.
     own = g.math("SINE", g.math("MULTIPLY", g.attribute("bark-limb"), OWN_AGE_WAVES))
-    diameter_m = g.math("MULTIPLY", grown_diameter_m(g, look), g.math("POWER", 2., g.math("MULTIPLY", own, OWN_AGE_DOUBLINGS)))
+    diameter_m = g.math("MULTIPLY", g.telling_m(grown_diameter_m(g, look)), g.math("POWER", 2., g.math("MULTIPLY", own, OWN_AGE_DOUBLINGS)))
     age = g.math("DIVIDE", g.math("LOGARITHM", g.math("DIVIDE", diameter_m, smooth_m), 2.), np.log2(ridged_m/smooth_m))
     if look["foot_climbs"]:
-        age = g.math("MAXIMUM", age, foot_age(g, place, look["foot_climbs"]*look["trunk_diameter_m"]))
-    patches = stretched_noise(g, place, (AGE_PATCHES_PER_M,)*3).outputs["Fac"]
+        age = g.math("MAXIMUM", age, foot_age(g, g.object_place(), g.climbing(look["foot_climbs"]*look["trunk_diameter_m"])))
+    patches = stretched_noise(g, g.noise_place(), (AGE_PATCHES_PER_M,)*3).outputs["Fac"]
     side = g.vector_math("DOT_PRODUCT", bark_facing(g, displaced), look["older_side"])
     ahead = g.math("MULTIPLY_ADD", g.math("SUBTRACT", patches, .5), AGE_PATCH_SHIFT, g.math("MULTIPLY", side, AGE_SIDE_SHIFT))
     ahead = g.math("MULTIPLY_ADD", g.math("SUBTRACT", block, .5), AGE_BLOCK_SHIFT, ahead)

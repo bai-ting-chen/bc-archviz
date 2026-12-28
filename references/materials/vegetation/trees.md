@@ -15,10 +15,11 @@ Trees for far views only: `references/assets/index.md` › Tiers.
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ 1 choose ─► 2 files ─► 3 extract ─► 4 prepare ─► 5 bark source ─► 6 record   │
  │ ─► 7 trial and build check ─► 8 look rounds ─► 9 grove picture               │
- │ ─► 10 into the scene (or stored for other scenes) ─► 11 AI edit, if wanted   │
+ │ ─► 10 into the scene (or stored for other scenes) ─► 11 a group or a wood    │
+ │ ─► 12 leaves near the camera ─► 13 AI edit, if wanted                        │
  └──────────────────────────────────────────────────────────────────────────────┘
    3-4 give arrays of the tree; 5 gives the bark's pictures; 6 gives the variant's
-   record, which holds every choice; 7-9 judge it; 10 uses it
+   record, which holds every choice; 7-9 judge it; 10 uses it, 11-13 where the picture asks for them
 ```
 
 - Maxtree gives the shape, twigs and leaves; the bark comes from a scan, a photograph or both ([tree-bark.md](tree-bark.md)).
@@ -37,7 +38,9 @@ Trees for far views only: `references/assets/index.md` › Tiers.
 | `check/build_check.py` | `check()`: run it on every built tree |
 | `stored_trees.py` | a built tree as a .blend for other scenes, full or light |
 | `trial/` | the scene of steps 7 to 9, its defaults, and the search for a grove |
-| `edit/` | bark mask and lay-in for an AI edit |
+| `stand/`, `species/` | bark of many trees that share meshes, and a record for each species (step 11) |
+| `near_leaves/` | leaves close to the camera (step 12) |
+| `edit/` | bark mask, sheets of trunks and lay-in for an AI edit |
 
 Settings: `tree_defaults.json`, over it the variant's record, over it the scene's changes. An unknown name stops the build.
 The scripts of steps 4 to 6 need no Blender; `uv run` fetches what they import. Blender runs in the background, one at a time;
@@ -121,7 +124,18 @@ model, however good its bark is.
   keeps a light one, with a third of the leaf faces and the vendor's own thin branches, for the background only. A neighbour of another variant
   goes through steps 3 to 7 like the main tree, with its own record and a trial folder of its own to store it from.
 
-### Step 11. AI edit of the bark
+### Step 11. A group or a wood
+Trees that share meshes, each with bark of its own, by rules from one record for each species: [tree-stand.md](tree-stand.md).
+
+### Step 12. Leaves near the camera
+Look at every tree within about 10 m of the camera **at full zoom**. A light tree wears leaves made for the background, two flat halves on a fold; from near they
+look like plastic film. [tree-near-leaves.md](tree-near-leaves.md) gives them body, tried on one branch first.
+
+### What is laid in after the render
+Near leaves (12), the grade, new bark (13): each is a step of its own, in this order, and a new render needs **all of them again**. List them in the study notes beside
+the final; a step that is only remembered gets lost with the next version.
+
+### Step 13. AI edit of the bark
 Only for a still, only the bark: [tree-bark-ai-edit.md](tree-bark-ai-edit.md).
 
 ### Memory on 8 GB
@@ -154,6 +168,7 @@ view, a light variant as neighbour, a crop. Settle bark on the trunk view, not o
 | `pulled into streaks` | the picture is stretched up the trunk, mostly at the foot | at 0 m: lower `raised_m`, until the wood the vendor meant to lie in the soil is there again; elsewhere: same |
 | `leaves are missing` | leaves of another variant, or files of an older preparation | delete `derived/<variant>-*` and prepare again (step 4) |
 | `branches hang in the air` | the lower end of a branch lies in no other wood | look; a fault of the vendor's mesh means another variant |
+| A level line breaks the bark of a thick trunk, from one side of it to the other | rings of the vendor's mesh lie partly behind each other and fold | mended at every build (`wood/ring_folds.py`, the log says `BARK folds between rings smoothed`); trees stored before that are stored again |
 | `shows its open end` | an open tube end over 5 cm | look at it; if it may stay, put its place in `known_open_ends` in the record |
 | `names settings that do not exist` | a misspelled or retired name in the record or trial, also in `wear` or a view | the message lists them |
 | The picture takes ten times as long | video memory is full, or haze without `emission_sampling` | Memory above; `blender-api-traps.md` |

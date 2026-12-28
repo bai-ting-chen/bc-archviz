@@ -12,7 +12,7 @@ from materials.vegetation.tree.bark import bark_materials
 from materials.vegetation.tree.bark.scan_facts import NO_SCAN, full_size_pixels_per_m, wood_pixels_per_m
 from materials.vegetation.tree.bark.thin_wood import height_name
 from materials.vegetation.tree.mesh_objects import mesh_object
-from materials.vegetation.tree.wood import bark_knots, bark_places, joint_shape, joint_turns, mesh_mends, plate_size, ridge_count, root_toes, trunk_foot
+from materials.vegetation.tree.wood import bark_knots, bark_places, joint_shape, joint_turns, mesh_mends, plate_size, ridge_count, ring_folds, root_toes, trunk_foot
 from materials.vegetation.tree.wood.branch_bases import inserted_bark
 from materials.vegetation.tree.wood.joint_pictures import ease_pinches, joint_coordinates
 
@@ -99,6 +99,7 @@ def build_displaced_wood(tree, chosen, bark_faces, bark_corners, pinched, roots,
     windings, maxtree_uv, wrap = tree["bark-island"], tree["maxtree-uv"][chosen], bark_corners["bark-wrap"][chosen]
     shift, slot, trunk = bark_faces["bark-shift"][chosen], tree["slot"][chosen], tree["bark-trunk"]
     vertices = mesh_mends.untwisted(tree["vertices"], tree["triangles"][chosen], maxtree_uv, windings)
+    vertices = ring_folds.smoothed(vertices, tree["triangles"][chosen], maxtree_uv, windings)
     corner = vertices[tree["triangles"][chosen]].reshape(-1, 3)
     _, first, faces = np.unique(np.round(corner, 4), axis=0, return_index=True, return_inverse=True)
     faces, uv = faces.reshape(-1, 3), tree["uv"][chosen]

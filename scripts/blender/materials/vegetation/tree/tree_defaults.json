@@ -90,6 +90,8 @@
   "twig_colour": [0.19, 0.18, 0.14],
   "twig_roughness": 0.8,
   "lenticel_colour": [0.32, 0.31, 0.27],
+  "in_a_stand": false,
+  "scars_folder": null,
   "layers_off": []
  }
 }

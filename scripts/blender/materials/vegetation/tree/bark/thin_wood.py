@@ -57,7 +57,7 @@ def creases(g, vector, scale):
 
 def young_bark(g, look, sample, picture_px):
     """Colour and relief of young wood. Lenticels, lichen and tone lie in the space of the tree; the grain follows the twig."""
-    place = g.object_place()
+    place = g.noise_place()
 
     def noise(size_m, detail):
         node = g.add("ShaderNodeTexNoise")
@@ -97,7 +97,7 @@ def vendor_maps(g, sample, stem, part, heights):
 def parent_wins(g, own_height, parent_height, share):
     """1 where the parent's bark shows at a joint: the higher plate wins, along a ragged line on a branch that is not welded."""
     bias = g.math("MULTIPLY_ADD", share, 2.2, -1.1)
-    ragged = stretched_noise(g, g.object_place(), (24., 24., 24.), 3).outputs["Fac"]
+    ragged = stretched_noise(g, g.noise_place(), (24., 24., 24.), 3).outputs["Fac"]
     band = g.math("MULTIPLY", g.attribute("bark-separate"), g.math("MULTIPLY", share, g.math("SUBTRACT", 1., share)))
     bias = g.math("MULTIPLY_ADD", g.math("SUBTRACT", ragged, .5), g.math("MULTIPLY", band, 5.), bias)
     return g.smooth_range(g.math("ADD", g.math("SUBTRACT", parent_height, own_height), bias), -.08, .08)
@@ -148,6 +148,7 @@ def thin_bark(g, sample, stem, part, look, heights, at_joint):
         colour = g.blend(g.attribute("bark-bud"), colour, BUD_TINT, mode="MULTIPLY")
         middle = TONE*GAIN*RIDGE_COLOUR[1]
         colour = g.blend(shows_colour(g), colour, g.blend(1., colour, tuple(value/middle for value in look["bark_colour"]), mode="MULTIPLY"))
+        colour = g.toned(colour)
 
     surface = g.add("ShaderNodeBsdfPrincipled")
     g.put(surface.inputs["Base Color"], colour)
@@ -180,7 +181,7 @@ def relief_depth_m(g, girth_m, shoot):
     depth = g.math("MULTIPLY", g.math("POWER", g.math("DIVIDE", girth_m, DEPTH_GIRTH_M, clamp=True), DEPTH_EXPONENT), DEPTH_M)
     thin = g.math("SUBTRACT", 1., g.smooth_range(girth_m, YOUNG_GIRTH_M[0], .12))
     depth = g.math("ADD", depth, g.math("MULTIPLY", thin, g.math("SUBTRACT", YOUNG_DEPTH_M, depth)))
-    places = stretched_noise(g, g.object_place(), (3.3, 3.3, 1.85)).outputs["Fac"]
+    places = stretched_noise(g, g.noise_place(), (3.3, 3.3, 1.85)).outputs["Fac"]
     depth = g.math("MULTIPLY", depth, g.math("MULTIPLY_ADD", g.smooth_range(places, .34, .66), 1-CALM_DEPTH, CALM_DEPTH))
     if shoot is None:
         return depth

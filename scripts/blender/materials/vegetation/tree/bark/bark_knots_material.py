@@ -41,7 +41,7 @@ FOLD_DEPTH_M = .004
 
 def nearness(g):
     """"bark-knot" with a frayed edge."""
-    place = g.object_place()
+    place = g.noise_place()
     noise = stretched_noise(g, place, FRAYS_PER_M, 3).outputs["Fac"]
     return g.math("MULTIPLY_ADD", g.math("SUBTRACT", noise, .5), 2*FRAYED, g.attribute("bark-knot"))
 
@@ -53,7 +53,7 @@ def relief_share(g):
 
 def bark_lines(g, look, near):
     """Share of the bark's upright lines on the edge of a knot."""
-    place = g.object_place()
+    place = g.noise_place()
     wave = .5/(LINE_WIDTH*look["trunk_diameter_m"])
     line = g.smooth_range(stretched_noise(g, place, (wave, wave, wave/LINE_LONG), 3).outputs["Fac"], *LINE_SHARE)
     return g.math("MULTIPLY", line, g.math("SUBTRACT", 1., g.smooth_range(near, *LINES_END)))
@@ -79,7 +79,7 @@ def folds(g, look):
     # Every fold ends for itself, after a part of the way round.
     own, moved = g.add("ShaderNodeCombineXYZ"), g.add("ShaderNodeVectorMath", operation="ADD")
     g.put(own.inputs["Z"], g.math("MULTIPLY", g.math("ROUND", count), APART_M))
-    g.put(moved.inputs[0], g.object_place())
+    g.put(moved.inputs[0], g.noise_place())
     g.put(moved.inputs[1], own.outputs[0])
     broken = g.smooth_range(field(g, look["trunk_diameter_m"], 93, FOLD_ENDS, moved.outputs[0]), *FOLD_SHOWN)
     middle = (FOLDS_FROM+FOLDS_TO)/2
@@ -145,7 +145,7 @@ def knot(g, stem, part, look, skin_albedo):
         bump.inputs["Distance"].default_value = FOLD_DEPTH_M
         normal = bump
     surface = g.add("ShaderNodeBsdfPrincipled")
-    g.put(surface.inputs["Base Color"], colour)
+    g.put(surface.inputs["Base Color"], g.toned(colour))
     surface.inputs["Roughness"].default_value = ROUGH
     g.put(surface.inputs["Normal"], normal.outputs[0])
     return g.finish(surface.outputs[0])

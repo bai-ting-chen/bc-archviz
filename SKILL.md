@@ -62,7 +62,8 @@ Read the files for the stage you are in.
   [several situations from one weather record](references/scene/environment/snow-weather-model.md), with what the model does and what goes to an AI edit;
   [sticky snow on rails, ledges and walls](references/scene/environment/snow-fall.md): simulated caps, drawn clinging snow;
   [frost and snow on trees](references/materials/vegetation/tree-snow.md)
-- [Trees](references/materials/vegetation/trees.md): a Maxtree tree made photoreal, step by step: leaves, bark, surroundings, AI edit of the bark
+- [Trees](references/materials/vegetation/trees.md): a Maxtree tree made photoreal, step by step: leaves, bark, surroundings, trees in a
+  group, leaves close to the camera, AI edit of the bark
 
 ### 4. Look rounds and controls (→ GAT_04)
 - [Renderer choice](references/renderer/renderer-choice.md): Cycles, or LuxCore for caustics
@@ -90,7 +91,7 @@ Reference folders and code folders use the same topic names. Each code folder's 
 | Research (reference library, visual field study, new methods, video) | `references/research/` | `scripts/research/` |
 | Assets: source tiers, search and download, one page per source | `references/assets/` | `scripts/assets/` |
 | Scene: Rhino and Max import, camera, reference match, lighting, environment | `references/scene/` | `scripts/blender/core/`, `scripts/blender/scene/` (`scripts/blender/scene/environment/snow/`: lying snow, flakes and grains), `scripts/scene/` (`scripts/scene/snow/`: snowfall simulation, clinging snow) |
-| Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` (`scripts/blender/materials/modular/`: `layout/` sets out and `build/` makes solid units, `panels/` hangs tiles, `drawn_tiles/` draws them, `drawn_stone/` draws pavers and stone tiles, `breakage/` breaks them; `scripts/blender/materials/vegetation/tree/`: `prepare/` reads the vendor's tree, `wood/`, `twigs/` and `bark/` build it, `check/` checks it, `trial/` is the scene to judge it in, `edit/` lays an AI edit in) |
+| Materials, one folder per family | `references/materials/` | `scripts/blender/materials/` (`scripts/blender/materials/modular/`: `layout/` sets out and `build/` makes solid units, `panels/` hangs tiles, `drawn_tiles/` draws them, `drawn_stone/` draws pavers and stone tiles, `breakage/` breaks them; `scripts/blender/materials/vegetation/tree/`: `prepare/` reads the vendor's tree, `wood/`, `twigs/` and `bark/` build it, `check/` checks it, `stand/` and `species/` give trees in a group their bark, `near_leaves/` gives leaves close to the camera body, `trial/` is the scene to judge it in, `edit/` lays an AI edit in) |
 | Effects: caustics, variation, wet surfaces, condensation | `references/effects/` | `scripts/blender/effects/` |
 | Wear by mechanism and shared locations/patterns | `references/effects/wear/` | `scripts/blender/effects/wear/` |
 | Renderer: Cycles and LuxCore, finals | `references/renderer/` | `scripts/blender/renderer/` |

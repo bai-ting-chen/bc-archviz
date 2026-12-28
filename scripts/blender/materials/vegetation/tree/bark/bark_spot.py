@@ -19,6 +19,13 @@ STREAKS_ON_SKIN = .1                                     # the same for noise al
 RAGGED_PATCHES = (.45, .6), (.16, .5)                    # patch width in trunk diameters, and its part of the result
 
 
+def in_the_tree(g, direction, kind="VECTOR"):
+    """A direction of the scene in the space of the tree, however it is turned. kind: "NORMAL" for what stands upright on the bark."""
+    turned = g.add("ShaderNodeVectorTransform", vector_type=kind, convert_from="WORLD", convert_to="OBJECT")
+    g.put(turned.inputs["Vector"], direction)
+    return g.vector_math("NORMALIZE", turned.outputs[0])
+
+
 class Spot:
     """One place on the bark. Lengths count in trunk diameters.
 
@@ -30,8 +37,8 @@ class Spot:
         self.face = g.math("SUBTRACT", 1., crack, clamp=True)
         self.block, self.below = maps.lot, maps.below
         self.diameter_m = look["trunk_diameter_m"]
-        self.place = g.object_place()
-        self.height = g.math("DIVIDE", g.separate(self.place)[2], self.diameter_m)
+        self.place = g.noise_place()
+        self.height = g.math("DIVIDE", g.separate(g.object_place())[2], self.diameter_m)
         self.middle = self.place if maps.to_middle is None else self.middle_of_the_block(maps.to_middle, displaced)
         by_block = g.math("MULTIPLY_ADD", self.block, BLOCK_STRAYS, -BLOCK_STRAYS/2)
         by_grain = g.math("MULTIPLY_ADD", self.grain(SKIN_GRAIN_PER_M), SKIN_STRAYS, -SKIN_STRAYS/2)
@@ -39,20 +46,22 @@ class Spot:
         self.stray = g.math("MULTIPLY_ADD", skin, g.math("SUBTRACT", by_grain, by_block), by_block)
         self.edge = g.math("MULTIPLY_ADD", skin, SOFT_ON_SKIN, SHARP)
         self.ragged = self.area(12, RAGGED_PATCHES)
-        self.side = g.math("MULTIPLY_ADD", self.ragged, .4, g.attribute("bark-side"))       # above 0 on the damp side
+        self.side = g.math("MULTIPLY_ADD", self.ragged, .4, g.weather_side())       # above 0 on the damp side
 
     def cover(self, layer):
-        """The share of the trunk that a layer of wear takes on this tree, 0 without it; of runs of water only whether there are any."""
-        return 0 if layer in self.look["layers_off"] else self.look["wear"][layer]
+        """The share of the trunk that a layer of growth takes on this tree, 0 without it."""
+        return 0 if layer in self.look["layers_off"] else self.g.cover(layer, self.look["wear"][layer])
 
     def middle_of_the_block(self, to_middle, displaced):
         """The way to the middle counts in tiles of the scan; the tangent of the picture turns it into metres on the bark."""
         g, look = self.g, self.look
         tile_m = scan_facts.trunk_tile_width_m(look)
-        size = g.math("DIVIDE", g.attribute("bark-size"), tile_m/scan_facts.scan_facts(look["scan"])["width_m"])
+        size = g.math("DIVIDE", g.bark_size(), tile_m/scan_facts.scan_facts(look["scan"])["width_m"])
         away_x, away_y, _ = g.separate(to_middle)
-        across = g.add("ShaderNodeTangent", direction_type="UV_MAP").outputs[0]
-        up = g.vector_math("CROSS_PRODUCT", bark_facing(g, displaced), across)
+        # Blender gives the tangent, and the normal of wood that is not displaced, in the space of the scene.
+        across = in_the_tree(g, g.add("ShaderNodeTangent", direction_type="UV_MAP").outputs[0])
+        facing = bark_facing(g, displaced)
+        up = g.vector_math("CROSS_PRODUCT", facing if displaced else in_the_tree(g, facing, "NORMAL"), across)
         place, on_plates = self.place, g.math("SUBTRACT", 1., self.skin, clamp=True)
         for direction, away, length_m in ((across, away_x, tile_m), (up, away_y, tile_m/scan_facts.scan_facts(look["scan"])["width_to_height"])):
             way = g.vector_math("SCALE", direction, scale=g.math("MULTIPLY", g.math("MULTIPLY", away, length_m), g.math("MULTIPLY", size, on_plates)))

@@ -159,4 +159,5 @@ def main():
     report_changes(picture, result, share)
 
 
-main()
+if __name__ == "__main__":
+    main()

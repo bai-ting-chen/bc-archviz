@@ -60,9 +60,9 @@ def depth_by_thickness(g, look):
 
 def deepest(g, look, relief_m):
     """Depth of a groove that goes through the whole bark, in units of the scan's height. relief_m: depth of one unit."""
-    grown = g.math("EXPONENT", g.math("DIVIDE", g.attribute("bark-girth"), -np.pi*BARK_GROWTH_M))
-    bark_m = g.math("MULTIPLY", g.math("SUBTRACT", 1., grown), look["thickest_bark_m"])
-    unit_m = g.math("MULTIPLY", g.math("MULTIPLY", g.attribute("bark-size"), relief_m), depth_by_thickness(g, look))
+    grown = g.math("EXPONENT", g.math("DIVIDE", g.real_m(g.attribute("bark-girth")), -np.pi*BARK_GROWTH_M))
+    bark_m = g.mesh_m(g.math("MULTIPLY", g.math("SUBTRACT", 1., grown), look["thickest_bark_m"]))
+    unit_m = g.math("MULTIPLY", g.math("MULTIPLY", g.bark_size(), relief_m), depth_by_thickness(g, look))
     return g.math("DIVIDE", bark_m, g.math("MAXIMUM", unit_m, 1e-5))
 
 

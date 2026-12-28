@@ -1,0 +1,5 @@
+{
+ "detail": {"relief": 0.45, "yellower_margins": 1.06, "gloss_differs": 0.4},
+ "material": {"veins": 0.6, "bulge": 2.5, "rim": 2.6, "light_through": 1.4, "between_leaves": 0.55, "patches": 0.2, "arch": 1},
+ "shape": {"arch": 1.6, "wave": 1.6, "bulge": 1.6, "rim_thickness": 1.6, "sag": 1}
+}
